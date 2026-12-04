@@ -68,7 +68,8 @@ JOBS="*/5 * * * *|heartbeat.sh|dead man's switch -> Healthchecks
 20 5 * * *|media-usage.sh|how much each media-drive folder holds, for the home page
 15 7 * * *|photos-previews.sh|JPEG previews of the mirror's HEIC photos for Jellyfin (no-op until /media/photos/icloud-previews exists)
 */5 * * * *|gateway-watch.sh|report requests the secure gateway refused (no-op until docker/gateway/.env exists)
-*/5 * * * *|access-log-poll.sh|keep 90 days of Cloudflare Access logs, alert on odd sign-ins (no-op until docker/gateway/.env exists)"
+*/5 * * * *|access-log-poll.sh|keep 90 days of Cloudflare Access logs, alert on odd sign-ins (no-op until docker/gateway/.env exists)
+30 5 * * *|fleet-map.sh|nightly driftwood map of every Build repo, served at work.<domain>/map/ (driftwood#194)"
 
 check=""
 case "${1:-}" in
