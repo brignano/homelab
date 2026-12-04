@@ -51,3 +51,4 @@ docker/dashboard/config/proxmox.yaml
 *.tgz
 *.zip
 docker/work/tests/out/
+docker/work/site/map/
