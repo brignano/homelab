@@ -86,9 +86,13 @@ BUDGET_BYTES=$((BUDGET_GB * 1000000000))
 #                                 two photos never share a name and a file can
 #                                 be traced back to the asset it came from.
 #                                 Changing this later re-downloads everything.
-#   --xmp-sidecar                 keeps favourites, titles, keywords and
-#                                 location next to each file, which is what
-#                                 survives if a photo ever leaves iCloud
+#   (no --xmp-sidecar)            icloudpd crashed with zlib.error while
+#                                 writing one asset's sidecar (IMG_6191, 2026-12)
+#                                 and failed every night after. Files keep date
+#                                 and GPS; favourites, titles and keywords are
+#                                 not saved next to new photos. Sidecars already
+#                                 on disk stay. tools/photos/metadata-export.py
+#                                 saves that context from Photos instead.
 #   --password-provider keyring   the Apple ID password, saved by --auth in a
 #                                 file on the session volume. Apple's session
 #                                 token lasts hours, not months: icloudpd signs
@@ -113,8 +117,7 @@ set_args() {
     --directory "${PASS_DIR:-/data}" \
     --cookie-directory /config \
     --folder-structure '{:%Y/%m}' \
-    --file-match-policy name-id7 \
-    --xmp-sidecar
+    --file-match-policy name-id7
   # The second pass sets PASS_ALBUM=Hidden (see the end of this script).
   if [ -n "${PASS_ALBUM:-}" ]; then set -- "$@" --album "$PASS_ALBUM"; fi
   for _a in "$@"; do printf '%s\n' "$_a"; done

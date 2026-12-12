@@ -11,8 +11,9 @@ it is done. The stack has no ports, no route and no external network.
 ## What it does each night
 
 1. Lists the library and downloads anything not yet on disk, as originals
-   (HEIC, MOV, the Live Photo pairs), each with an `.xmp` sidecar holding its
-   favourite flag, title, keywords and location. Filenames carry the iCloud
+   (HEIC, MOV, the Live Photo pairs). No `.xmp` sidecars (favourite, title,
+   keywords) are written since 2026-12: icloudpd crashed on one asset and the
+   nightly run failed for 9 days. Existing sidecars stay. Filenames carry the iCloud
    asset id (`--file-match-policy name-id7`), so two photos never collide.
 2. Deletes nothing, here or in iCloud. A photo deleted in iCloud stays in the
    mirror.
