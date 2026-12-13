@@ -42,6 +42,8 @@ Chronological record of significant configuration steps, decisions, and issues.
 
 **Fix, same day:** the first version passed `--engine mermaid`, which writes Mermaid source, so the viewer showed text instead of drawings. It now uses the default engine (real SVG), skips `examples/` and test folders (driftwood's fake demo systems were on the map), and publishes a landing page with one diagram per repo plus the combined one.
 
+**Navigation:** every diagram page gets a bar linking the cards, the combined view and each repo, so you can go from everything down to one repo and across. Dragging and zooming inside a diagram needs the viewer change in brignano/driftwood#198; the job pins `HL_DRIFTWOOD_VERSION` (0.13.0) and moves to the release that has it.
+
 **Follow-ups:** driftwood#197 (group the combined map by repo).
 
 ---
