@@ -31,7 +31,7 @@ OWNER="${HL_FLEET_OWNER:-brignano}"
 GIT_BASE="${HL_FLEET_GIT_BASE:-https://github.com}"
 REPOS="${HL_FLEET_REPOS:-homelab ai-tools design driftwood guidebook sites receipts brignano.io breakeven card}"
 # Pinned on purpose, like the CI step: bump it when driftwood is published.
-VERSION="${HL_DRIFTWOOD_VERSION:-0.13.0}"
+VERSION="${HL_DRIFTWOOD_VERSION:-0.14.0}"
 ENV_FILE="${HL_PROXY_ENV:-$REPO/docker/proxy/.env}"
 
 fail() {
