@@ -152,6 +152,28 @@ for (const [name, width, scheme] of [['phone', 390, 'light'], ['phone', 390, 'da
   await page.click('.row[data-id="homelab#390"] .t');
   await page.click('#group button[data-v=repo]');
   await page.screenshot({ path: join(OUT, `${name}-${scheme}-by-repo.png`), fullPage: true });
+
+  // The view lives in the URL: it changes with each tap, Back undoes it, and a
+  // refresh or a bookmark lands on the same view.
+  const qs = () => page.evaluate(() => location.search);
+  expect((await qs()) === '?group=repo', 'group not in URL: ' + await qs());
+  await page.click('#counts .count[data-s=held]');
+  expect((await qs()) === '?group=repo&status=held', 'status not in URL: ' + await qs());
+  await page.evaluate(() => document.querySelector('#repotab tr[data-r=homelab]').click());
+  expect((await qs()) === '?repo=homelab&group=repo&status=held', 'repo not in URL: ' + await qs());
+  await page.reload();
+  await page.waitForSelector('.count');
+  const back = await page.evaluate(() => ({ g: document.querySelector('#group [aria-pressed=true]').dataset.v, f: document.getElementById('filt').textContent, r: document.getElementById('repolbl').textContent }));
+  expect(back.g === 'repo' && /Blocked or held/.test(back.f) && back.r === 'homelab', 'refresh lost the view: ' + JSON.stringify(back));
+  await page.goBack();
+  await page.waitForFunction(() => location.search === '?group=repo&status=held');
+  expect((await page.evaluate(() => document.getElementById('repolbl').textContent)) === 'All repos', 'Back did not restore the repo');
+  await page.goto('http://work.test/#you');
+  await page.waitForSelector('.count');
+  expect((await qs()) === '?status=you', 'old #you link not turned into a query: ' + await qs());
+  await page.goto('http://work.test/#repo=design');
+  await page.waitForSelector('.count');
+  expect((await qs()) === '?repo=design', 'old #repo= link not turned into a query: ' + await qs());
   await page.evaluate(() => { try { localStorage.clear(); } catch (_) {} });
   await page.close();
 }

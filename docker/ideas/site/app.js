@@ -34,7 +34,31 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 const WORK = '';
 
 let ideas = [], loadedAt = null, updating = false;
-const st = { kind: 'All', proof: 'any', q: '', count: null, stage: 'All', open: null, inboxAll: false };
+const DEFAULTS = { kind: 'All', proof: 'any', count: null, stage: 'All', open: null, q: '' };
+const st = { ...DEFAULTS, inboxAll: false };
+// The view lives in the URL (?kind=&proof=&count=&stage=&open=&q=), so refresh,
+// Back/Forward and bookmarks land on the same view. Defaults are left out.
+function readUrl() {
+  const p = new URLSearchParams(location.search);
+  const pick = (k, ok, d) => (ok.includes(p.get(k)) ? p.get(k) : d);
+  Object.assign(st, {
+    kind: p.get('kind') || DEFAULTS.kind,
+    proof: pick('proof', ['any', 'wanted'], 'any'),
+    count: pick('count', COUNTS.map(c => c[0]), null),
+    stage: pick('stage', ['All', ...Object.keys(STAGE_NAME)], 'All'),
+    open: p.get('open') === null ? null : Number(p.get('open')),
+    q: p.get('q') || '',
+  });
+  $('q').value = st.q;
+}
+function nav(push = true) {
+  const p = new URLSearchParams();
+  for (const k of Object.keys(DEFAULTS)) if (st[k] !== null && st[k] !== '' && st[k] !== DEFAULTS[k]) p.set(k, st[k]);
+  const u = location.pathname + (p.toString() ? '?' + p.toString() : '');
+  if (u !== location.pathname + location.search) history[push ? 'pushState' : 'replaceState'](null, '', u);
+  render();
+}
+window.addEventListener('popstate', () => { readUrl(); render(); });
 const CACHE = 'ideas.cache.v1';
 
 function normalise(raw) {
@@ -112,7 +136,7 @@ function row(d) {
     '<span class="pill ' + pc + '">' + pw + '</span>' +
     '<div class="facts"><span class="proof' + (isWanted(d) ? '' : ' weak') + '"><span class="fl">Proof</span>' + esc(PROOF[d.ev]) + '</span>' +
     '<span class="kind"><span class="fl">Kind</span>' + esc(d.kind) + '</span>' +
-    (d.repo ? '<a class="repo" href="' + esc(WORK + '/#repo=' + encodeURIComponent(d.repo)) + '">Building in ' + esc(d.repo) + ' →</a>' : '') + '</div>' +
+    (d.repo ? '<a class="repo" href="' + esc(WORK + '/?repo=' + encodeURIComponent(d.repo)) + '">Building in ' + esc(d.repo) + ' →</a>' : '') + '</div>' +
     '<div class="verdict">' + esc(d.verdict) + '</div>';
   if (open) {
     h += '<div class="det">' + (d.summary ? '<div><h3>What it is</h3><p>' + esc(d.summary) + '</p></div>' : '') +
@@ -172,20 +196,20 @@ document.addEventListener('click', e => {
     return;
   }
   const k = t.closest('#kindmenu [data-k]');
-  if (k) { st.kind = k.dataset.k; closeMenu(); render(); $('kindbtn').focus(); return; }
+  if (k) { st.kind = k.dataset.k; closeMenu(); nav(); $('kindbtn').focus(); return; }
   if (!t.closest('.menu')) closeMenu();
   const p = t.closest('#proof [data-v]');
-  if (p) { st.proof = p.dataset.v; render(); return; }
+  if (p) { st.proof = p.dataset.v; nav(); return; }
   const c = t.closest('.count[data-c]');
-  if (c) { st.count = st.count === c.dataset.c ? null : c.dataset.c; render(); return; }
+  if (c) { st.count = st.count === c.dataset.c ? null : c.dataset.c; nav(); return; }
   const s = t.closest('#stagetab [data-s]');
-  if (s) { st.stage = s.dataset.s; render(); return; }
-  if (t.closest('#clearf')) { st.count = null; st.stage = 'All'; render(); return; }
+  if (s) { st.stage = s.dataset.s; nav(); return; }
+  if (t.closest('#clearf')) { st.count = null; st.stage = 'All'; nav(); return; }
   if (t.closest('#inboxall')) { st.inboxAll = true; render(); return; }
   if (t.closest('#refresh')) { load(); return; }
   if (t.closest('a, .det')) return;
   const r = t.closest('.row[data-id]');
-  if (r) { const id = Number(r.dataset.id); st.open = st.open === id ? null : id; render(); }
+  if (r) { const id = Number(r.dataset.id); st.open = st.open === id ? null : id; nav(false); }
 });
 
 document.addEventListener('keydown', e => {
@@ -200,6 +224,7 @@ document.addEventListener('keydown', e => {
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.row[data-id], #stagetab tr')) { e.preventDefault(); e.target.click(); }
 });
 
-$('q').addEventListener('input', e => { st.q = e.target.value; render(); });
+$('q').addEventListener('input', e => { st.q = e.target.value; nav(false); });
 
+readUrl();
 load();
