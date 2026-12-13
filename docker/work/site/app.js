@@ -20,15 +20,44 @@ const SORTS = { fleet: 'Fleet order', prio: 'Priority', new: 'Newest', old: 'Old
 let PROJECTS = {};
 
 let items = [], done = [], boardRepos = [], loadedAt = null;
-let st = { repo: 'All', group: 'status', sort: 'fleet', status: null, open: null, q: '' };
-try { Object.assign(st, JSON.parse(localStorage.getItem('work.prefs') || '{}'), { open: null, q: '' }); } catch (_) {}
-// The home page's totals link here as #you, #doing, #next or #held: open on
-// that status across every repo, so the list matches the number tapped.
-const want = location.hash.slice(1);
-if (['you', 'doing', 'next', 'held'].includes(want)) Object.assign(st, { status: want, repo: 'All' });
-// The Ideas page links an idea being built to its repo here as #repo=<name>.
-if (want.startsWith('repo=')) Object.assign(st, { repo: decodeURIComponent(want.slice(5)), status: null });
-const save = () => { try { localStorage.setItem('work.prefs', JSON.stringify({ repo: st.repo, group: st.group, sort: st.sort, status: st.status })); } catch (_) {} };
+// The view lives in the URL (?repo=&group=&sort=&status=&open=), so refresh,
+// Back/Forward and bookmarks all land on the same view. Defaults are left out.
+const DEFAULTS = { repo: 'All', group: 'status', sort: 'fleet', status: null, open: null };
+let st = { ...DEFAULTS, q: '' };
+function readUrl() {
+  const p = new URLSearchParams(location.search);
+  // Older links: the home page's totals use #you, #doing, #next, #held and the
+  // Ideas page uses #repo=<name>. They still work and are rewritten as a query.
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (['you', 'doing', 'next', 'held'].includes(h)) { p.set('status', h); p.delete('repo'); }
+  if (h.startsWith('repo=')) { p.set('repo', h.slice(5)); p.delete('status'); }
+  const pick = (k, ok, d) => (ok.includes(p.get(k)) ? p.get(k) : d);
+  Object.assign(st, {
+    repo: p.get('repo') || DEFAULTS.repo,
+    group: pick('group', ['status', 'repo'], DEFAULTS.group),
+    sort: pick('sort', Object.keys(SORTS), DEFAULTS.sort),
+    status: pick('status', ['you', 'doing', 'next', 'held'], null),
+    open: p.get('open') || null,
+    showAll: false,
+  });
+}
+function urlFor() {
+  const p = new URLSearchParams();
+  for (const k of Object.keys(DEFAULTS)) if (st[k] && st[k] !== DEFAULTS[k]) p.set(k, st[k]);
+  const qs = p.toString();
+  return location.pathname + (qs ? '?' + qs : '');
+}
+// push = true for a real change of view (Back returns to the one before);
+// false for expanding a row, which only rewrites the current entry.
+function nav(push = true) {
+  const u = urlFor();
+  if (u !== location.pathname + location.search + location.hash) history[push ? 'pushState' : 'replaceState'](null, '', u);
+  render();
+}
+readUrl();
+if (location.hash) history.replaceState(null, '', urlFor());
+window.addEventListener('popstate', () => { readUrl(); render(); });
+const save = () => {};
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -268,28 +297,28 @@ document.addEventListener('click', e => {
   if (t.closest('#sortbtn')) return toggleMenu('sortmenu', 'sortbtn', () => $('sortmenu').querySelector('[aria-checked=true]'));
   if (t.closest('#repobtn')) return toggleMenu('repomenu', 'repobtn', () => $('reposearch'));
   const si = t.closest('#sortmenu [data-v]');
-  if (si) { st.sort = si.dataset.v; closeMenus(); return render(); }
+  if (si) { st.sort = si.dataset.v; closeMenus(); return nav(); }
   const ri = t.closest('#repomenu [data-r]');
-  if (ri) { st.repo = ri.dataset.r; st.showAll = false; closeMenus(); return render(); }
+  if (ri) { st.repo = ri.dataset.r; st.showAll = false; closeMenus(); return nav(); }
   if (!t.closest('.menu')) closeMenus();
-  if (t.closest('#clearf')) { st.status = null; return render(); }
+  if (t.closest('#clearf')) { st.status = null; return nav(); }
   if (t.closest('#showall')) { st.showAll = !st.showAll; return render(); }
   const cs = t.closest('.count, .lnk[data-s]');
-  if (cs) { st.status = cs.classList.contains('lnk') ? cs.dataset.s : (st.status === cs.dataset.s ? null : cs.dataset.s); return render(); }
+  if (cs) { st.status = cs.classList.contains('lnk') ? cs.dataset.s : (st.status === cs.dataset.s ? null : cs.dataset.s); return nav(); }
   const ls = t.closest('.lnk[data-sort]');
-  if (ls) { st.sort = ls.dataset.sort; st.status = null; return render(); }
+  if (ls) { st.sort = ls.dataset.sort; st.status = null; return nav(); }
   const rr = t.closest('#repotab [data-r], .lnk[data-r]');
-  if (rr) { st.repo = rr.dataset.r; st.showAll = false; return render(); }
+  if (rr) { st.repo = rr.dataset.r; st.showAll = false; return nav(); }
   const g = t.closest('#group button');
-  if (g) { st.group = g.dataset.v; return render(); }
+  if (g) { st.group = g.dataset.v; return nav(); }
   if (t.closest('.det')) return;
   const r = t.closest('#lists .row');
-  if (r) { st.open = st.open === r.dataset.id ? null : r.dataset.id; render(); }
+  if (r) { st.open = st.open === r.dataset.id ? null : r.dataset.id; nav(false); }
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') closeMenus();
   const tr = e.target.closest && e.target.closest('#repotab tr');
-  if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); st.repo = tr.dataset.r; render(); }
+  if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); st.repo = tr.dataset.r; nav(); }
 });
 $('reposearch').addEventListener('input', e => { st.q = e.target.value; render(); });
 $('sidesearch').addEventListener('input', () => render());
