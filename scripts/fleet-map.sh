@@ -115,6 +115,19 @@ a.card:hover{background:var(--surface-hover,#8881)}.card span{font-size:.85rem;c
 <div class="grid"><a class="card all" href="./all/"><b>All repos together</b><span>how the products connect</span></a>$cards</div></div></body></html>
 HTML
 
+# A bar at the top of every diagram page: back to the cards, and straight to
+# any other repo or the combined view, so you can go from "everything" down to
+# one repo and across without the back button. Added after the scan because the
+# viewer is driftwood's page, not ours.
+nav="<nav aria-label=\"Fleet map\" style=\"display:flex;flex-wrap:wrap;gap:.25rem 1rem;align-items:center;padding:.5rem 1rem;font:500 .85rem Geist,system-ui,sans-serif;border-bottom:1px solid var(--line,#8884);background:var(--surface-page,Canvas);color:var(--ink-soft,GrayText)\"><a href=\"/map/\" style=\"color:inherit\"><b>Fleet map</b></a><a href=\"/map/all/\" style=\"color:inherit\">All repos</a>"
+for r in $REPOS; do
+  [ -s "$out/$r/index.html" ] && nav="$nav<a href=\"/map/$r/\" style=\"color:inherit\">$r</a>"
+done
+nav="$nav</nav>"
+for page in "$out"/*/index.html; do
+  awk -v nav="$nav" '!done && /<body[^>]*>/ { sub(/<body[^>]*>/, "&" nav); done=1 } { print }' "$page" > "$page.tmp" && mv "$page.tmp" "$page"
+done
+
 # Atomic swap: a new symlink renamed over the old one.
 ln -s "$ver" "$STATE/www/current.new"
 mv -T "$STATE/www/current.new" "$STATE/www/current"

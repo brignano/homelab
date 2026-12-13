@@ -15,7 +15,7 @@ while [ \$# -gt 0 ]; do [ "\$1" = --out-dir ] && out=\$2; shift; done
 [ -f "$d/npx-fails" ] && { echo boom; exit 3; }
 # a repo literally named "a" has something to draw; "b" does not
 case "\$out" in */b) exit 0;; esac
-mkdir -p "\$out" && echo "<html>map \$(ls "$d/state/repos" | tr '\n' ' ')</html>" > "\$out/index.html"; echo "merged: 3 entities, 2 edges"
+mkdir -p "\$out" && echo "<html><body>map \$(ls "$d/state/repos" | tr '\n' ' ')</body></html>" > "\$out/index.html"; echo "merged: 3 entities, 2 edges"
 S
 chmod +x "$d/bin/npx"
 export PATH="$d/bin:$PATH" HL_FLEET_OWNER=o HL_FLEET_MAP_DIR="$d/state" HL_FLEET_GIT_BASE="file://$d/git" \
@@ -30,6 +30,7 @@ check "publishes the combined map" "grep -q 'map a b' $d/state/www/current/all/i
 check "publishes a per-repo map" "[ -s $d/state/www/current/a/index.html ]"
 check "landing links the repo with a map" "grep -q 'href=\"./a/\"' $d/state/www/current/index.html"
 check "landing says when a repo has nothing to draw" "grep -q 'nothing to draw yet' $d/state/www/current/index.html"
+check "diagram pages get a bar linking the other repos" "grep -q 'href=\"/map/a/\"' $d/state/www/current/all/index.html && grep -q 'href=\"/map/all/\"' $d/state/www/current/a/index.html"
 check "no Mermaid-only engine flag" "! grep -q 'engine mermaid' $here/fleet-map.sh"
 check "token never printed" "! echo \"\$out\" | grep -q secret-token"
 check "token not in .git/config" "! grep -rq secret-token $d/state/repos"
