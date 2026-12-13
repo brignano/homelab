@@ -44,6 +44,20 @@ Chronological record of significant configuration steps, decisions, and issues.
 
 ---
 
+## 2026-12-12 — Lower swap pressure on CT 100 (#439)
+
+**Goal:** CT 100's 512 MiB swap sat at 509 MiB used with about 8.8 GiB of RAM free.
+
+**Steps:**
+1. `vm.swappiness = 10` in `/etc/sysctl.d/90-swappiness.conf` on the Proxmox host (`proxmox_host` role). The CT shares the host kernel, so it cannot be set inside CT 100.
+2. Check: `cat /proc/sys/vm/swappiness` (host and CT 100) should print 10.
+
+**Notes / next steps:**
+- Swappiness stops new idle paging; pages already in swap come back only when used. To empty it now, run `swapoff -a && swapon -a` on the host at a quiet moment.
+- If swap fills again, enlarge it with `pct set 100 --swap 2048` (not done: option 2 in #439).
+
+---
+
 ## 2026-11-24 — Work and Ideas on one origin, so the switch cross-fades (#414)
 
 **Goal:** Stop the Work / Ideas switch from flickering.
