@@ -32,7 +32,7 @@ const issue = (repo, number, title, labels, o = {}) => ({
   closedByPullRequestsReferences: { nodes: o.pr ? [{ number: o.pr.number, url: o.pr.url }] : [] },
 });
 const pr = (repo, number, title, labels, o = {}) => ({
-  __typename: 'PullRequest', number, title, url: `https://github.com/demo/${repo}/pull/${number}`, body: 'Demo PR.',
+  __typename: 'PullRequest', number, title, url: `https://github.com/demo/${repo}/pull/${number}`, body: o.body || 'Demo PR.',
   createdAt: d(o.c ?? 1), updatedAt: o.u || d(o.c ?? 1), isDraft: false, reviewDecision: o.review || null,
   author: { login: o.author || 'demo-owner' }, authorAssociation: o.author ? 'NONE' : 'OWNER',
   repository: { name: repo }, labels: L(...labels), comments: o.last || { nodes: [] },
@@ -40,6 +40,8 @@ const pr = (repo, number, title, labels, o = {}) => ({
   closingIssuesReferences: { nodes: (o.closes || []).map(n => ({ number: n, repository: { name: repo } })) },
 });
 
+// What Dependabot really writes: Markdown with raw HTML and a long collapsed changelog.
+const BOT_BODY = 'Bumps the npm_and_yarn group with 1 update in the / directory: [astro](https://github.com/withastro/astro/tree/HEAD/packages/astro).\n\nUpdates `astro` from 7.4.1 to 7.4.7\n<details>\n<summary>Release notes</summary>\n<p><em>Sourced from <a href="https://github.com/withastro/astro/releases">astro\'s releases</a>.</em></p>\n<blockquote>\n<h2>astro@7.4.7</h2>\n<h3>Patch Changes</h3>\n<ul>\n<li><a href="https://github.com/withastro/astro/commit/7da442bb"><code>7da442b</code></a> Thanks <a href="https://github.com/matthewp"><code>@​matthewp</code></a>! - Fixes the image endpoint treating directories as files</li>\n</ul>\n</blockquote>\n</details>\n<details>\n<summary>Commits</summary>\n<ul>\n<li><a href="https://github.com/withastro/astro/commit/abc"><code>abc</code></a> Version Packages</li>\n</ul>\n</details>\n<br />\n\nDependabot will resolve any conflicts with this PR as long as you don\'t alter it yourself.';
 const pr384 = pr('homelab', 384, 'Kick the board sync every 3 hours', [], { checks: 'PENDING', closes: [383] });
 const NODES = [
   pr('ai-tools', 112, 'Run the board sync by hand only', ['needs:anthony'], { review: 'APPROVED', c: 3, last: C('reviewer', 'Reviewer: APPROVE at the head commit. Ready to merge.', h(2)) }),
@@ -60,7 +62,7 @@ const NODES = [
   issue('homelab', 352, 'Calendar through the gateway', ['blocked', 'priority:p2', 'size:s', 'type:feature'], { c: 13, u: d(2), body: 'Blocked by brignano/homelab#362\n\n' + spec('Duet cannot read the calendar yet.', ['Read-only calendar through the gateway']) }),
   issue('guidebook', 70, 'Record a demo tour', ['agent:pause', 'priority:p3', 'size:s', 'type:chore'], { c: 30, u: d(9) }),
   issue('card', 8, 'Card back design', ['priority:p3'], { c: 1, body: 'Just an idea, no spec yet.' }),
-  pr('homelab', 390, 'Bump grafana to 12.4', [], { author: 'renovate[bot]', c: 1 }),
+  pr('homelab', 390, 'Bump astro from 7.4.1 to 7.4.7 in the npm_and_yarn group', [], { author: 'renovate[bot]', c: 1, body: BOT_BODY }),
   issue('life', 1, 'Must never appear', ['priority:p1']),
   issue('not-in-fleet', 2, 'Must never appear either', ['priority:p1']),
 ];
@@ -142,6 +144,12 @@ for (const [name, width, scheme] of [['phone', 390, 'light'], ['phone', 390, 'da
 
   await page.click('.row[data-id="homelab#372"] .t');
   await page.screenshot({ path: join(OUT, `${name}-${scheme}.png`), fullPage: true });
+  await page.click('.row[data-id="homelab#390"] .t');
+  const bot = await page.evaluate(() => document.querySelector('.row[data-id="homelab#390"]').innerText);
+  expect(!/<\/?(details|summary|a|code|blockquote|p|ul|li)\b/i.test(bot), 'bot body still shows raw HTML: ' + bot.slice(0, 120));
+  expect(/Bumps the npm_and_yarn group/.test(bot) && !/Release notes|7da442b/.test(bot), 'bot body should be the short summary only: ' + bot.slice(0, 200));
+  await page.screenshot({ path: join(OUT, `${name}-${scheme}-bot.png`), fullPage: true });
+  await page.click('.row[data-id="homelab#390"] .t');
   await page.click('#group button[data-v=repo]');
   await page.screenshot({ path: join(OUT, `${name}-${scheme}-by-repo.png`), fullPage: true });
   await page.evaluate(() => { try { localStorage.clear(); } catch (_) {} });
