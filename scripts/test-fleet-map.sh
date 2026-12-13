@@ -13,7 +13,9 @@ cat > "$d/bin/npx" <<S
 # last --out-dir value
 while [ \$# -gt 0 ]; do [ "\$1" = --out-dir ] && out=\$2; shift; done
 [ -f "$d/npx-fails" ] && { echo boom; exit 3; }
-mkdir -p "\$out" && echo "<html>map \$(ls "$d/state/repos" | tr '\n' ' ')</html>" > "\$out/index.html"
+# a repo literally named "a" has something to draw; "b" does not
+case "\$out" in */b) exit 0;; esac
+mkdir -p "\$out" && echo "<html>map \$(ls "$d/state/repos" | tr '\n' ' ')</html>" > "\$out/index.html"; echo "merged: 3 entities, 2 edges"
 S
 chmod +x "$d/bin/npx"
 export PATH="$d/bin:$PATH" HL_FLEET_OWNER=o HL_FLEET_MAP_DIR="$d/state" HL_FLEET_GIT_BASE="file://$d/git" \
@@ -24,7 +26,11 @@ check() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; fails=$((fails
 out=$(sh "$here/fleet-map.sh" 2>&1); rc=$?
 check "run succeeds with one repo missing" "[ $rc -eq 0 ]"
 check "reports the skipped repo" "echo \"\$out\" | grep -q 'skipped.*missing'"
-check "publishes current/index.html" "grep -q 'map a b' $d/state/www/current/index.html"
+check "publishes the combined map" "grep -q 'map a b' $d/state/www/current/all/index.html"
+check "publishes a per-repo map" "[ -s $d/state/www/current/a/index.html ]"
+check "landing links the repo with a map" "grep -q 'href=\"./a/\"' $d/state/www/current/index.html"
+check "landing says when a repo has nothing to draw" "grep -q 'nothing to draw yet' $d/state/www/current/index.html"
+check "no Mermaid-only engine flag" "! grep -q 'engine mermaid' $here/fleet-map.sh"
 check "token never printed" "! echo \"\$out\" | grep -q secret-token"
 check "token not in .git/config" "! grep -rq secret-token $d/state/repos"
 check "metric success=1" "grep -q 'homelab_fleet_map_success 1' $d/prom/fleet_map.prom"

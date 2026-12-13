@@ -69,20 +69,51 @@ done
 [ "$ok" -gt 0 ] || fail "could not fetch any repo; does the token have Contents: Read on them?"
 [ -z "$skipped" ] || echo "fleet-map: skipped (could not fetch):$skipped" >&2
 
-# Node on the host if there is one, otherwise a throwaway container.
+# One scan over everything (/all/), then one per repo (/<repo>/), so each repo
+# gets its own readable diagram and the combined one shows how they connect.
+# Default engine on purpose: the Mermaid engine writes Mermaid *source*, which
+# the viewer shows as text instead of a drawing (the first version of this job
+# did exactly that). Auto draws real SVG with the bundled Graphviz (WASM), no
+# system dependency. examples/ and test folders hold driftwood's fake demo
+# systems and fixtures, not real architecture, so they stay out.
 ver="v$(date +%Y%m%d%H%M%S)"
 out="$STATE/www/$ver"
+mkdir -p "$out"
+EXCL="--exclude examples/ --exclude test/ --exclude tests/ --exclude node_modules/"
 if command -v npx >/dev/null 2>&1; then
-  npx --yes "@brignano/driftwood@$VERSION" scan "$STATE/repos" --out-dir "$out" --engine mermaid --no-open \
-    --exclude 'test/' --exclude 'tests/' --exclude 'node_modules/' >"$STATE/last-scan.txt" 2>&1 \
-    || { cat "$STATE/last-scan.txt" >&2; rm -rf "$out"; fail "driftwood scan failed"; }
+  scan() { npx --yes "@brignano/driftwood@$VERSION" scan "$1" --out-dir "$2" --no-open $EXCL; }
 else
-  docker run --rm -v "$STATE:/w" -w /w node:22-alpine \
-    npx --yes "@brignano/driftwood@$VERSION" scan repos --out-dir "www/$ver" --engine mermaid --no-open \
-    --exclude 'test/' --exclude 'tests/' --exclude 'node_modules/' >"$STATE/last-scan.txt" 2>&1 \
-    || { cat "$STATE/last-scan.txt" >&2; rm -rf "$out"; fail "driftwood scan failed (docker)"; }
+  scan() { docker run --rm -v "$STATE:/w" -w /w node:22-alpine npx --yes "@brignano/driftwood@$VERSION" scan "$1" --out-dir "$2" --no-open $EXCL; }
 fi
-[ -s "$out/index.html" ] || { rm -rf "$out"; fail "scan wrote no index.html (found nothing to draw)"; }
+if [ -x "$(command -v npx)" ]; then all_in="$STATE/repos"; all_out="$out/all"; else all_in=repos; all_out="www/$ver/all"; fi
+scan "$all_in" "$all_out" >"$STATE/last-scan.txt" 2>&1 \
+  || { cat "$STATE/last-scan.txt" >&2; rm -rf "$out"; fail "driftwood scan failed"; }
+[ -s "$out/all/index.html" ] || { rm -rf "$out"; fail "scan wrote no index.html (found nothing to draw)"; }
+
+cards=""
+for r in $REPOS; do
+  [ -d "$STATE/repos/$r" ] || continue
+  if [ -x "$(command -v npx)" ]; then rin="$STATE/repos/$r"; rout="$out/$r"; else rin="repos/$r"; rout="www/$ver/$r"; fi
+  line=$(scan "$rin" "$rout" 2>/dev/null | sed -n 's/^merged: //p' | tail -n1 || true)
+  if [ -s "$out/$r/index.html" ]; then
+    cards="$cards<a class=\"card\" href=\"./$r/\"><b>$r</b><span>${line:-drawn}</span></a>"
+  else
+    cards="$cards<div class=\"card none\"><b>$r</b><span>nothing to draw yet</span></div>"
+  fi
+done
+cat > "$out/index.html" <<HTML
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark">
+<title>Fleet map</title><link rel="stylesheet" href="/assets/design-tokens.css">
+<style>body{margin:0;background:var(--surface-page,Canvas);color:var(--ink,CanvasText);font-family:Geist,system-ui,sans-serif}
+.wrap{max-width:56rem;margin:0 auto;padding:2rem 1rem}h1{margin:0 0 .25rem}p{color:var(--ink-soft,GrayText);margin:.25rem 0 1.5rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(14rem,1fr));gap:.75rem}
+.card{display:flex;flex-direction:column;gap:.25rem;padding:1rem;border:1px solid var(--line,#8884);border-radius:.75rem;text-decoration:none;color:inherit}
+a.card:hover{background:var(--surface-hover,#8881)}.card span{font-size:.85rem;color:var(--ink-soft,GrayText)}.none{opacity:.6}
+.all{border-color:var(--action,#2563eb)}</style></head><body><div class="wrap">
+<h1>Fleet map</h1><p>Drawn by Driftwood from each repo's files, redrawn every night (last: $(date -u +%Y-%m-%d\ %H:%M) UTC).</p>
+<div class="grid"><a class="card all" href="./all/"><b>All repos together</b><span>how the products connect</span></a>$cards</div></div></body></html>
+HTML
 
 # Atomic swap: a new symlink renamed over the old one.
 ln -s "$ver" "$STATE/www/current.new"
