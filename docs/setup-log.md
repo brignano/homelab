@@ -27,6 +27,23 @@ Chronological record of significant configuration steps, decisions, and issues.
 
 ---
 
+## 2026-12-13 — Nightly fleet map with Driftwood (#442)
+
+**Goal:** Keep one Driftwood picture of all ten build repos current without anyone running it (brignano/driftwood#194).
+
+**Steps:**
+1. `scripts/fleet-map.sh` (cron 05:40, in `install-cron.sh`): shallow-clone each repo read-only, one `driftwood scan` over the folder, publish by moving a `current` symlink.
+2. Caddy serves it at `work.$HOMELAB_DOMAIN/map/` from a new read-only mount; same private access as Work.
+3. `scripts/test-fleet-map.sh` runs in CI with local repos and a stubbed `npx`.
+
+**Decisions:** a homelab cron rather than an Actions workflow: no minutes, no new secret, and the private repos' runners are per repo. Nightly only; per-merge can follow.
+
+**To switch on (Anthony):** add Contents: Read on the ten repos to the `READ_GITHUB_TOKEN` token, then deploy the proxy (`hl-ssh -t "cd /root/homelab && claude '/deploy proxy'"`) and run `./scripts/install-cron.sh`.
+
+**Follow-ups:** driftwood#197 (group the map by repo) makes it more readable.
+
+---
+
 ## 2026-11-24 — Work and Ideas on one origin, so the switch cross-fades (#414)
 
 **Goal:** Stop the Work / Ideas switch from flickering.
