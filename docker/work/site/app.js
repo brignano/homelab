@@ -85,9 +85,27 @@ function sorter(a, b) {
 // Waiting on you: PRs ready to merge first, whatever the sort.
 const youSort = (a, b) => (a.pill && a.pill[0] === 'Ready to merge' ? 0 : 1) - (b.pill && b.pill[0] === 'Ready to merge' ? 0 : 1) || sorter(a, b);
 
+// Bot bodies (Dependabot, Renovate) are HTML mixed into Markdown. Drop the
+// collapsed <details> release notes, turn <code> into backticks, strip every
+// other tag, and decode the few entities GitHub emits. The result is plain
+// text that md() then escapes, so nothing from a body is ever rendered as markup.
+function plain(text) {
+  if (!/<[a-z!\/]/i.test(text)) return text;
+  return text
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/<details[\s\S]*?<\/details>/gi, '')
+    .replace(/<details[\s\S]*$/i, '')
+    .replace(/<\/?code>/gi, '`')
+    .replace(/<\/(p|li|ul|ol|h\d|blockquote|summary)>|<br\s*\/?>/gi, '\n')
+    .replace(/<[^>]*>/g, '')
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
+    .replace(/\n{3,}/g, '\n\n');
+}
+
 // A small Markdown subset: paragraphs, bullet lists, `code`. Everything is
 // escaped first, so a body can never inject markup.
 function md(text) {
+  text = plain(text);
   const blocks = [];
   let list = null, para = [];
   const inline = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '$1').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
@@ -112,8 +130,9 @@ function details(d) {
     if (prob) html += '<div><h3>Problem</h3>' + md(prob) + '</div>';
     if (ac) html += '<div><h3>Acceptance criteria</h3>' + md(ac) + '</div>';
   } else if (d.body.trim()) {
-    const first = d.body.split(/\n\s*\n/).filter(p => p.trim() && !/^<!--/.test(p.trim())).slice(0, 2).join('\n\n');
-    html += '<div><h3>Description</h3>' + md(first) + '</div>';
+    const first = plain(d.body).split(/\n\s*\n/).filter(p => p.trim() && !/^<!--/.test(p.trim())).slice(0, 2).join('\n\n');
+    const short = plain(first).trim();
+    html += '<div><h3>Description</h3>' + md(short.length > 500 ? short.slice(0, 500).replace(/\s+\S*$/, '') + ' …' : short) + '</div>';
   } else {
     html += '<div><p class="q">No description.</p></div>';
   }
