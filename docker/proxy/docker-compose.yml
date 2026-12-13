@@ -17,6 +17,10 @@ services:
       - ../work/site:/srv/work:ro
       # The Ideas page (docker/ideas/site), served at work.<domain>/ideas/.
       - ../ideas/site:/srv/ideas:ro
+      # The nightly fleet map (scripts/fleet-map.sh, #442), served at
+      # work.<domain>/map/. The `current` symlink inside moves atomically, so
+      # mount the folder that holds it, not a version.
+      - ${HL_FLEET_MAP_DIR:-/var/lib/homelab/fleet-map}/www:/srv/fleet-map:ro
       # The home page at the bare domain (docker/dashboard/site) and its tile
       # and page icons. Directory mounts, so a git pull reaches them live.
       - ../dashboard/site:/srv/home:ro

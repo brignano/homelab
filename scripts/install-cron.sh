@@ -68,7 +68,8 @@ JOBS="*/5 * * * *|heartbeat.sh|dead man's switch -> Healthchecks
 20 5 * * *|media-usage.sh|how much each media-drive folder holds, for the home page
 15 7 * * *|photos-previews.sh|JPEG previews of the mirror's HEIC photos for Jellyfin (no-op until /media/photos/icloud-previews exists)
 */5 * * * *|gateway-watch.sh|report requests the secure gateway refused (no-op until docker/gateway/.env exists)
-*/5 * * * *|access-log-poll.sh|keep 90 days of Cloudflare Access logs, alert on odd sign-ins (no-op until docker/gateway/.env exists)"
+*/5 * * * *|access-log-poll.sh|keep 90 days of Cloudflare Access logs, alert on odd sign-ins (no-op until docker/gateway/.env exists)
+40 5 * * *|fleet-map.sh|redraw all ten repos as one Driftwood map at work.<domain>/map/ (#442)"
 
 check=""
 case "${1:-}" in
@@ -103,6 +104,19 @@ else
     && chown "$DIGEST_STATE_UID:$DIGEST_STATE_UID" "$DIGEST_STATE_DIR" \
     && chmod 755 "$DIGEST_STATE_DIR"
   echo "created  $DIGEST_STATE_DIR (uid $DIGEST_STATE_UID)"
+fi
+
+# Where the fleet map publishes (scripts/fleet-map.sh), bind-mounted read-only
+# into Caddy. Created here for the same reason as the metrics directory: Docker
+# would otherwise create the missing path root-owned at the next proxy start.
+FLEET_MAP_DIR="${HL_FLEET_MAP_DIR:-/var/lib/homelab/fleet-map}"
+if [ -d "$FLEET_MAP_DIR/www" ]; then
+  echo "ok       fleet map directory exists: $FLEET_MAP_DIR/www"
+elif [ -n "$check" ]; then
+  echo "MISSING  $FLEET_MAP_DIR/www does not exist — the proxy will create it root-owned"
+else
+  mkdir -p "$FLEET_MAP_DIR/www" && chmod 755 "$FLEET_MAP_DIR" "$FLEET_MAP_DIR/www"
+  echo "created  $FLEET_MAP_DIR/www"
 fi
 
 current=$(crontab -l 2>/dev/null || true)
