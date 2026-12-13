@@ -40,7 +40,9 @@ Chronological record of significant configuration steps, decisions, and issues.
 
 **To switch on (Anthony):** add Contents: Read on the ten repos to the `READ_GITHUB_TOKEN` token, then deploy the proxy (`hl-ssh -t "cd /root/homelab && claude '/deploy proxy'"`) and run `./scripts/install-cron.sh`.
 
-**Follow-ups:** driftwood#197 (group the map by repo) makes it more readable.
+**Fix, same day:** the first version passed `--engine mermaid`, which writes Mermaid source, so the viewer showed text instead of drawings. It now uses the default engine (real SVG), skips `examples/` and test folders (driftwood's fake demo systems were on the map), and publishes a landing page with one diagram per repo plus the combined one.
+
+**Follow-ups:** driftwood#197 (group the combined map by repo).
 
 ---
 
