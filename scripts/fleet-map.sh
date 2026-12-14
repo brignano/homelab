@@ -31,7 +31,7 @@ OWNER="${HL_FLEET_OWNER:-brignano}"
 GIT_BASE="${HL_FLEET_GIT_BASE:-https://github.com}"
 REPOS="${HL_FLEET_REPOS:-homelab ai-tools design driftwood guidebook sites receipts brignano.io breakeven card}"
 # Pinned on purpose, like the CI step: bump it when driftwood is published.
-VERSION="${HL_DRIFTWOOD_VERSION:-0.14.0}"
+VERSION="${HL_DRIFTWOOD_VERSION:-0.15.0}"
 ENV_FILE="${HL_PROXY_ENV:-$REPO/docker/proxy/.env}"
 
 fail() {
@@ -79,11 +79,13 @@ done
 ver="v$(date +%Y%m%d%H%M%S)"
 out="$STATE/www/$ver"
 mkdir -p "$out"
-EXCL="--exclude examples/ --exclude test/ --exclude tests/ --exclude node_modules/"
+EXCL="--exclude examples/ --exclude test/ --exclude tests/ --exclude proposals/ --exclude node_modules/"
+# The combined picture opens on one box per repo; each box links to that repo's own page.
+LINKS="--repo-links ../{repo}/"
 if command -v npx >/dev/null 2>&1; then
-  scan() { npx --yes "@brignano/driftwood@$VERSION" scan "$1" --out-dir "$2" --no-open $EXCL; }
+  scan() { npx --yes "@brignano/driftwood@$VERSION" scan "$1" --out-dir "$2" --no-open $EXCL $LINKS; }
 else
-  scan() { docker run --rm -v "$STATE:/w" -w /w node:22-alpine npx --yes "@brignano/driftwood@$VERSION" scan "$1" --out-dir "$2" --no-open $EXCL; }
+  scan() { docker run --rm -v "$STATE:/w" -w /w node:22-alpine npx --yes "@brignano/driftwood@$VERSION" scan "$1" --out-dir "$2" --no-open $EXCL $LINKS; }
 fi
 if [ -x "$(command -v npx)" ]; then all_in="$STATE/repos"; all_out="$out/all"; else all_in=repos; all_out="www/$ver/all"; fi
 scan "$all_in" "$all_out" >"$STATE/last-scan.txt" 2>&1 \
@@ -112,7 +114,7 @@ cat > "$out/index.html" <<HTML
 a.card:hover{background:var(--surface-hover,#8881)}.card span{font-size:.85rem;color:var(--ink-soft,GrayText)}.none{opacity:.6}
 .all{border-color:var(--action,#2563eb)}</style></head><body><div class="wrap">
 <h1>Fleet map</h1><p>Drawn by Driftwood from each repo's files, redrawn every night (last: $(date -u +%Y-%m-%d\ %H:%M) UTC).</p>
-<div class="grid"><a class="card all" href="./all/"><b>All repos together</b><span>how the products connect</span></a>$cards</div></div></body></html>
+<div class="grid"><a class="card all" href="./all/"><b>How it fits together</b><span>every repo in one box each, and what uses what</span></a>$cards</div></div></body></html>
 HTML
 
 # A bar at the top of every diagram page: back to the cards, and straight to
