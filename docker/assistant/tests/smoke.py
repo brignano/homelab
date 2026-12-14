@@ -426,6 +426,8 @@ def _():
         ("move_channel", "LAB", "alerts"), ("move_channel", "LAB", "digest"),
         ("create_channel", "LAB", "deploys"),
         ("extra_channel", "OTTO", "ask"),
+        ("create_category", "GAMING", None),
+        ("create_channel", "GAMING", "clips"), ("create_channel", "GAMING", "screenshots"),
     ]), got
     # A moved channel whose topic also drifted gets both fixes.
     existing["HOMELAB"][0]["topic"] = "old words"

@@ -68,3 +68,15 @@ categories:
           nightly repo-sync report. Anything that failed or needs you goes to
           #alerts instead. Safe to mute.
         bot_only: true
+
+  # ── Gaming: clips and screenshots, kept apart from the lab's alerts ─────
+  - name: GAMING
+    channels:
+      # Open (not bot_only) so Medal's Discord app or a channel webhook can
+      # post. Webhook URLs are made in Discord, never stored in the repo.
+      - name: clips
+        topic: >-
+          Game clips from Medal: Fortnite, OSRS, ARC Raiders, League.
+      - name: screenshots
+        topic: >-
+          Game screenshots.

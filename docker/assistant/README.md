@@ -468,6 +468,9 @@ logs a warning and carries on rather than aborting over something cosmetic.
    # alerts     needs you: Grafana, dead-man's switch, failed deploys; webhook-fed
    # digest     daily health log and the weekly import reminder, bot posts only
    # deploys    routine good news: verified auto-deploys, nightly repo-sync; webhook-fed
+📁 GAMING       game clips, apart from the lab
+   # clips        Medal posts game clips here (open channel, not bot-only)
+   # screenshots  game screenshots
 ```
 
 Nothing here is a channel you type in: you talk to Claude in Claude Duet. The
