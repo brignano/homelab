@@ -27,6 +27,18 @@ Chronological record of significant configuration steps, decisions, and issues.
 
 ---
 
+## 2026-12-14 — Fleet map opens on one box per repo (#451)
+
+**Goal:** The nightly map was too much at once. It now opens on a simple overview (brignano/driftwood#201).
+
+**Steps:**
+1. `HL_DRIFTWOOD_VERSION` default 0.14.0 → 0.15.0 (the overview, published today).
+2. `fleet-map.sh` leaves `proposals/` out (driftwood's fake examples), passes `--repo-links ../{repo}/` so each box opens that repo's own page, and the landing card reads "How it fits together".
+
+**Deploy:** CT 100 pulls it automatically (cron */5); the next 05:40 run redraws the map.
+
+---
+
 ## 2026-12-13 — Nightly fleet map with Driftwood (#442)
 
 **Goal:** Keep one Driftwood picture of all ten build repos current without anyone running it (brignano/driftwood#194).
