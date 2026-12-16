@@ -1,12 +1,12 @@
 # assistant — Otto, the homelab's Discord bot
 
-A single small Python container that posts the daily homelab digest and a
-weekly bank-import reminder. It calls no model, so it costs nothing to run.
+A single small Python container that posts the daily homelab digest. It calls
+no model, so it costs nothing to run.
 
 ```
                      ┌──────────────────────────────────┐
   Discord  ◀────────▶│  assistant                       │
-  (outbound WSS,     │   digest · import reminder       │
+  (outbound WSS,     │   digest                         │
    no inbound port)  └───┬──────────────────────────────┘
                          │
                    prometheus:9090, loki:3100 (the facts)
@@ -34,7 +34,6 @@ now posts them without the prose. The history is in git (`docker/ai/`, and
 | Surface | Kind | What it's for |
 |---------|------|---------------|
 | daily digest | scheduled | Homelab health at `DIGEST_AT`, posted to one channel |
-| import reminder | scheduled | Weekly ping in `#digest` to import bank statements |
 | `/digest` | interactive | Run the digest now instead of waiting |
 | `/status` | interactive | Next and last scheduled digest |
 
@@ -302,19 +301,7 @@ fires. Unset, nothing changes.
 **After fixing the sign-in,** run `/digest` once. The alert clears on the next
 successful read, and otherwise that would be tomorrow's scheduled one.
 
-## The weekly reminder
-
-### The bank-statement import reminder
-
-Actual Budget has no bank sync, by design, so transactions arrive only when you
-download and import them. Every **Sunday at 10:00** (`IMPORT_REMINDER_DAY`,
-`IMPORT_REMINDER_AT`) the bot pings you in `#digest` with the accounts to download
-(Bank of America checking and savings, Discover; edit `ACCOUNTS` in
-`app/importreminder.py`) and the date range: ten days back, so a skipped week or
-a late-posting transaction is still covered. Fixed text, no Claude call, no
-spend. On by default; `IMPORT_REMINDER_ENABLED=false` turns it off.
-
-### Tests
+## Tests
 
 ```bash
 cd docker/assistant && python3 tests/smoke.py
@@ -466,7 +453,7 @@ logs a warning and carries on rather than aborting over something cosmetic.
 ```
 📁 LAB          the lab reporting to you — alerts loud, the rest muted
    # alerts     needs you: Grafana, dead-man's switch, failed deploys; webhook-fed
-   # digest     daily health log and the weekly import reminder, bot posts only
+   # digest     daily health log, bot posts only
    # deploys    routine good news: verified auto-deploys, nightly repo-sync; webhook-fed
 📁 GAMING       game clips, apart from the lab
    # clips        Medal posts game clips here (open channel, not bot-only)

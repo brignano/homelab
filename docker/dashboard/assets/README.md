@@ -1,7 +1,7 @@
 # Dashboard assets
 
-The design system the home page (`../site/app.css`), the Work page, the budget
-theme and the review page import, served at `/assets/...` by Caddy. Homepage,
+The design system the home page (`../site/app.css`), the Work page and the review
+page import, served at `/assets/...` by Caddy. Homepage,
 which this directory was first vendored for, was retired in #395; the
 `homepage-palette.css` sections below describe a file nothing reads any more.
 

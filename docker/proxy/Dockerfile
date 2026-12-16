@@ -8,8 +8,9 @@
 #                ever required. HTTP-01 could not work here — it needs port 80
 #                reachable from outside, which is exactly what we refuse to do.
 #   replace-response — the `replace` directive, which rewrites a proxied
-#                response body. The budget site uses it to add a small phone
-#                stylesheet to Actual's page (see the Caddyfile).
+#                response body. Unused since Actual Budget was removed (#455);
+#                left in so that removal needed no image rebuild. Drop it the
+#                next time this image is rebuilt for another reason.
 FROM caddy:2-builder AS builder
 RUN xcaddy build \
       --with github.com/sablierapp/sablier-caddy-plugin@v1.0.2 \

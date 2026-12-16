@@ -135,7 +135,6 @@ household's DNS down for a few seconds — do it deliberately and verify with tw
 | Alloy | `docker/monitoring/` | internal (log shipper) |
 | assistant (Discord bot) | `docker/assistant/` | **outbound only** — no ports, no Caddy route |
 | mcp-calendar | `docker/mcp-calendar/` | internal: no ports; reached from outside CT 100 only through Caddy at `mcp.$HOMELAB_DOMAIN/calendar/mcp` (same bearer token as Grafana MCP, LAN + tailnet). Read-only iCloud calendars via HA `GET /api/calendars/<entity>`, limited to `HA_CALENDARS`. Containers on `monitoring_monitoring` can reach it without the token. No public listener; cloud Claude reads it through the `life` Remote Control session (`scripts/life`) |
-| mcp-budget | `docker/mcp-budget/` | LAN + tailnet via Caddy at `budget-mcp.$HOMELAB_DOMAIN`; no published port, own bearer token (`MCP_BUDGET_TOKEN`). Read-only unless `docker-compose.write.yml` is added. Secrets only in its `.env` |
 | actions-runner | `docker/actions-runner/` | **outbound only** — no ports, no Docker socket. Four ephemeral GitHub Actions runners for the PRIVATE repos only (driftwood, guidebook, sites, receipts), so their jobs stop spending the shared Actions minutes (#430). Never add a public repo: its fork PRs would run here. One fine-grained token in its `.env` |
 | Caddy | `docker/proxy/` | LAN + tailnet (`:80`, routes `*.home`) |
 | AdGuard Home | `docker/proxy/` | LAN + tailnet (`:53` DNS, `dns.home`) |
@@ -154,7 +153,6 @@ household's DNS down for a few seconds — do it deliberately and verify with tw
 | clipreview | `docker/clipreview/` | LAN + tailnet (via Caddy, `review.`); joins `proxy_proxy`; no ports. Review page for videos in the iCloud mirror (climb-judge verdicts for climbing clips; keep-in-iCloud / cold-storage and exact-duplicate grouping for the rest), styled with the dashboard's design tokens: mirror and `../dashboard/assets` mounted read-only, writes only `labels.csv`, `review-log.csv` and `video-review.csv` in `/root/climb-judge` (and reads `video-triage.csv` from `tools/photos/triage.py`, whose suggestions the page can accept in bulk); never deletes. `tools/photos/to-album.py` (Mac) turns its export into a Photos album |
 | FlareSolverr | `docker/downloads/` | internal (`flaresolverr:8191` on `proxy_proxy`, no route); Prowlarr's Cloudflare-challenge solver, outside the VPN |
 | Cleanuparr | `docker/downloads/` | LAN + tailnet (via Caddy, `cleanuparr.`); join `proxy_proxy`; removes fake/stalled/failed downloads via the *arr and qBittorrent APIs, whitelist in `docker/downloads/cleanuparr/whitelist.txt`; no media mount |
-| Actual Budget | `docker/budget/` | LAN + tailnet only (via Caddy, `budget.$HOMELAB_DOMAIN`); joins `proxy_proxy`; no ports, **never the tunnel**: financial data. Bank sync deliberately off (no SimpleFIN/GoCardless secrets); data in volume `budget_data`, in the offsite backup. Server password is set in the app on first open, not stored in the repo |
 | Home page | `docker/dashboard/` | LAN + tailnet only, at the bare `$HOMELAB_DOMAIN` (own A record); **no container**: Caddy serves `docker/dashboard/site` and three read-only routes: `/api/prom/` (Prometheus `query` and `query_range` only, GET), `/api/graphql` (the Work page's GitHub route, same guards) and `/api/home.json` (weather coordinates and Healthchecks id from `docker/dashboard/.env`). Tiles in `site/services.json`, checked against the Caddyfile and probes by `scripts/check-dashboard.sh`. Replaced Homepage (#395) |
 | Work page | `docker/work/` | LAN + tailnet only (via Caddy, `work.$HOMELAB_DOMAIN`); **no container**: Caddy serves `docker/work/site` and proxies `POST /api/graphql` to api.github.com with a fine-grained read-only token (`READ_GITHUB_TOKEN` in `docker/proxy/.env`, shared with Ideas). Open issues/PRs across the repos in ai-tools `fleet/board.yml`, status from fleet labels, read on every load; replaces the GitHub Projects board sync. Never the tunnel: private repos' issues |
 | Fleet map | `scripts/fleet-map.sh` | LAN + tailnet only, at `work.$HOMELAB_DOMAIN/map/` (same Caddy site as Work); **no container**: nightly cron (05:40) shallow-clones the ten build repos with `READ_GITHUB_TOKEN` (needs Contents: Read), runs one pinned `driftwood scan` over all of them (`/map/all/`) and one per repo (`/map/<repo>/`, landing page at `/map/`), and swaps a `current` symlink under `/var/lib/homelab/fleet-map/www` (mounted into Caddy). A failed run keeps yesterday's map and sets `homelab_fleet_map_success 0`. Costs nothing (#442) |
@@ -247,7 +245,7 @@ directory mounts, so its files are live on pull.) Ask what reads the file and wh
 
 ## The assistant bot
 
-How Otto works (`guild.yml`, the digest, the import reminder) and the two
+How Otto works (`guild.yml`, the digest) and the two
 rules for extending it are in
 [`.claude/skills/assistant-bot/SKILL.md`](.claude/skills/assistant-bot/SKILL.md).
 

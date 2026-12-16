@@ -130,11 +130,6 @@ scrape_configs:
           - http://cleanuparr:11011/health
         labels:
           service: cleanuparr
-      # Actual Budget's /health answers {"status":"UP"} 200 without a login.
-      - targets:
-          - http://budget:5006/health
-        labels:
-          service: budget
       # The home page's tiles read their Up/Down from these probes (homelab#395),
       # so every tile with a page behind it has one. AdGuard's UI redirects to
       # its login page, which http_2xx follows; the review page answers / with

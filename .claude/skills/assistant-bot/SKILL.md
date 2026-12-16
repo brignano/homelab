@@ -1,12 +1,11 @@
 ---
 name: assistant-bot
-description: "How Otto, the Discord bot in docker/assistant/, works — guild.yml provisioning, the daily digest, the weekly import reminder, and the rules for extending it. Use when touching docker/assistant/ or the digest."
+description: "How Otto, the Discord bot in docker/assistant/, works — guild.yml provisioning, the daily digest, and the rules for extending it. Use when touching docker/assistant/ or the digest."
 ---
 
 # The assistant bot (Otto)
 
-`docker/assistant/` is a Discord bot that posts the daily digest and a weekly
-bank-import reminder, and answers `/digest` and `/status`. It calls no model
+`docker/assistant/` is a Discord bot that posts the daily digest and answers `/digest` and `/status`. It calls no model
 and costs nothing to run: Ollama went in 2026-11 (#406), and the paid #ask
 assistant (`docker/concierge/`, Claude via the API, with #memory, follow-ups,
 the morning brief and the evening review) was retired on 2026-11-23 (#366) for

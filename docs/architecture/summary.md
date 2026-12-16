@@ -1,16 +1,15 @@
 ## homelab
 
-43 services and 32 other resources · 77 links · from 19 Compose files
+41 services and 30 other resources · 73 links · from 17 Compose files
 
 **Reachable from the host network:** `adguard`, `caddy`, `grafana`, `portainer`, `prometheus`
 
-<details><summary>19 inputs</summary>
+<details><summary>17 inputs</summary>
 
 | Input | Entities | Links |
 |---|---:|---:|
 | `docker/actions-runner/docker-compose.yml` | 5 | 4 |
 | `docker/assistant/docker-compose.yml` | 2 | 1 |
-| `docker/budget/docker-compose.yml` | 3 | 2 |
 | `docker/clipreview/docker-compose.yml` | 2 | 1 |
 | `docker/core/docker-compose.yml` | 5 | 4 |
 | `docker/desktops/docker-compose.yml` | 5 | 4 |
@@ -21,7 +20,6 @@
 | `docker/jellyfin/docker-compose.yml` | 3 | 2 |
 | `docker/matterbridge/docker-compose.yml` | 2 | 1 |
 | `docker/mcp/docker-compose.yml` | 3 | 2 |
-| `docker/mcp-budget/docker-compose.yml` | 3 | 2 |
 | `docker/mcp-calendar/docker-compose.yml` | 2 | 1 |
 | `docker/monitoring/docker-compose.yml` | 16 | 19 |
 | `docker/photos/docker-compose.yml` | 4 | 3 |

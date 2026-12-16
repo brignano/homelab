@@ -35,13 +35,6 @@ def _id_set(name: str) -> frozenset[int]:
     return frozenset(out)
 
 
-def _weekday(name: str, default: str) -> int:
-    raw = os.environ.get(name, "").strip() or default
-    if not (raw.isdigit() and 0 <= int(raw) <= 6):
-        raise SystemExit(f"config error: {name}={raw!r} is not 0 (Monday) to 6 (Sunday)")
-    return int(raw)
-
-
 def _hhmm(name: str, default: str) -> tuple[int, int]:
     raw = os.environ.get(name, "").strip() or default
     try:
@@ -184,14 +177,6 @@ class Config:
     # airing schedule). HA has no free/busy of its own.
     ha_free_calendars: tuple[str, ...] = ()
 
-    # The weekly nudge to download bank statements and import them into Actual
-    # Budget (app/importreminder.py): a fixed message in #digest that pings
-    # you. No model, so it costs nothing. IMPORT_REMINDER_ENABLED=false turns
-    # it off. IMPORT_REMINDER_DAY is 0=Monday .. 6=Sunday.
-    import_reminder_enabled: bool = True
-    import_reminder_day: int = 6
-    import_reminder_at: tuple[int, int] = (10, 0)
-
     heartbeat_path: str = field(default="/tmp/assistant-heartbeat")
 
     @classmethod
@@ -243,14 +228,7 @@ class Config:
             ha_entities=ha_entities,
             ha_calendars=ha_calendars,
             ha_free_calendars=tuple(c for c in _list("HA_FREE_CALENDARS", "") if c in ha_calendars),
-            import_reminder_enabled=os.environ.get("IMPORT_REMINDER_ENABLED", "true").lower() != "false",
-            import_reminder_day=_weekday("IMPORT_REMINDER_DAY", "6"),
-            import_reminder_at=_hhmm("IMPORT_REMINDER_AT", "10:00"),
         )
-
-    @property
-    def import_reminder_active(self) -> bool:
-        return self.import_reminder_enabled
 
     @property
     def google_enabled(self) -> bool:

@@ -633,7 +633,7 @@ homelab_stack_running{$(metric_kv stack "$stack")} 1"
         *) continue ;;
       esac
       # Only mounts inside this stack's own directory. Another stack's files
-      # mounted here (caddy's ../budget/theme, ../dashboard/assets) are served
+      # mounted here (caddy's ../dashboard/assets) are served
       # live as static files, so a commit there leaves nothing to restart; they
       # never counted before this loop either.
       case "$rel/" in "$dir"*) ;; *) continue ;; esac
