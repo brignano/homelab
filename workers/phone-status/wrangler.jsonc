@@ -1,0 +1,12 @@
+// The phone-status Worker: a tiny public read of what CT 100 pushes.
+// Deployed by Cloudflare Workers Builds (root directory: workers/phone-status).
+// See README.md beside this file.
+{
+  "name": "phone-status",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "routes": [{ "pattern": "status.brignano.io", "custom_domain": true }],
+  "kv_namespaces": [{ "binding": "STATUS", "id": "8f40561ac1cd4fae8adeb69e194b1eb0" }]
+  // Secret, set in the dashboard (never in git): PUSH_TOKEN
+}
