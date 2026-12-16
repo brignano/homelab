@@ -33,3 +33,7 @@ The KV namespace `phone-status` already exists; its id is in `wrangler.jsonc`.
 
 Check: `HL_PHONE_STATUS_DRY=1 scripts/phone-status.sh` prints what would be
 sent; `curl -s https://status.brignano.io/status` shows what is stored.
+
+Workers Builds builds only when something is pushed to `main`. A Worker that you connect
+after the last merge keeps the dashboard's "Hello world" code until the next merge
+that touches this folder.
