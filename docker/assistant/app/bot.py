@@ -1,5 +1,4 @@
-"""The Discord surface: the daily digest, the weekly import reminder and two
-slash commands.
+"""The Discord surface: the daily digest and two slash commands.
 
 Why Discord:
 
@@ -26,7 +25,6 @@ import discord
 from discord import app_commands
 from discord.ext import tasks
 
-from . import importreminder
 from .config import Config
 from .day import SOURCES as DAY_SOURCES, DayCollector, stamp_path as day_stamp_path
 from .digest import Card, card as digest_card, prepare as prepare_digest
@@ -124,26 +122,16 @@ class Assistant(discord.Client):
                 time=dt.time(hour=self.cfg.digest_at[0], minute=self.cfg.digest_at[1], tzinfo=self.cfg.tz)
             )
             self.scheduled_digest.start()
-        if self.cfg.import_reminder_active:
-            self.import_reminder.change_interval(
-                time=dt.time(hour=self.cfg.import_reminder_at[0],
-                             minute=self.cfg.import_reminder_at[1], tzinfo=self.cfg.tz)
-            )
-            self.import_reminder.start()
 
     async def close(self) -> None:
         self.heartbeat.cancel()
         self.scheduled_digest.cancel()
-        self.import_reminder.cancel()
         if self._session is not None:
             await self._session.close()
         await super().close()
 
     async def on_ready(self) -> None:
         log.info("connected as %s (guild %s)", self.user, self.cfg.guild_id)
-        if self.cfg.import_reminder_active:
-            log.info("bank import reminder: weekday %d at %02d:%02d",
-                     self.cfg.import_reminder_day, *self.cfg.import_reminder_at)
 
     # --- schedules ---
 
@@ -208,33 +196,6 @@ class Assistant(discord.Client):
 
     @scheduled_digest.before_loop
     async def _before_digest(self) -> None:
-        await self.wait_until_ready()
-
-    # --- the weekly bank-statement import reminder (app/importreminder.py) ---
-
-    @tasks.loop(time=dt.time(hour=10))  # replaced in setup_hook
-    async def import_reminder(self) -> None:
-        """Never raises (a raising loop stops for good). Runs daily, posts on
-        IMPORT_REMINDER_DAY only."""
-        try:
-            now = dt.datetime.now(tz=self.cfg.tz)
-            if now.weekday() != self.cfg.import_reminder_day:
-                return
-            channel = self.get_channel(self.cfg.digest_channel_id)
-            if channel is None:
-                log.error("import reminder: #digest channel %s not found", self.cfg.digest_channel_id)
-                return
-            user = min(self.cfg.allowed_user_ids) if self.cfg.allowed_user_ids else None
-            await channel.send(
-                importreminder.text(now, user),
-                allowed_mentions=discord.AllowedMentions(users=True, roles=False, everyone=False),
-                suppress_embeds=True,
-            )
-        except Exception:  # noqa: BLE001
-            log.exception("import reminder failed")
-
-    @import_reminder.before_loop
-    async def _before_import_reminder(self) -> None:
         await self.wait_until_ready()
 
     # --- work ---

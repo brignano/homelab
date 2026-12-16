@@ -158,9 +158,6 @@ jobs:
           WIREGUARD_PRIVATE_KEY: ci
           KALI_WIREGUARD_PRIVATE_KEY: ci
           HA_TOKEN: ci
-          ACTUAL_PASSWORD: ci
-          ACTUAL_BUDGET_SYNC_ID: ci
-          MCP_BUDGET_TOKEN: ci
           RUNNER_GITHUB_TOKEN: ci
           EPG_PLAYLISTS: https://example.invalid/ci.m3u
         if: ${{ !cancelled() && steps.run.outputs.config == 'true' }}
@@ -261,10 +258,6 @@ jobs:
         # regenerates it and diffs. Offline — nothing is fetched.
         if: ${{ !cancelled() && steps.run.outputs.config == 'true' }}
         run: ./scripts/update-design-tokens.sh --check
-
-      - name: "dashboard: Actual Budget theme matches the tokens"
-        if: ${{ !cancelled() && steps.run.outputs.config == 'true' }}
-        run: ./scripts/gen-actual-theme.py --check
 
       - name: "dashboard: every Caddyfile site has a tile"
         # The Caddyfile and services.json are two hand-maintained lists of the

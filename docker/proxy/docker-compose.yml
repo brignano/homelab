@@ -9,9 +9,7 @@ services:
       - "443:443"            # HTTPS for kali.home (Selkies desktop needs a secure context)
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      # Actual Budget's theme and the design tokens/font it imports, served by
-      # the budget site under /_design/ (see the Caddyfile). Read-only.
-      - ../budget/theme:/srv/budget-theme:ro
+      # The design tokens and font (docker/dashboard/assets). Read-only.
       - ../dashboard/assets:/srv/design:ro
       # The Work page's static files (docker/work/site), served at work.<domain>.
       - ../work/site:/srv/work:ro

@@ -55,8 +55,7 @@ categories:
           Daily health digest, posted automatically each morning — services up,
           CPU/RAM/disk, container restarts, log-error counts. Bot posts only, so
           it stays a clean timeline you can scroll back through to spot drift
-          that no single alert would ever fire on, plus a weekly reminder to
-          import bank statements.
+          that no single alert would ever fire on.
         bot_only: true
 
       # The green half of what #alerts used to get: auto-deploy and the nightly

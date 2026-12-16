@@ -27,6 +27,24 @@ Chronological record of significant configuration steps, decisions, and issues.
 
 ---
 
+## 2026-12-16 — Actual Budget removed (#455)
+
+**Goal:** Retire the self-hosted budget. Budgeting moved to Claude's personal finance feature, so Actual Budget and everything around it was risk with no use.
+
+**Steps:**
+1. Removed the stacks `docker/budget/` (Actual server, theme) and `docker/mcp-budget/` (its MCP server, write overlay, env script), and the `.driftwoodignore` that existed only for that overlay.
+2. Caddy: dropped the `budget.` and `budget-mcp.` sites and the theme mount. The `replace-response` plugin stays in the image until the next rebuild, so this needed none.
+3. Monitoring: dropped the Prometheus `/health` probe. No alert rule named budget; heartbeat and the deploy checks read the compose files, so a removed stack is not "missing".
+4. Home page tile and icon, Renovate rule, CI env and theme check, `budget_data` in the offsite `VOLUMES` list.
+5. `scripts/life/budget` and `budget-set` removed; the `docker_lxc` role now allows `life` only `life-calendar` and deletes the old wrappers. `calendar` unchanged.
+6. Otto's weekly bank-statement import reminder removed (it only fed Actual).
+7. Docs, AGENTS.md, skills and `docs/architecture/` regenerated.
+
+**Notes / next steps:**
+- On the box: final backup of `budget_data` handed to Anthony first, then the containers, volume, `.env` and `/var/log/life-budget-set.log` are deleted, and the playbook is rerun for the `life` user. Older restic snapshots keep `budget_data` until retention prunes them.
+
+---
+
 ## 2026-12-14 — Fleet map opens on one box per repo (#451)
 
 **Goal:** The nightly map was too much at once. It now opens on a simple overview (brignano/driftwood#201).

@@ -37,11 +37,11 @@ prom = (repo / "docker/monitoring/prometheus/prometheus.yml").read_text()
 compose = "\n".join(p.read_text() for p in (repo / "docker").glob("*/docker-compose.yml"))
 
 # Sites that intentionally have no tile. Each needs a reason, not just a name.
-#   mcp, budget-mcp   API endpoints, not pages: they answer MCP over HTTP and
-#                     return 401 to a browser without a bearer token.
+#   mcp               An API endpoint, not a page: it answers MCP over HTTP and
+#                     returns 401 to a browser without a bearer token.
 #   ideas             Only a redirect to work.<domain>/ideas/, its old address
 #                     (homelab#414). The Ideas tile links there directly.
-EXEMPT = {"mcp", "budget-mcp", "ideas"}
+EXEMPT = {"mcp", "ideas"}
 
 bad = []
 def ok(msg): print("ok       " + msg)

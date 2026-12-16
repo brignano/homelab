@@ -1257,28 +1257,9 @@ def _():
 @check("all modules import cleanly")
 def _():
     import importlib
-    for mod in ("bot", "config", "day", "digest", "facts", "google", "home", "importreminder",
+    for mod in ("bot", "config", "day", "digest", "facts", "google", "home",
                 "logs", "provision", "stamp", "text"):
         importlib.import_module(f"app.{mod}")
-
-
-@check("import reminder: weekly, on by default, names accounts and a dated range")
-def _():
-    import datetime as dt
-    from app import importreminder
-    from app.config import Config
-    with_env()
-    c = Config.from_env()
-    assert c.import_reminder_active, "on by default: it no longer needs #ask"
-    assert c.import_reminder_day == 6 and c.import_reminder_at == (10, 0)
-    with_env(IMPORT_REMINDER_DAY="0", IMPORT_REMINDER_AT="09:15")
-    c = Config.from_env()
-    assert c.import_reminder_active and c.import_reminder_day == 0 and c.import_reminder_at == (9, 15)
-    with_env(IMPORT_REMINDER_ENABLED="false")
-    assert not Config.from_env().import_reminder_active
-    msg = importreminder.text(dt.datetime(2026, 11, 8, 10, 0), 42)
-    assert msg.startswith("<@42> ") and "Thu Oct 29" in msg and "Sun Nov 8" in msg
-    assert "Discover" in msg and "budget.home.brignano.io" in msg
 
 
 @check("today: an all-day event shows only on its own date, whatever the server's zone")
