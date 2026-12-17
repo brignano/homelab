@@ -93,3 +93,25 @@ json_escape() {
 json_escape_line() {
   printf '%s' "${1:-}" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g'
 }
+
+# missing_networks <stack>: external networks the stack joins that do not exist
+# on this box. Compose will not create an external network, so `up -d` would
+# fail on it every time; it belongs to another stack that has to come up first
+# (docker/tunnel joins gateway_edge, which docker/gateway creates). That is a
+# person's call, not a failure: auto-deploy never starts a stopped stack. Read
+# from Compose's own resolved config, so names set by interpolation count. A
+# config that cannot be read says nothing here; `up -d` will say it instead.
+missing_networks() {
+  _cfg=$(docker compose -f "docker/$1/docker-compose.yml" config </dev/null 2>/dev/null) || return 0
+  for _n in $(printf '%s\n' "$_cfg" | awk '
+      /^[^ #]/      { if (in_net && ext && name != "") print name
+                      in_net = ($0 ~ /^networks:/); name = ""; ext = 0; next }
+      !in_net       { next }
+      /^  [^ ]/     { if (ext && name != "") print name
+                      name = $1; sub(/:$/, "", name); ext = 0; next }
+      /^    name: / { name = $2; next }
+      /^    external: true/ { ext = 1 }
+      END           { if (in_net && ext && name != "") print name }'); do
+    docker network inspect "$_n" >/dev/null 2>&1 || printf '%s ' "$_n"
+  done
+}

@@ -27,6 +27,22 @@ Chronological record of significant configuration steps, decisions, and issues.
 
 ---
 
+## 2026-12-17 — repo-sync stops failing on a stack that waits for a network (#462)
+
+**Goal:** Find out why Healthchecks' "m5 — repo sync" check was DOWN in October and November.
+
+**Steps:**
+1. October (2026-09-30, 10-03 to 10-05, 10-09): `desktops — pull failed` (Docker Hub rate limits), already fixed on 2026-10-10.
+2. 2026-11-22 to 2026-12-17: every run exited 1 on `network gateway_edge declared as external, but could not be found`. #362 moved `tunnel` onto `gateway_edge`, which `docker/gateway` creates, and the gateway was never brought up. auto-deploy learned to skip this in #389. repo-sync didn't.
+
+**Resolution:**
+- `missing_networks` moved to `scripts/deploy-common.sh`. repo-sync skips pulling such a stack and reports its drift under "needs you" instead of restarting it.
+
+**Notes / next steps:**
+- cloudflared still runs on its old networks until the gateway (#362) comes up.
+
+---
+
 ## 2026-12-16 — Actual Budget removed (#455)
 
 **Goal:** Retire the self-hosted budget. Budgeting moved to Claude's personal finance feature, so Actual Budget and everything around it was risk with no use.
