@@ -370,6 +370,10 @@ for dir in docker/*/; do
   abs=$(cd "$dir" && pwd)
   cids=$(running_ids "$abs")
   [ -n "$cids" ] || continue
+  # A stack that joins an external network nobody has created yet cannot be
+  # recreated (Compose will not create it), so a pull could only end in a failed
+  # `up -d`. Left alone here; the drift check below reports it as needing you.
+  if [ -n "$(missing_networks "$stack")" ]; then continue; fi
 
   before=$(tag_ids "$abs")
   record_digests "$abs" "$stack"
@@ -699,6 +703,21 @@ homelab_stack_running{$(metric_kv stack "$stack")} 1"
     record_drift "$stack" "$basis" "$drift"
     MANUAL="$MANUAL
   $stack ($basis, $age)"
+    MANUAL_CMDS="$MANUAL_CMDS
+$cmd"
+    continue
+  fi
+
+  # Joins an external network another stack creates, and that stack is not up
+  # (docker/tunnel needs gateway_edge from docker/gateway). Restarting it would
+  # fail every night and page Healthchecks for something that is a person's
+  # call, not a fault: from 2026-11-22 this exited 1 daily for weeks. Same rule
+  # as auto-deploy's may_deploy.
+  nets=$(missing_networks "$stack")
+  if [ -n "$nets" ]; then
+    record_drift "$stack" "$basis" "$drift"
+    MANUAL="$MANUAL
+  $stack ($basis, $age) — needs network ${nets% }; bring up docker/${nets%%_*} first"
     MANUAL_CMDS="$MANUAL_CMDS
 $cmd"
     continue
