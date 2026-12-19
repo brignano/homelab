@@ -18,6 +18,10 @@ services:
       - "--storage.tsdb.path=/prometheus"
       - "--storage.tsdb.retention.time=30d"
       - "--web.enable-lifecycle"
+      # Alloy writes Claude Code's OTLP metrics here (homelab#466). The write
+      # API is on the same port as the queries, so it is LAN-reachable like
+      # them; the dashboard's /api/prom route still passes only the two reads.
+      - "--web.enable-remote-write-receiver"
     ports:
       - "9090:9090"
     networks:

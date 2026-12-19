@@ -132,7 +132,7 @@ household's DNS down for a few seconds — do it deliberately and verify with tw
 | postgres-exporter | `docker/monitoring/` | internal (+ `core_core`) |
 | blackbox-exporter | `docker/monitoring/` | internal (+ `core`/`proxy`) |
 | Loki | `docker/monitoring/` | internal (log store) |
-| Alloy | `docker/monitoring/` | internal (log shipper) |
+| Alloy | `docker/monitoring/` | internal (log shipper). Also the OTLP receiver for Claude Code telemetry (homelab#466): `alloy:4318`, no host port, reached only through Caddy at `otel.$HOMELAB_DOMAIN` (bearer `CLAUDE_OTEL_TOKEN`, POST `/v1/metrics` + `/v1/logs` only, LAN + tailnet, never the tunnel) |
 | assistant (Discord bot) | `docker/assistant/` | **outbound only** — no ports, no Caddy route |
 | mcp-calendar | `docker/mcp-calendar/` | internal: no ports; reached from outside CT 100 only through Caddy at `mcp.$HOMELAB_DOMAIN/calendar/mcp` (same bearer token as Grafana MCP, LAN + tailnet). Read-only iCloud calendars via HA `GET /api/calendars/<entity>`, limited to `HA_CALENDARS`. Containers on `monitoring_monitoring` can reach it without the token. No public listener; cloud Claude reads it through the `life` Remote Control session (`scripts/life`) |
 | actions-runner | `docker/actions-runner/` | **outbound only** — no ports, no Docker socket. Four ephemeral GitHub Actions runners for the PRIVATE repos only (driftwood, guidebook, sites, receipts), so their jobs stop spending the shared Actions minutes (#430). Never add a public repo: its fork PRs would run here. One fine-grained token in its `.env` |

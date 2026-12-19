@@ -16,7 +16,7 @@ Observability for the homelab: metrics (Prometheus), logs (Loki), and dashboards
 | blackbox-exporter | HTTP + DNS probes | internal + `core`/`ai`/`proxy` |
 | *(grafana `/metrics`)* | Grafana's own alerting + datasource internals | scraped on the `grafana` job |
 | loki | Log store (30-day retention) | internal |
-| alloy | Ships Docker + journal logs → Loki | internal (`127.0.0.1:12345` UI) |
+| alloy | Ships Docker + journal logs → Loki; receives Claude Code telemetry (OTLP) → Prometheus + Loki | internal (`127.0.0.1:12345` UI); OTLP only through Caddy at `otel.$HOMELAB_DOMAIN` |
 
 node-exporter also serves whatever this repo's cron jobs write into
 `/var/lib/node_exporter/textfile` (see `scripts/metrics.sh`). That is how facts
@@ -40,6 +40,7 @@ something went wrong without it. Provisioned from `grafana/dashboards/homelab/`.
 | **Endpoints & DNS** | What the prober can reach, including whether AdGuard is still resolving names. |
 | **PostgreSQL** | The handful of Postgres numbers worth having for a shared homelab database. |
 | **Logs** | Container logs and the host journal, filtered by container. |
+| **Claude Code sessions** | Which Claude Code sessions are working, waiting on me or stalled (2+ days idle), what they cost, which tools they run. See "Claude Code sessions" below. |
 
 **Reference** — community dashboards pulled from grafana.com by
 `scripts/fetch-dashboards.sh` into `grafana/dashboards/reference/`: Node Exporter
@@ -51,6 +52,33 @@ and the revisions it pins live in `reference/REVISIONS`.
 CI checks that every committed dashboard parses, carries a unique uid, uses no
 panel type Grafana has removed, and asks only for `homelab_*` metrics something
 actually writes (`scripts/check-observability.sh`).
+
+## Claude Code sessions
+
+homelab#466. Claude Code on the Mac and the PC exports OpenTelemetry (metrics
+and events) to `https://otel.$HOMELAB_DOMAIN`. Caddy checks the bearer token
+(`CLAUDE_OTEL_TOKEN` in `docker/proxy/.env`), passes only `POST /v1/metrics`
+and `POST /v1/logs`, and hands them to Alloy on `alloy:4318` (no host port).
+Alloy deletes the email and account ids, then writes metrics to Prometheus
+(remote write, `--web.enable-remote-write-receiver`) and events to Loki's own
+OTLP endpoint (`service_name="claude-code"`, attributes as structured metadata).
+
+| Series | From | Means |
+|---|---|---|
+| `claude_code_session_count` | Claude Code | Present while the process runs (cumulative export every 60s). Goes stale a few minutes after it exits. |
+| `claude_code_session_state{state}` | fleet plugin hook (ai-tools#145) | Value = unix time of the last hook event. `working` (prompt or start), `waiting` (Stop), `needs_you` (Notification), `ended` (SessionEnd). |
+| `claude_code_cost_usage`, `claude_code_token_usage` | Claude Code | Running totals per session (USD estimate, tokens by `type`). |
+| `{service_name="claude-code"} \| event_name="api_request"` / `"tool_result"` | Claude Code, in Loki | One line per request / tool call, with `cost_usd`, tokens, `tool_name`, `success`. No prompt text or tool inputs. |
+
+**Stalled** = still open, no hook event for 2 days. **Cloud sessions** don't
+appear: they can't reach the box, and nothing here is internet-reachable.
+
+Client setup (one `secrets.env` block per machine, plus the hook in the fleet
+plugin) is in brignano/ai-tools#145. To check the pipe from a machine:
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' -X POST https://otel.$HOMELAB_DOMAIN/v1/metrics   # 401 = up, token missing
+```
 
 ## First-time setup
 

@@ -47,3 +47,79 @@ loki.write "default" {
     url = "http://loki:3100/loki/api/v1/push"
   }
 }
+
+// --- Claude Code sessions (homelab#466) ---------------------------------------
+// Claude Code's built-in OpenTelemetry export, plus the one-point gauges the
+// fleet plugin's session hook sends (brignano/ai-tools#145). It arrives through
+// Caddy at otel.$HOMELAB_DOMAIN, which checks the bearer token; this receiver
+// has no host port, so nothing reaches it except through that route.
+// Metrics land in Prometheus (remote write), events in Loki (native OTLP).
+otelcol.receiver.otlp "claude" {
+  http {
+    endpoint = "0.0.0.0:4318"
+  }
+  output {
+    metrics = [otelcol.processor.attributes.claude.input]
+    logs    = [otelcol.processor.attributes.claude.input]
+  }
+}
+
+// Who the account is never needs to be stored: there is one user. Claude Code
+// sends the email on every datapoint and event, so drop it and the account ids
+// before anything is written.
+otelcol.processor.attributes "claude" {
+  action {
+    key    = "user.email"
+    action = "delete"
+  }
+  action {
+    key    = "user.account_uuid"
+    action = "delete"
+  }
+  action {
+    key    = "user.account_id"
+    action = "delete"
+  }
+  action {
+    key    = "user.id"
+    action = "delete"
+  }
+  action {
+    key    = "organization.id"
+    action = "delete"
+  }
+  output {
+    metrics = [otelcol.processor.batch.claude.input]
+    logs    = [otelcol.processor.batch.claude.input]
+  }
+}
+
+otelcol.processor.batch "claude" {
+  output {
+    metrics = [otelcol.exporter.prometheus.claude.input]
+    logs    = [otelcol.exporter.otlphttp.loki.input]
+  }
+}
+
+// No unit suffixes, so the names stay the ones the docs list with dots made
+// underscores: claude_code_cost_usage, claude_code_token_usage, ... Resource
+// attributes (device, host) become labels so a panel can split by machine.
+otelcol.exporter.prometheus "claude" {
+  add_metric_suffixes              = false
+  resource_to_telemetry_conversion = true
+  forward_to                       = [prometheus.remote_write.claude.receiver]
+}
+
+prometheus.remote_write "claude" {
+  endpoint {
+    url = "http://prometheus:9090/api/v1/write"
+  }
+}
+
+// Loki 3 takes OTLP itself: service_name becomes a label (claude-code), every
+// other attribute (event_name, tool_name, session_id, ...) structured metadata.
+otelcol.exporter.otlphttp "loki" {
+  client {
+    endpoint = "http://loki:3100/otlp"
+  }
+}
