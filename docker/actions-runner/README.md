@@ -1,7 +1,7 @@
 # actions-runner: GitHub Actions on the homelab
 
-Four self-hosted runners (`myoung34/github-runner`), one per private repo:
-driftwood, guidebook, sites, receipts. Actions minutes are a single quota shared
+Five self-hosted runners (`myoung34/github-runner`), one per private repo:
+driftwood, guidebook, sites, receipts, standby. Actions minutes are a single quota shared
 by all repos, and it ran out for November 2026 (#430). Jobs on these runners cost
 nothing.
 
@@ -20,15 +20,15 @@ GitHub  <-- outbound HTTPS only --  runner-<repo> (CT 100)
   Docker's NAT, so only put repos you write on it.
 - **Ephemeral.** One job per runner, then it deregisters and restarts clean. The
   work folder is tmpfs (2 GB, counted in the 3 GB memory cap).
-- **Capped:** 2 CPUs, 3 GB each. Four idle runners use about 0.5 GB total.
+- **Capped:** 2 CPUs, 3 GB each. Five idle runners use about 0.6 GB total.
 - **No Docker jobs.** `services:`, `container:` and image builds stay on
   `ubuntu-latest`.
 
 ## Setup (once)
 
 1. Make the token. GitHub, Settings, Developer settings, Fine-grained tokens:
-   resource owner `brignano`, selected repos driftwood, guidebook, sites and
-   receipts, permission **Repository, Administration: read and write**, nothing
+   resource owner `brignano`, selected repos driftwood, guidebook, sites,
+   receipts and standby, permission **Repository, Administration: read and write**, nothing
    else. Expiry 1 year.
 2. On CT 100: `cp docker/actions-runner/.env.example docker/actions-runner/.env`,
    put the token in `RUNNER_GITHUB_TOKEN`, `chmod 600` it.

@@ -70,6 +70,14 @@ services:
       REPO_URL: https://github.com/brignano/receipts
       RUNNER_NAME: homelab-receipts
 
+  runner-standby:
+    <<: *runner
+    container_name: runner-standby
+    environment:
+      <<: *env
+      REPO_URL: https://github.com/brignano/standby
+      RUNNER_NAME: homelab-standby
+
 # Its own network, joined by nothing else: a job cannot reach another
 # container by name.
 networks:
