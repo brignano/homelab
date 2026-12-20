@@ -1,0 +1,11 @@
+// claude-relay: where cloud Claude Code sessions send their telemetry, so the
+// box can pull it without being reachable from the internet (homelab#466).
+{
+  "name": "claude-relay",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "routes": [{ "pattern": "claude-relay.brignano.io", "custom_domain": true }],
+  // Created 2026-12-20 with its one table (see README); Workers Builds runs no migrations.
+  "d1_databases": [{ "binding": "DB", "database_name": "claude-relay", "database_id": "f9ce9a08-b0f5-43dc-a42e-c0d08b7c51a5" }]
+}

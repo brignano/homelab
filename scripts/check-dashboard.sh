@@ -41,7 +41,9 @@ compose = "\n".join(p.read_text() for p in (repo / "docker").glob("*/docker-comp
 #                     returns 401 to a browser without a bearer token.
 #   ideas             Only a redirect to work.<domain>/ideas/, its old address
 #                     (homelab#414). The Ideas tile links there directly.
-EXEMPT = {"mcp", "ideas"}
+#   otel              Write-only OTLP endpoint for Claude Code telemetry
+#                     (homelab#466): POST with a bearer token, 401 to a browser.
+EXEMPT = {"mcp", "ideas", "otel"}
 
 bad = []
 def ok(msg): print("ok       " + msg)

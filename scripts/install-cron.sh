@@ -70,7 +70,8 @@ JOBS="*/5 * * * *|heartbeat.sh|dead man's switch -> Healthchecks
 */5 * * * *|gateway-watch.sh|report requests the secure gateway refused (no-op until docker/gateway/.env exists)
 */5 * * * *|access-log-poll.sh|keep 90 days of Cloudflare Access logs, alert on odd sign-ins (no-op until docker/gateway/.env exists)
 40 5 * * *|fleet-map.sh|redraw all ten repos as one Driftwood map at work.<domain>/map/ (#442)
-*/5 * * * *|phone-status.sh|status summary for the iPhone widgets (no-op until PHONE_STATUS_URL is set, #457)"
+*/5 * * * *|phone-status.sh|status summary for the iPhone widgets (no-op until PHONE_STATUS_URL is set, #457)
+* * * * *|claude-relay-pull.sh|cloud Claude Code sessions from the claude-relay Worker into Alloy (no-op until CLAUDE_RELAY_URL is set, #466)"
 
 check=""
 case "${1:-}" in

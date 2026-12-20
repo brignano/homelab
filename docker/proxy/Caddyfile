@@ -153,6 +153,32 @@ stats.{$HOMELAB_DOMAIN} {
 	reverse_proxy grafana:3000
 }
 
+# Claude Code telemetry in (homelab#466): OTLP/HTTP from Claude Code on the Mac
+# and the PC, and the fleet plugin's session hook (brignano/ai-tools#145), into
+# Alloy, which writes Prometheus and Loki. Write-only: POST to the two OTLP
+# paths, nothing else. LAN + tailnet like every site here, never the tunnel.
+# Token comes from CLAUDE_OTEL_TOKEN in docker/proxy/.env; unset, every request
+# is refused (fail-closed) and only this site is affected.
+otel.{$HOMELAB_DOMAIN} {
+	@unset expression `{env.CLAUDE_OTEL_TOKEN} == ""`
+	@noauth not header Authorization "Bearer {env.CLAUDE_OTEL_TOKEN}"
+	@otlp {
+		method POST
+		path /v1/metrics /v1/logs
+	}
+	route {
+		respond @unset "Unauthorized" 401
+		respond @noauth "Unauthorized" 401
+		request_body {
+			max_size 4MB
+		}
+		reverse_proxy @otlp alloy:4318 {
+			header_up -Authorization
+		}
+		respond "Not here" 404
+	}
+}
+
 # Jellyfin — media server (docker/jellyfin/, listens on 8096). Jellyfin joins
 # the proxy network rather than Caddy joining a jellyfin one, so this stack
 # never depends on Jellyfin being up (see docker/jellyfin/docker-compose.yml).
