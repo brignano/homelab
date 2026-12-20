@@ -74,8 +74,15 @@ OTLP endpoint (`service_name="claude-code"`, attributes as structured metadata).
 | `claude_code_cost_usage`, `claude_code_token_usage` | Claude Code | Running totals per session (USD estimate, tokens by `type`). |
 | `{service_name="claude-code"} \| event_name="api_request"` / `"tool_result"` | Claude Code, in Loki | One line per request / tool call, with `cost_usd`, tokens, `tool_name`, `success`. No prompt text or tool inputs. |
 
-**Stalled** = still open, no hook event for 2 days. Cloud rows carry
-`ccr_session_id`, which the table links to the session.
+**Cloud threads send hook events only.** The cloud strips `OTEL_*` variables
+from a session's environment (2026-12-20: they are set in the cloud env but
+absent in the session), so cloud threads never export `claude_code_*`
+counters, cost, tokens or Loki events. Every session count on the board and on
+Home therefore comes from `claude_code_session_state` alone: **open** = last
+event is not `ended`, **working** / **waiting on you** = that last event, within
+2 days; **stalled** = not ended, no hook event for 2 days. Cost, tokens and tool
+panels fill only from the Mac or PC. Cloud rows carry `ccr_session_id`, which
+the table links to the session.
 
 Client setup (one `secrets.env` block per machine, plus the hook in the fleet
 plugin) is in brignano/ai-tools#145. To check the pipe from a machine:
