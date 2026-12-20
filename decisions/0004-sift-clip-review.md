@@ -5,9 +5,10 @@
 ## Decision
 
 - The review page (`docker/clipreview`, review.home.brignano.io) is called
-  **Sift**. Its mark is two frames held on a mesh, with the one worth keeping
-  dropping through the gap. It's inked in the family amber, with no ground, like
-  the homelab mark.
+  **Sift**. Its mark is a solid funnel with the one worth keeping dropping out
+  of the spout. It's inked in the family amber, with no ground, like the homelab
+  mark. The first mark (two frames on a mesh) read as "88" at tab and tile
+  sizes, so it was replaced the same day (#485).
 - The address stays review.home.brignano.io.
 - All three pages share one bar: the mark, a segmented control for Videos,
   Duplicates and Cold storage, the count, a Filter button with a badge, and a ⋯
