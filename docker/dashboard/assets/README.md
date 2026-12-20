@@ -11,7 +11,7 @@ which this directory was first vendored for, was retired in #395; the
 |---|---|
 | `design-tokens.css` | `tokens.css` from [`@brignano/design`](https://github.com/brignano/design), **verbatim**. The source of truth for colour, type, space, shape and motion. |
 | `components.css`, `app-shell.css`, `platform-shell.css` | `components.css`, `templates/app-shell.css` and `templates/platform-shell.css` from the same package, **verbatim**: the platform shell (top bar, rail, Apps popover, cross-fade). Load order on a page: tokens, components, app-shell, platform-shell. |
-| `design-tokens.version` | The version all four came from (0.19.0). |
+| `design-tokens.version` | The version all four came from (0.20.0). |
 | `homepage-palette.css` | **Generated** from the tokens. Do not edit. |
 | `fonts/` | Geist (latin, variable) from `@fontsource-variable/geist`, and its licence. |
 
@@ -22,7 +22,7 @@ whole install.
 
 ```sh
 ./scripts/update-design-tokens.sh            # refresh at the pinned versions
-./scripts/update-design-tokens.sh 0.19.0     # move to a version, or `latest`
+./scripts/update-design-tokens.sh 0.20.0     # move to a version, or `latest`
 ./scripts/update-design-tokens.sh --check    # what CI runs; offline
 ```
 
