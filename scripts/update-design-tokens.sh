@@ -105,6 +105,16 @@ if [ "$mode" = update ]; then
   fetch "$FONT_PKG" "$font_version" "LICENSE" "$ASSETS/fonts/LICENSE-Geist.txt"
   printf '%s\n' "$font_version" > "$FONT_VERSION_FILE"
   echo "vendored $ASSETS/fonts/$FONT_FILE"
+
+  # The pages link /assets/<file>.css?v=<version>. /assets is served without
+  # a no-cache header, so iPhone Safari kept an old design-tokens.css for days
+  # (no --space-* steps: every padding collapsed). A new version is a new URL.
+  for page in "$REPO"/docker/dashboard/site/index.html "$REPO"/docker/dashboard/site/*/index.html \
+              "$REPO"/docker/work/site/index.html "$REPO"/docker/ideas/site/index.html; do
+    [ -f "$page" ] || continue
+    sed -i -E "s#\"/assets/([a-z-]+\\.css)(\\?v=[^\"]*)?\"#\"/assets/\\1?v=$version\"#g" "$page"
+  done
+  echo "stamped ?v=$version on the pages' design links"
 fi
 
 [ -f "$TOKENS" ] || { echo "update-design-tokens: $TOKENS not found — run without --check first" >&2; exit 1; }

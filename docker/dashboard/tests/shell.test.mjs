@@ -41,7 +41,7 @@ test('the Apps popover and the brand are identical on all five pages', () => {
 test('every page loads the shell stylesheets and script', () => {
   const need = ['/assets/design-tokens.css', '/assets/components.css', '/assets/app-shell.css', '/assets/platform-shell.css', '/platform/shell.css', '/platform/shell.js'];
   for (const [url, s] of Object.entries(html)) {
-    for (const f of need) assert.ok(s.includes(`"${f}"`), `${url} does not load ${f}`);
+    for (const f of need) assert.ok(s.includes(`"${f}"`) || s.includes(`"${f}?v=`), `${url} does not load ${f}`);
     assert.ok(/<body>\s*<div class="app-shell platform-shell"/.test(s), `${url}: the shell must be a direct child of <body> (cross-fade)`);
     assert.ok(!/<select\b/i.test(s), `${url}: native <select>`);
   }
@@ -70,5 +70,17 @@ test('page assets resolve under their prefix', () => {
       if (/^\/(assets|platform|icons)\/|^\/site\.webmanifest$|^https?:/.test(p)) continue;
       assert.ok(!p.startsWith('/') || p.startsWith(url) || p === '/work/app.css', `${url}: ${p} is absolute and not under ${url}`);
     }
+  }
+});
+
+// /assets has no no-cache header, so a phone can keep an old design CSS for
+// days. Every page links it as /assets/<file>.css?v=<vendored version>;
+// scripts/update-design-tokens.sh rewrites the stamp when it vendors.
+test('design CSS links carry the vendored version', () => {
+  const v = readFileSync(join(D, 'dashboard', 'assets', 'design-tokens.version'), 'utf8').trim();
+  for (const [name, page] of Object.entries(html)) {
+    const links = [...page.matchAll(/"\/assets\/[a-z-]+\.css([^"]*)"/g)];
+    assert.ok(links.length >= 4, name + ' links the design CSS');
+    for (const [, q] of links) assert.equal(q, '?v=' + v, name + ': stale or missing ?v= on a design link');
   }
 });
