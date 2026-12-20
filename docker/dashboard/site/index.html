@@ -98,6 +98,18 @@
           </div>
         </section>
 
+        <!-- Claude Code sessions (homelab#466): cloud threads report through the
+             claude-relay Worker into Prometheus; the full view is in Grafana. -->
+        <section aria-labelledby="claude-h" id="claudesec">
+          <div class="row-h"><h2 id="claude-h">Claude sessions</h2><a class="more" id="claudelink" href="#">Open dashboard →</a></div>
+          <dl class="glance claude" aria-label="Claude sessions now">
+            <div class="fig"><dt>working</dt><dd id="c-work">–</dd></div>
+            <div class="fig"><dt>waiting on you</dt><dd id="c-wait">–</dd></div>
+            <div class="fig"><dt>stalled 2+ days</dt><dd id="c-stall">–</dd></div>
+          </dl>
+          <ul class="sess" id="sess" aria-label="Most recent sessions"></ul>
+        </section>
+
         <section aria-labelledby="box-h">
           <h2 id="box-h">The box right now</h2>
           <div class="stats" id="stats"></div>
