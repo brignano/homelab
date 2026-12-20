@@ -40,7 +40,9 @@ if not url or not token:
     sys.exit(0)
 
 def post(u, data, headers, timeout=20):
-    req = urllib.request.Request(u, data=data, headers=headers, method="POST")
+    # Cloudflare's Browser Integrity Check answers 403 to urllib's default
+    # User-Agent before the Worker sees the request (phone-status.sh, same fix).
+    req = urllib.request.Request(u, data=data, headers={"User-Agent": "homelab-claude-relay-pull", **headers}, method="POST")
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return r.read()
 
