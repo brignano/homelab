@@ -39,16 +39,20 @@
   if (best) best.setAttribute('aria-current', 'page');
 
   // Collapse toggle. A page that ships collapsed keeps it that way and does
-  // not touch the saved choice.
+  // not touch the saved choice, unless it names its own key
+  // (data-sidebar-key): then its default is collapsed but the toggle works
+  // and is remembered for that page alone. Work does this so its lists get
+  // the width for three across next to the repo table.
   const toggle = shell.querySelector('.app-sidebar-toggle');
-  const fixed = shell.dataset.sidebar === 'collapsed';
-  const KEY = 'platform.sidebar';
+  const own = shell.dataset.sidebarKey;
+  const fixed = shell.dataset.sidebar === 'collapsed' && !own;
+  const KEY = own ? `platform.sidebar.${own}` : 'platform.sidebar';
   const setSidebar = (next) => {
     shell.dataset.sidebar = next;
     toggle.setAttribute('aria-expanded', String(next === 'expanded'));
     toggle.setAttribute('aria-label', next === 'expanded' ? 'Collapse sidebar' : 'Expand sidebar');
   };
-  setSidebar(!fixed && store.get(KEY) === 'collapsed' ? 'collapsed' : shell.dataset.sidebar);
+  setSidebar(fixed ? 'collapsed' : (store.get(KEY) || shell.dataset.sidebar));
   toggle.addEventListener('click', () => {
     const next = shell.dataset.sidebar === 'collapsed' ? 'expanded' : 'collapsed';
     setSidebar(next);

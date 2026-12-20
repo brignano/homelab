@@ -160,6 +160,19 @@ h2 { font: 600 13px var(--mono); letter-spacing: .06em; text-transform: uppercas
   .sect { padding: 12px; }
   .sect b { font-size: 24px; }
   .st .ms { display: none; }
+  /* Apps as a compact icon grid, four across: the same apps sit behind the
+     bar's grid button, so here they only need to be tappable and show if
+     they're up. The pill shrinks to a dot; its word stays for screen
+     readers. */
+  .apps { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .app { justify-items: center; text-align: center; padding: 10px 4px 8px; gap: 0; }
+  .app .ic { margin-bottom: 6px; }
+  .app .n { font-size: 11.5px; font-weight: 500; white-space: normal; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+  .app .d { display: none; }
+  .app .st { top: 6px; right: 6px; }
+  .app .st .pill { font-size: 0; width: 8px; height: 8px; padding: 0; background: var(--neutral-400); }
+  .app .st .pill.up { background: var(--success); }
+  .app .st .pill.down { background: var(--danger); }
 }
 @container page (min-width: 900px) {
   .hero { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: center; padding: 44px; }

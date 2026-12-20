@@ -49,13 +49,15 @@ test('every page loads the shell stylesheets and script', () => {
   for (const f of ['components.css', 'app-shell.css', 'platform-shell.css']) assert.ok(readFileSync(join(D, 'dashboard/assets', f), 'utf8').length > 1000, f);
 });
 
-test('each page names itself in the bar, and only Architecture ships collapsed', () => {
+test('each page names itself in the bar; Architecture and Work ship collapsed', () => {
   const NAME = { '/': 'Home', '/work/': 'Work', '/ideas/': 'Ideas', '/architecture/': 'Architecture', '/status/': 'Status' };
   for (const [url, s] of Object.entries(html)) {
     assert.ok(s.includes(`<span class="platform-crumb">${NAME[url]}</span>`), `${url}: crumb`);
     assert.ok(new RegExp(`class="platform-page-button"[^>]*>${NAME[url]}<`).test(s), `${url}: page button`);
     const collapsed = /data-sidebar="collapsed"/.test(s);
-    assert.equal(collapsed, url === '/architecture/', `${url}: collapsed`);
+    assert.equal(collapsed, url === '/architecture/' || url === '/work/', `${url}: collapsed`);
+    // Work's collapse is a default the visitor can change (its own key).
+    assert.equal(/data-sidebar-key="work"/.test(s), url === '/work/', `${url}: own sidebar key`);
   }
 });
 
