@@ -1,0 +1,20 @@
+name: design
+
+# The fleet design gate: fails when the app styles around brignano/design (a
+# colour, font, radius or shadow that isn't a token). Report-only for now
+# (advisory: true) while the existing findings are cleared; the PR that clears
+# the last one drops advisory so the job blocks from then on.
+# Skipped paths: design-audit.ignore.
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  design:
+    uses: brignano/ai-tools/.github/workflows/design-audit.yml@main
+    with:
+      advisory: true
+      runs-on: '"ubuntu-latest"'          # public repo: free hosted runners

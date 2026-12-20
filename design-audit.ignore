@@ -1,0 +1,9 @@
+# Paths the fleet design audit skips (.github/workflows/design.yml).
+# One path or glob per line. Only vendored design files, wireframes and
+# build output belong here; real findings get fixed or an exception.
+
+# Wireframes
+proposals/
+
+# Vendored copy of @brignano/design's tokens.css
+docker/dashboard/assets/design-tokens.css
