@@ -22,6 +22,7 @@ os.environ["PHOTOS_DIR"] = str(tmp / "photos")
 os.environ["DATA_DIR"] = str(tmp / "data")
 (tmp / "assets/fonts").mkdir(parents=True)
 (tmp / "assets/design-tokens.css").write_text(":root{--bg:#fff}")
+(tmp / "assets/components.css").write_text(".select-menu{}")
 (tmp / "assets/fonts/geist.woff2").write_bytes(b"wOF2")
 os.environ["ASSETS_DIR"] = str(tmp / "assets")
 # videos with no climb verdict: a pair of identical copies, a lone one, a Live Photo half
@@ -295,27 +296,30 @@ for bad in (lambda: jpost("/api/dupes/decide", {"set": "abc00001", "keep": "not-
         raise SystemExit("expected an error")
     except urllib.error.HTTPError as e:
         assert e.code in (400, 403, 404), e.code
-assert b"Duplicate photos" in get("/dupes").read()
+assert b"Duplicates" in get("/dupes").read()
+assert get("/assets/components.css").read() == b".select-menu{}"
 # --- branding ------------------------------------------------------------------
 for path, ctype in (("/icons/favicon.svg", "image/svg+xml"), ("/favicon.ico", "image/x-icon"),
                     ("/apple-touch-icon.png", "image/png"), ("/site.webmanifest", "application/manifest+json")):
     r = get(path)
     assert r.status == 200 and r.headers["Content-Type"].startswith(ctype) and r.read(), path
-assert json.load(get("/site.webmanifest"))["short_name"] == "Review"
+assert json.load(get("/site.webmanifest"))["short_name"] == "Sift"
 for bad in ("/icons/../server.py", "/icons/nope.png", "/icons/%2e%2e/dupes.py"):
     try:
         get(bad)
         raise SystemExit("expected 404 for " + bad)
     except urllib.error.HTTPError as e:
         assert e.code == 404, (bad, e.code)
-for path, title in (("/", "Videos"), ("/dupes", "Duplicate photos")):
+for path, title in (("/", "Videos"), ("/dupes", "Duplicates")):
     page = get(path).read().decode()
     assert "&gt;&gt;&gt;&gt;&gt;&gt;&gt;" not in page and ">>>>>>>" not in page and "<<<<<<<" not in page, path  # merge-conflict leftovers
     assert page.count("<header>") == page.count("</header>") == 1, path
     assert "id=\"mfy\"" in page and "const MF=" in page and "__MF" not in page and "id=\"month\"" not in page, path  # shared date filter
-    assert "<title>%s \u00b7 Review</title>" % title in page, path
+    assert "<title>%s \u00b7 Sift</title>" % title in page, path
     assert 'rel="manifest"' in page and 'rel="apple-touch-icon"' in page and 'name="theme-color"' in page, path
     assert 'class="logo"' in page and "viewport-fit=cover" in page, path
+    assert not any(t in page for t in ("__I_", "__SHEET__", "__TOOLS__", "__SELECTJS__")), path  # placeholders filled
+    assert 'id="filters" popover' in page and "/assets/components.css" in page, path  # Filter sheet, design components
 # --- cold-storage metadata -------------------------------------------------------
 (tmp / "photos/2019/07").mkdir(parents=True)
 (tmp / "photos/2019/07/IMG_900.JPG").write_bytes(b"J" * 50)
@@ -426,5 +430,5 @@ r = get("/meta/original/AAAAAAAA-0003")
 assert r.read() == b"H" * 20 and "attachment" in r.headers["Content-Disposition"]
 assert b"AAAAAAAA-0001" in get("/api/meta/export.csv").read()
 page = get("/meta").read().decode()
-assert "<title>Cold storage \u00b7 Review</title>" in page and 'id="lb"' in page and "__" not in page.replace("__proto__", "")
+assert "<title>Cold storage \u00b7 Sift</title>" in page and 'id="lb"' in page and "__" not in page.replace("__proto__", "")
 print("ok")

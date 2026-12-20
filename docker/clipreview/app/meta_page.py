@@ -1,7 +1,7 @@
 from . import ui
 
 PAGE = r"""<!doctype html>
-<html lang="en"><head><title>Cold storage · Review</title>
+<html lang="en"><head><title>Cold storage · Sift</title>
 __HEAD__
 <style>
 [hidden]{display:none!important}
@@ -108,7 +108,7 @@ body.lbopen main{visibility:hidden}
   .nav{width:2.5rem;height:2.5rem}.nav.l{left:var(--s2)}.nav.r{right:var(--s2)}
 }
 </style></head><body>
-<header>__BRAND____NAV__<span id="count" class="muted"></span></header>
+<header>__BRAND____NAV__<span class="grow"></span><span id="count" class="count"></span></header>
 <main id="scroll"><div class="wrap">
 <p class="lead">What Photos knew about each photo and clip, kept on the drive: who was in it, where, what it showed, albums and dates. It includes items already deleted from iCloud.</p>
 <form id="f" autocomplete="off">
@@ -303,5 +303,5 @@ async function init(){
   FAC=d.persons;drawRail();run();
 }
 init();
-</script></body></html>
-""".replace("__HEAD__", ui.HEAD).replace("__BRAND__", ui.brand()).replace("__NAV__", ui.nav("meta"))
+</script><script>__SELECTJS__</script></body></html>
+""".replace("__SELECTJS__", ui.SELECT_JS).replace("__HEAD__", ui.HEAD).replace("__BRAND__", ui.brand()).replace("__NAV__", ui.nav("meta"))

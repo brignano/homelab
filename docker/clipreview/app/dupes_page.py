@@ -1,23 +1,23 @@
 from . import ui
 
 PAGE = r"""<!doctype html>
-<html lang="en"><head><title>Duplicate photos · Review</title>
+<html lang="en"><head><title>Duplicates · Sift</title>
 __HEAD__
 <style>
 main{overflow:auto;align-items:flex-start;justify-content:center;flex-wrap:wrap}
-.card{width:22rem;max-width:100%;background:var(--card);border:2px solid var(--line);border-radius:var(--radius);
+.pc{width:22rem;max-width:100%;background:var(--card);border:2px solid var(--line);border-radius:var(--radius);
   overflow:hidden;cursor:pointer;box-shadow:var(--shadow-1)}
 .also{margin-top:var(--s2);min-height:2rem;padding:0 var(--s3);font-size:var(--text-xs)}
-.card.keep{border-color:var(--success)}.card.remove{border-color:var(--danger)}.card.all{border-color:var(--line-strong)}
-.card img,.card .nothumb{width:100%;height:20rem;object-fit:contain;background:var(--n-100);display:block}
-.card .nothumb{display:flex;align-items:center;justify-content:center;color:var(--slate)}
-.card div.info{padding:var(--s3) var(--s4);font-size:var(--text-sm)}
+.pc.keep{border-color:var(--success)}.pc.remove{border-color:var(--danger)}.pc.all{border-color:var(--line-strong)}
+.pc img,.pc .nothumb{width:100%;height:20rem;object-fit:contain;background:var(--n-100);display:block}
+.pc .nothumb{display:flex;align-items:center;justify-content:center;color:var(--slate)}
+.pc div.info{padding:var(--s3) var(--s4);font-size:var(--text-sm)}
 .conf{font-weight:650}.conf.high{color:var(--success-ink)}.conf.medium{color:var(--warning-ink,var(--ink))}.conf.low{color:var(--danger-ink)}
 #report{margin:0;padding:var(--s2) var(--s4);font-size:var(--text-sm)}
-.badge{font-weight:650;padding:0 var(--s3);border-radius:999px;margin-right:var(--s2);font-size:var(--text-xs);
+.role{font-weight:650;padding:0 var(--s3);border-radius:999px;margin-right:var(--s2);font-size:var(--text-xs);
   border:1px solid var(--line);display:inline-block}
-.keep .badge{background:var(--success-surface);border-color:var(--success-line);color:var(--success-ink)}
-.remove .badge{background:var(--danger-surface);border-color:var(--danger-line);color:var(--danger-ink)}
+.keep .role{background:var(--success-surface);border-color:var(--success-line);color:var(--success-ink)}
+.remove .role{background:var(--danger-surface);border-color:var(--danger-line);color:var(--danger-ink)}
 #here{display:none}
 #kind{margin:0;padding:var(--s2) var(--s4);background:var(--bg);border-bottom:1px solid var(--line)}
 footer{position:sticky;bottom:0;background:var(--surface-sticky);backdrop-filter:blur(8px)}
@@ -25,26 +25,27 @@ footer{position:sticky;bottom:0;background:var(--surface-sticky);backdrop-filter
   /* swipe sideways between the candidates, one big card at a time */
   main{flex-direction:row;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;
     align-items:center;justify-content:flex-start;gap:var(--s3);-webkit-overflow-scrolling:touch}
-  .card{flex:0 0 calc(100vw - 2*var(--s3));width:calc(100vw - 2*var(--s3));scroll-snap-align:center;scroll-snap-stop:always;
+  .pc{flex:0 0 calc(100vw - 2*var(--s3));width:calc(100vw - 2*var(--s3));scroll-snap-align:center;scroll-snap-stop:always;
     display:flex;flex-direction:column}
   #here{display:inline-flex}
   /* the photo sets the card height: no dark bands above and below it */
-  .card img{height:auto;max-height:58dvh;background:var(--card)}
-  .card .nothumb{height:40dvh}
-  .card div.info{padding:var(--s2) var(--s3)}
-  header label{display:none}            /* "hide decided" stays on; desktop can switch it */
-  header #bulk{flex:1 1 100%;order:9;min-height:40px}
+  .pc img{height:auto;max-height:58dvh;background:var(--card)}
+  .pc .nothumb{height:40dvh}
+  .pc div.info{padding:var(--s2) var(--s3)}
   #kind{font-size:var(--text-xs)}
-  footer button{flex:1 1 40%;min-height:48px}
+  footer{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  footer > button{min-height:48px}
+  footer .tools{grid-column:1/-1;display:flex;justify-content:space-between}
+  .flabel{display:none}.fbtn{padding:0!important;width:44px}
 }
 </style></head><body>
 <header>
  __BRAND____NAV__
- __MF__
- <label><input type="checkbox" id="hide" checked> hide decided</label>
- <span id="count" class="muted"></span><span class="grow"></span>
- <button id="bulk" class="primary">Accept high confidence</button>
+ <span class="grow"></span>
+ <span id="count" class="count"></span>
+ __TOOLS__
 </header>
+__SHEET__
 <p id="kind" class="muted" aria-live="polite"></p>
 <p id="report" class="muted"></p>
 <main id="main"></main>
@@ -52,10 +53,13 @@ footer{position:sticky;bottom:0;background:var(--surface-sticky);backdrop-filter
  <button id="here">Keep this one</button>
  <button id="accept" class="primary">Remove red<kbd>Enter</kbd></button>
  <button id="all">Keep them all<kbd>K</kbd></button>
- <button id="undo" disabled>Undo<kbd>Z</kbd></button>
- <button id="clear" hidden>Clear decision</button>
- <button id="prev">Prev<kbd>←</kbd></button><button id="next">Next<kbd>→</kbd></button>
- <small id="hint" class="grow hint">Click a photo (or press 1-9) to keep only that one; "Also keep" (or Shift+1-9) keeps more. Keep none and it says Remove all. Nothing is deleted here: accepted removals go into a Photos album from the Mac.</small>
+ <span class="grp tools">
+  <button id="prev" class="ghost icon" aria-label="Previous (←)" title="Previous (←)">__I_prev__</button>
+  <button id="undo" class="ghost icon" aria-label="Undo (Z)" title="Undo (Z)" disabled>__I_undo__</button>
+  <button id="clear" class="ghost icon" aria-label="Clear decision" title="Clear decision" hidden>__I_clear__</button>
+  <button id="next" class="ghost icon" aria-label="Next (→)" title="Next (→)">__I_next__</button>
+ </span>
+ <small id="hint" class="grow hint">Click a photo (or press 1-9) to keep only that one; "Also keep" (or Shift+1-9) keeps more. Nothing is deleted here.</small>
 </footer>
 <script>
 __MFJS__
@@ -95,16 +99,16 @@ function showReport(){
 function show(){
   showReport();vis=0;$('undo').disabled=!undo;
   const done=all.filter(s=>s.decision).length;
-  $('count').textContent=`${list.length?i+1:0}/${list.length} · ${done}/${all.length} decided`;
+  $('count').textContent=`${list.length?i+1:0} of ${list.length} · ${done} of ${all.length} decided`;window.filterCount&&filterCount();
   const s=cur(), main=$('main'); main.innerHTML='';
   if(!s){$('kind').textContent='';main.textContent='Nothing left in this view. On the Mac: duplicates-to-album.py --from-review';return}
   const ks=keeps(s);
   s.members.forEach((m,n)=>{
     const c=document.createElement('div');
     const role=ks.includes(m.uuid)?'keep':'remove';
-    c.className='card '+role; c.onclick=e=>{if(e.target.closest('.also'))return;pick=[m.uuid];show()};
+    c.className='pc '+role; c.onclick=e=>{if(e.target.closest('.also'))return;pick=[m.uuid];show()};
     c.innerHTML=(m.thumb?`<img src="/dupes/thumb/${m.uuid}">`:'<div class="nothumb">no thumbnail</div>')+
-     `<div class="info"><span class="badge">${role==='keep'?'KEEP':'REMOVE'}</span>${n+1}/${s.members.length} · ${m.filename}<br>`+
+     `<div class="info"><span class="role">${role==='keep'?'KEEP':'REMOVE'}</span>${n+1}/${s.members.length} · ${m.filename}<br>`+
      `<small>${m.date.replace('T',' ').slice(0,19)} · ${(m.bytes/1e6).toFixed(1)} MB`+(m.score==null?'':` · score ${m.score.toFixed(2)}`)+`</small><br>`+
      (m.mirror==='ok'?'<small>✓ original in the mirror</small>':m.mirror==='ok-hidden'?'<small>✓ original in the hidden mirror</small>':
       `<small class="${s.kind==='similar'?'warn':''}">✗ ${m.mirror==='size'?'in the mirror, but a different size':'not in the mirror'}`+(s.kind==='similar'?' (will not be accepted)':'')+`</small>`)+
@@ -145,6 +149,7 @@ async function doUndo(){
 async function clearDecision(){const s=cur();if(!s)return;if(await decide(s,'')){pick=null;show()}}
 function next(id){ if($('hide').checked){list=list.filter(x=>x.id!==id);if(i>=list.length)i=Math.max(list.length-1,0)}else i=Math.min(i+1,list.length-1); pick=null; show() }
 $('bulk').onclick=async()=>{
+  $('more').hidePopover();
   const ex=all.filter(s=>s.auto_ok&&!s.decision);
   if(!ex.length){$('hint').textContent='No undecided high-confidence sets left.';return}
   if(!confirm(`Accept ${ex.length} high-confidence sets? Each keeps its proposed photo. Nothing is deleted: removals go to a Photos album you check first.`))return;
@@ -165,5 +170,12 @@ addEventListener('keydown',e=>{
   else if(s&&/^Digit[1-9]$/.test(e.code)&&s.members[+e.code.slice(5)-1]){const u=s.members[+e.code.slice(5)-1].uuid;if(e.shiftKey)toggle(u);else{pick=[u];show()}}
 });
 load();
-</script></body></html>
-""".replace("__HEAD__", ui.HEAD).replace("__BRAND__", ui.brand()).replace("__NAV__", ui.nav("dupes")).replace("__MF__", ui.MF_HTML).replace("__MFJS__", ui.MF_JS)
+</script><script>__SELECTJS__</script></body></html>
+""".replace("__SELECTJS__", ui.SELECT_JS).replace("__SHEET__", ui.sheet(
+    '<div class="field"><label>When</label>__MF__</div>'
+    '<label class="choice"><input type="checkbox" class="switch" role="switch" id="hide" checked> <span>Hide what I\'ve decided</span></label>')
+).replace("__TOOLS__", ui.tools('<button type="button" class="menu-item" id="bulk">Accept every high-confidence set</button>')).replace(
+    "__HEAD__", ui.HEAD).replace("__BRAND__", ui.brand()).replace("__NAV__", ui.nav("dupes")).replace(
+    "__MF__", ui.MF_HTML).replace("__MFJS__", ui.MF_JS)
+for _k, _svg in ui.ICON.items():
+    PAGE = PAGE.replace("__I_%s__" % _k, _svg)

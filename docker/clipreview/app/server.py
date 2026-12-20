@@ -614,9 +614,9 @@ class Handler(BaseHTTPRequestHandler):
                           [("Cache-Control", "public, max-age=86400")])
 
     def _asset(self, name):
-        """Design tokens and Geist, from the dashboard's assets (mounted read-only).
+        """Design tokens, components and Geist, from the dashboard's assets (mounted read-only).
         Only these two shapes are served, so no path from the request is opened."""
-        if name == "design-tokens.css":
+        if name in ("design-tokens.css", "components.css"):
             p = ASSETS / name
         elif re.fullmatch(r"fonts/[A-Za-z0-9.-]+\.woff2", name):
             p = ASSETS / name
@@ -698,81 +698,115 @@ def main():
     ThreadingHTTPServer(("0.0.0.0", port), Handler).serve_forever()
 
 
+FILTERS = """
+ <div class="field"><label>Show</label><select id="view" aria-label="Show">
+  <option value="all">All videos</option><option value="climb">Climbing clips</option>
+  <option value="video">Other videos</option><option value="dupes">Duplicates</option>
+  <option value="gone">Out of iCloud</option></select></div>
+ <div class="field"><label>Suggestion</label><select id="sug" aria-label="Suggestion">
+  <option value="">Any suggestion</option><option value="keep">Suggested: keep</option>
+  <option value="cold">Suggested: cold</option><option value="judge">Looks like climbing</option>
+  <option value="maybe">Maybe climbing (rocks, walls)</option><option value="look">Needs a look</option><option value="none">Not triaged</option></select></div>
+ <div class="field"><label>What it shows</label><select id="cat" aria-label="What it shows">
+  <option value="">Any category</option><option value="climbing">Climbing</option><option value="people">People</option>
+  <option value="pet">Pets</option><option value="travel">Travel</option><option value="event">Events</option>
+  <option value="screen">Screen recordings</option><option value="other">Other</option></select></div>
+ <div class="field"><label>When</label>__MF__</div>
+ <label class="choice"><input type="checkbox" class="switch" role="switch" id="hide" checked> <span>Hide what I've decided</span></label>
+"""
+
+MORE = ('<button type="button" class="menu-item" id="clear2">Clear this decision</button><hr class="menu-separator">'
+        '<a class="menu-item" href="/export.txt" target="_blank">Export climbing removals</a>'
+        '<a class="menu-item" href="/export.csv?include=claude" target="_blank">Export climbing + Claude\'s calls</a>'
+        '<a class="menu-item" href="/export.csv?set=cold" target="_blank">Export cold storage list</a>'
+        '<a class="menu-item" href="/export.txt?set=judge" target="_blank">Export "looks like climbing"</a>')
+
 PAGE = r"""<!doctype html>
 <html lang="en"><head>
-<title>Videos · Review</title>
+<title>Videos · Sift</title>
 __HEAD__
 <style>
-#count{color:var(--ink);font-size:var(--text-base);font-weight:600}
-#count small{color:var(--ink-soft);font-weight:400}
 #stagebox{flex:1;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center}
-#stage{position:relative;overflow:hidden;border-radius:var(--radius);background:var(--n-100);box-shadow:var(--shadow-2)}
+#stage{position:relative;overflow:hidden;border-radius:var(--radius);background:var(--n-100);box-shadow:var(--shadow-1)}
 #v{position:absolute;top:50%;left:50%;transform-origin:center;object-fit:contain;background:transparent;
   transition:transform var(--dur) var(--ease)}
 #empty{color:var(--slate)}
-#side{width:23rem;max-width:100%;overflow:auto;display:flex;flex-direction:column;gap:var(--s3)}
+#side{width:22rem;max-width:100%;overflow:auto;display:flex;flex-direction:column;gap:var(--s3);border-radius:0;border-width:0 0 0 1px;margin:calc(-1*var(--s4)) calc(-1*var(--s4)) calc(-1*var(--s4)) 0;padding:var(--s5,1.5rem)}
 #name{margin:0;font-size:var(--text-xl);font-weight:650;letter-spacing:-.01em;overflow-wrap:anywhere}
-#why{white-space:pre-wrap;margin:0}
-.row{display:flex;gap:var(--s2);align-items:center;flex-wrap:wrap}
+#meta{margin:0;font:var(--text-xs)/1.5 var(--mono);color:var(--slate)}
+#why{white-space:pre-wrap;margin:0;color:var(--ink-soft)}
+.row{display:flex;gap:var(--s2);align-items:center;flex-wrap:wrap;font-size:var(--text-sm);color:var(--ink-soft)}
+#dupes{font-size:var(--text-sm)}
 #dupes a{display:block;overflow-wrap:anywhere}
+.sub{padding:var(--s3);border:1px solid var(--line);border-radius:var(--radius);display:grid;gap:var(--s2);font-size:var(--text-sm)}
+.sub p{margin:0}
 .group{display:none}
 body[data-kind=climb] .g-climb,body[data-kind=video] .g-video{display:contents}
-@media (max-width:760px){#stagebox{flex:none;height:56vh}#side{width:auto;overflow:visible}}
+footer .decide{display:contents}
+footer .decide button{min-width:6.5rem}
+@media (max-width:760px){
+  #stagebox{flex:none;height:52dvh}
+  #side{width:auto;overflow:visible;margin:0;padding:var(--s3) 0 0;border:0;background:transparent}
+  footer{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--s2)}
+  footer .decide{display:contents}
+  footer .g-climb.group,footer .g-video.group{display:none}
+  body[data-kind=climb] footer .g-climb.group,body[data-kind=video] footer .g-video.group{display:contents}
+  footer .g-climb button{grid-column:span 2;min-height:48px}
+  footer .g-video button{grid-column:span 3;min-height:48px}
+  footer .tools{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between}
+  footer .tools .sp{flex:1}
+  footer .tools button.ghost:not(.icon){padding:0 var(--s2)!important;font-size:var(--text-sm);white-space:nowrap}
+  footer .tools button.icon{width:40px}
+  #clear{display:none!important}
+  footer .decide button{min-width:0}
+  .flabel{display:none}
+  .fbtn{padding:0!important;width:44px}
+}
 </style></head><body data-kind="video">
 <header>
  __BRAND____NAV__
- <select id="view" aria-label="View">
-  <option value="all">All videos</option><option value="climb">Climbing clips</option>
-  <option value="video">Other videos</option><option value="dupes">Duplicates</option>
-  <option value="gone">Out of iCloud</option></select>
- <select id="sug" aria-label="Suggestion">
-  <option value="">Any suggestion</option><option value="keep">Suggested: keep</option>
-  <option value="cold">Suggested: cold</option><option value="judge">Looks like climbing</option>
-  <option value="maybe">Maybe climbing (rocks, walls)</option><option value="look">Needs a look</option><option value="none">Not triaged</option></select>
- <select id="cat" aria-label="What it shows">
-  <option value="">Any category</option><option value="climbing">Climbing</option><option value="people">People</option>
-  <option value="pet">Pets</option><option value="travel">Travel</option><option value="event">Events</option>
-  <option value="screen">Screen recordings</option><option value="other">Other</option></select>
- __MF__
- <label><input type="checkbox" id="hide" checked> hide decided <small id="hidemode" class="muted"></small></label>
- <span id="count"></span>
  <span class="grow"></span>
- <small class="exports">Export <a href="/export.txt" target="_blank">climb</a> <a href="/export.csv?include=claude" target="_blank">climb + Claude calls</a> <a href="/export.csv?set=cold" target="_blank">cold storage</a> <a href="/export.txt?set=judge" target="_blank">looks like climbing</a></small>
+ <span id="count" class="count"></span>
+ __TOOLS__
 </header>
+__SHEET__
 <main>
  <div id="stagebox"><div id="stage"><video id="v" controls autoplay muted playsinline></video></div><p id="empty" hidden></p></div>
  <aside id="side" class="panel">
-  <h2 id="name"></h2>
-  <p class="muted" id="meta" style="margin:0"></p>
-  <div class="row"><span id="kindchip" class="chip"></span> <span>Your call:</span> <span id="mine" class="chip"></span></div>
-  <div class="g-climb group"><div class="row"><span>Claude:</span> <span id="verdict" class="chip"></span> <small id="conf"></small></div>
+  <div><h2 id="name"></h2><p id="meta"></p></div>
+  <div class="row"><span id="kindchip" class="chip"></span> <span>Your call</span> <span id="mine" class="chip"></span></div>
+  <div class="g-climb group"><div class="row"><span>Claude says</span> <span id="verdict" class="chip"></span> <small id="conf"></small></div>
    <p id="why"></p></div>
-  <div id="tri" class="panel" style="padding:var(--s3)" hidden></div>
-  <div id="bulk" class="panel" style="padding:var(--s3)" hidden>
+  <div id="tri" class="sub" hidden></div>
+  <div id="bulk" class="sub" hidden>
    <b>Accept suggestions</b>
-   <p class="muted" id="bulktxt" style="margin:var(--s1) 0"></p>
+   <p class="muted" id="bulktxt"></p>
    <div class="row"><button id="bkeep">Accept keep</button><button id="bcold">Accept cold</button></div></div>
   <div id="dupes"></div>
   <p id="warn" class="warn" style="margin:0"></p>
  </aside>
 </main>
 <footer>
+ <span class="decide">
  <span class="g-climb group">
   <button data-l="send">Send <kbd>S</kbd></button>
   <button data-l="fall">Fall <kbd>F</kbd></button>
-  <button data-l="none">None <kbd>N</kbd></button>
-  <button data-l="notclimb">Not climbing <kbd>X</kbd></button></span>
+  <button data-l="none">None <kbd>N</kbd></button></span>
  <span class="g-video group">
   <button data-l="keep" class="primary">Keep in iCloud <kbd>K</kbd></button>
   <button data-l="cold">Cold storage <kbd>C</kbd></button></span>
- <button data-l="unsure">Unsure <kbd>U</kbd></button>
- <span class="sep"></span>
- <button id="undo" disabled>Undo <kbd>Z</kbd></button>
- <button id="clear" disabled>Clear decision</button>
- <button id="prev">Prev <kbd>←</kbd></button>
- <button id="next">Next <kbd>→</kbd></button>
- <button id="rot">Rotate <kbd>R</kbd></button>
- <small class="grow">Space plays. Nothing is deleted here: cold-storage picks go to a Photos album from the Mac, and the mirror stays as the cold copy.</small>
+ </span>
+ <span class="grp tools">
+  <button id="prev" class="ghost icon" aria-label="Previous (←)" title="Previous (←)">__I_prev__</button>
+  <button id="undo" class="ghost icon" aria-label="Undo (Z)" title="Undo (Z)" disabled>__I_undo__</button>
+  <button id="rot" class="ghost icon" aria-label="Rotate (R)" title="Rotate (R)">__I_rotate__</button>
+  <button id="clear" class="ghost icon" aria-label="Clear decision" title="Clear decision" disabled>__I_clear__</button>
+  <span class="sp"></span>
+  <span class="g-climb group"><button data-l="notclimb" class="ghost">Not climbing <kbd>X</kbd></button></span>
+  <button data-l="unsure" class="ghost">Unsure <kbd>U</kbd></button>
+  <button id="next" class="ghost icon" aria-label="Next (→)" title="Next (→)">__I_next__</button>
+ </span>
+ <small class="grow hint">Space plays. Nothing is deleted here.</small>
 </footer>
 <script>
 __MFJS__
@@ -838,10 +872,10 @@ function show(){
   // "left" is what still needs a decision and is still in Photos; videos Photos no longer has
   // (reported by the Mac script) count as "out of iCloud" and leave the other numbers.
   const left=all.filter(c=>c.present&&!c.gone&&!DONE.includes(c.label)).length;
-  $('count').textContent=`${list.length?i+1:0} of ${list.length} in view · ${left} left to review · ${done} decided`+(gone?` · ${gone} out of iCloud`:'')+(waiting?` · ${waiting} not on the drive yet`:'');
-  $('hidemode').textContent=$('hide').checked?'(showing undecided only)':'(showing all)';
+  $('count').textContent=`${list.length?i+1:0} of ${list.length} · ${left} left · ${done} decided`+(gone?` · ${gone} out of iCloud`:'')+(waiting?` · ${waiting} not on the drive yet`:'');
+  window.filterCount&&filterCount();
   const c=list[i];
-  $('undo').disabled=!undo; $('clear').disabled=!(c&&(c.label||c.notclimb));
+  $('undo').disabled=!undo; $('clear').disabled=!(c&&(c.label||c.notclimb)); $('clear2').disabled=$('clear').disabled;
   stage.hidden=!c; $('empty').hidden=!!c;
   if(!c){v.removeAttribute('src');$('name').textContent='';$('empty').textContent='Nothing left in this view.';return}
   document.body.dataset.kind=c.kind;
@@ -902,6 +936,7 @@ async function doClear(){
 const go=d=>{i=Math.min(Math.max(i+d,0),list.length-1);show()};
 document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>label(b.dataset.l));
 $('prev').onclick=()=>go(-1);$('next').onclick=()=>go(1);$('undo').onclick=doUndo;$('clear').onclick=doClear;
+$('clear2').onclick=()=>{$('more').hidePopover();if(!$('clear').disabled)doClear()};
 $('rot').onclick=()=>{rot=(rot+90)%360;fit()};
 $('bkeep').onclick=()=>accept('keep');$('bcold').onclick=()=>accept('cold');
 for(const id of ['hide','view','sug','cat'])$(id).onchange=()=>refilter();
@@ -917,5 +952,9 @@ addEventListener('keydown',e=>{
   else if(k===' '){e.preventDefault();v.paused?v.play():v.pause()}
 });
 load();
-</script></body></html>
-""".replace("__HEAD__", ui.HEAD).replace("__BRAND__", ui.brand()).replace("__NAV__", ui.nav("videos")).replace("__MF__", ui.MF_HTML).replace("__MFJS__", ui.MF_JS)
+</script><script>__SELECTJS__</script></body></html>
+""".replace("__SELECTJS__", ui.SELECT_JS).replace("__SHEET__", ui.sheet(FILTERS, "Show videos")).replace("__TOOLS__", ui.tools(MORE)).replace(
+    "__HEAD__", ui.HEAD).replace("__BRAND__", ui.brand()).replace("__NAV__", ui.nav("videos")).replace(
+    "__MF__", ui.MF_HTML).replace("__MFJS__", ui.MF_JS)
+for _k, _svg in ui.ICON.items():
+    PAGE = PAGE.replace("__I_%s__" % _k, _svg)

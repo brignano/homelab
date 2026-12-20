@@ -1,4 +1,4 @@
-"""Shared look for the review pages: brignano/design tokens, no colour of our own.
+"""Shared look for Sift (the review pages): brignano/design tokens, no colour of our own.
 
 design-tokens.css and Geist come from docker/dashboard/assets (mounted read-only
 at /srv/assets by the compose file), so `scripts/update-design-tokens.sh` is the
@@ -19,10 +19,34 @@ ICON_ROUTES = {"/favicon.ico": "favicon.ico", "/apple-touch-icon.png": "apple-to
                "/apple-touch-icon-precomposed.png": "apple-touch-icon.png",
                "/site.webmanifest": "site.webmanifest"}
 
+NAME = "Sift"
+
 # The mark, inked in the identity colour (--mark): a graphic, never a control.
-LOGO = ('<svg class="logo" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true">'
-        '<rect x="4.2" y="4.2" width="17.6" height="15.6" rx="1.8" fill="none" stroke="currentColor" stroke-width="2.4"/>'
-        '<rect x="10" y="12" width="18" height="16" rx="1.8" fill="currentColor"/></svg>')
+# Two frames held on a mesh, the keeper dropping through the gap (static/favicon.svg).
+LOGO = ('<svg class="logo" viewBox="0 0 32 32" width="26" height="26" aria-hidden="true" fill="currentColor" stroke="currentColor">'
+        '<rect x="3.2" y="3.2" width="10.6" height="8.6" rx="1.6" fill="none" stroke-width="2.4"/>'
+        '<rect x="18.2" y="3.2" width="10.6" height="8.6" rx="1.6" fill="none" stroke-width="2.4"/>'
+        '<path d="M2.2 16.5h10.6M19.2 16.5h10.6" fill="none" stroke-width="2.4" stroke-linecap="round"/>'
+        '<rect x="10" y="20" width="12" height="9.5" rx="1.6" stroke="none"/></svg>')
+
+
+def _icon(paths: str) -> str:
+    return ('<svg class="ico" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" '
+            'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + paths + "</svg>")
+
+
+# The design system's icons (lucide, brignano/design icons/), inline so they take currentColor.
+ICON = {
+    "prev": _icon('<path d="m15 18-6-6 6-6"/>'),
+    "next": _icon('<path d="m9 18 6-6-6-6"/>'),
+    "undo": _icon('<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>'),
+    "rotate": _icon('<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>'
+                    '<path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>'),
+    "clear": _icon('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'),
+    "more": _icon('<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>'),
+    "filter": _icon('<path d="M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67'
+                    'A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z"/>'),
+}
 
 ASSET_TYPES = {".css": "text/css; charset=utf-8", ".woff2": "font/woff2",
                ".txt": "text/plain; charset=utf-8"}
@@ -37,47 +61,57 @@ body{margin:0;display:flex;flex-direction:column;height:100dvh;background:var(--
 a{color:var(--i-ink);text-decoration:none}
 a:hover{text-decoration:underline}
 :focus-visible{outline:2px solid var(--i-ink);outline-offset:2px}
-header{display:flex;gap:var(--s3);align-items:center;flex-wrap:wrap;padding:var(--s3) var(--s4);
+[hidden]{display:none!important}
+
+/* top bar: mark and name, the three sections, then count, Filter and More */
+header{display:flex;gap:var(--s3);align-items:center;flex-wrap:wrap;padding:var(--s2) var(--s4);min-height:3.5rem;
   background:var(--card);border-bottom:1px solid var(--line)}
-header h1{font-size:var(--text-lg);margin:0;font-weight:650;letter-spacing:-.01em}
-.brand{display:inline-flex;gap:var(--s2);align-items:center;color:var(--ink);text-decoration:none}
+header h1{font-size:var(--text-lg);margin:0;font-weight:800;letter-spacing:-.02em}
+.brand{display:inline-flex;gap:var(--s2);align-items:center;color:var(--ink);text-decoration:none;margin-right:var(--s2)}
 .brand:hover{text-decoration:none}
 .logo{color:var(--mark);flex:none}
-nav{display:flex;gap:var(--s1)}
-nav a{padding:var(--s1) var(--s3);border-radius:var(--radius-sm);color:var(--ink-soft);font-weight:500}
-nav a[aria-current]{background:var(--surface-active);color:var(--ink)}
-nav a:hover{background:var(--surface-hover);text-decoration:none}
+/* the sections: the design system's segmented control, drawn with links */
+nav.seg{display:inline-flex;gap:2px;padding:2px;border:1px solid var(--line-control);border-radius:var(--radius-control,var(--radius-sm));background:var(--card)}
+nav.seg a{display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:0 var(--s3);
+  border-radius:calc(var(--radius-control,var(--radius-sm)) - 3px);font-size:var(--text-sm);font-weight:550;color:var(--ink);white-space:nowrap;
+  transition:background var(--dur-fast) var(--ease)}
+nav.seg a:hover{background:var(--surface-hover);text-decoration:none}
+nav.seg a[aria-current]{background:var(--action,var(--i));color:var(--on-action,var(--on-i))}
 .grow{flex:1}
-footer small.grow{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.exports{display:inline-flex;gap:var(--s2);align-items:center}
-.exports a{padding:var(--s1) var(--s3);border:1px solid var(--line);border-radius:var(--radius-sm);color:var(--ink-soft);white-space:nowrap}
-.exports a:hover{background:var(--surface-hover);text-decoration:none}
+.count{font:var(--text-xs)/1.4 var(--mono);color:var(--slate);white-space:nowrap}
 .muted,small{color:var(--slate);font-size:var(--text-sm)}
-select,input[type=search]{font:inherit;font-weight:500;color:var(--ink);background-color:var(--card);border:1px solid var(--line-control);
+
+/* legacy buttons: every <button> that isn't one of the design system's own */
+button:not(.menu-item):not(.select-menu){font:inherit;font-weight:550;min-height:2.5rem;padding:var(--s2) var(--s4);border-radius:var(--radius-sm);
+  color:var(--ink);background:var(--card);border:1px solid var(--line-control);cursor:pointer;
+  display:inline-flex;gap:var(--s2);align-items:center;justify-content:center;transition:background var(--dur-fast) var(--ease)}
+button:not(.menu-item):not(.select-menu):hover{background:var(--surface-hover)}
+button:not(.menu-item):not(.select-menu):active{background:var(--surface-active)}
+button:not(.menu-item):not(.select-menu):disabled{color:var(--i-disabled-ink);background:transparent;border-color:var(--line);cursor:default}
+kbd{font:var(--text-xs) var(--mono);color:var(--slate);border:1px solid var(--line);border-radius:4px;padding:0 var(--s1)}
+button.primary{background:var(--i)!important;color:var(--on-i)!important;border-color:transparent!important}
+button.primary:hover{background:var(--i-hover)!important}
+button.primary kbd{color:inherit;border-color:currentColor;opacity:.8}
+/* quiet: no border until hovered (undo, rotate, previous, next, More) */
+button.ghost{border-color:transparent!important;background:transparent!important;color:var(--ink-soft)!important}
+button.ghost:hover{background:var(--surface-hover)!important;color:var(--ink)!important}
+button.ghost:disabled{color:var(--disabled-ink,var(--i-disabled-ink))!important;background:transparent!important}
+button.icon{padding:0!important;width:2.5rem;flex:none!important}
+button.on{box-shadow:inset 0 0 0 2px var(--i-ink)}
+.fbtn{position:relative}
+.fbtn .badge{position:absolute;top:-6px;right:-6px;box-shadow:0 0 0 2px var(--card)}
+.ico{flex:none}
+
+input[type=checkbox]:not(.switch){accent-color:var(--i);width:1.1rem;height:1.1rem;margin:0}
+input[type=search]{font:inherit;color:var(--ink);background-color:var(--card);border:1px solid var(--line-control);
   border-radius:var(--radius-sm);padding:var(--s1) var(--s3);min-height:2.5rem}
-/* one chevron for every select, in the same colour as the muted text, instead of the OS widget */
-select{appearance:none;-webkit-appearance:none;padding-right:2.25rem;cursor:pointer;
-  background-image:linear-gradient(45deg,transparent 50%,var(--slate) 50%),linear-gradient(135deg,var(--slate) 50%,transparent 50%);
-  background-position:calc(100% - 1.15rem) 52%,calc(100% - .8rem) 52%;background-size:.35rem .35rem;background-repeat:no-repeat}
-select:hover,input[type=search]:hover{background-color:var(--surface-hover)}
-select:focus-visible,input:focus-visible,button:focus-visible,nav a:focus-visible{outline:2px solid var(--i-ink);outline-offset:2px}
-input[type=checkbox]{accent-color:var(--i);width:1.1rem;height:1.1rem;margin:0}
 label{display:inline-flex;gap:var(--s2);align-items:center;color:var(--ink-soft);font-size:var(--text-sm)}
 main{flex:1;min-height:0;display:flex;gap:var(--s4);padding:var(--s4)}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:var(--s4)}
 footer{display:flex;gap:var(--s2);align-items:center;flex-wrap:wrap;padding:var(--s3) var(--s4);
   background:var(--card);border-top:1px solid var(--line)}
-button{font:inherit;font-weight:550;min-height:2.5rem;padding:var(--s2) var(--s4);border-radius:var(--radius-sm);
-  color:var(--ink);background:var(--card);border:1px solid var(--line-control);cursor:pointer;
-  display:inline-flex;gap:var(--s2);align-items:center;transition:background var(--dur-fast) var(--ease)}
-button:hover{background:var(--surface-hover)}
-button:active{background:var(--surface-active)}
-button:disabled{color:var(--i-disabled-ink);background:var(--i-disabled-bg);cursor:default}
-button kbd{font:var(--text-xs) var(--mono);color:var(--slate);border:1px solid var(--line);border-radius:4px;padding:0 var(--s1)}
-button.primary{background:var(--i);color:var(--on-i);border-color:transparent}
-button.primary:hover{background:var(--i-hover)}
-button.primary kbd{color:inherit;border-color:currentColor;opacity:.8}
-button.on{box-shadow:inset 0 0 0 2px var(--i-ink)}
+footer .grp{display:inline-flex;gap:var(--s2);align-items:center}
+footer .hint{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:var(--text-xs)}
 .chip{display:inline-flex;align-items:center;padding:0 var(--s3);min-height:1.5rem;border-radius:999px;
   font-size:var(--text-sm);font-weight:550;border:1px solid var(--line);background:var(--surface-hover);color:var(--ink-soft)}
 .chip.send,.chip.keep{background:var(--success-surface);border-color:var(--success-line);color:var(--success-ink)}
@@ -85,49 +119,163 @@ button.on{box-shadow:inset 0 0 0 2px var(--i-ink)}
 .chip.unsure{background:var(--attention-surface);border-color:var(--attention-line);color:var(--attention-ink)}
 .chip.cold{background:var(--info-surface);border-color:var(--info-line);color:var(--info-ink)}
 .warn{color:var(--danger-ink)}
-.sep{width:1px;align-self:stretch;background:var(--line);margin:0 var(--s2)}
-@media (pointer:coarse){button,select,input[type=search],nav a{min-height:44px}
-  label{min-height:44px}input[type=checkbox]{width:1.25rem;height:1.25rem}}
+
+/* Filter: one button opens this. A sheet from the bottom on a phone, a panel under the bar on desktop. */
+.fsheet{position:fixed;inset:4rem var(--s4) auto auto;margin:0;width:24rem;max-width:calc(100vw - 2*var(--s4));
+  max-height:calc(100dvh - 5rem);overflow:auto;padding:var(--s4);border:1px solid var(--line);border-radius:var(--radius-card,var(--radius));
+  background:var(--card);color:var(--ink);box-shadow:var(--shadow-3,var(--shadow-2))}
+.fsheet:popover-open{display:grid;gap:var(--s3)}
+.fsheet::backdrop{background:transparent}
+.fsheet h2{margin:0;font-size:var(--text-lg);font-weight:650}
+.fsheet .field{display:grid;gap:var(--s1);font-size:var(--text-sm);color:var(--ink-soft)}
+.fsheet .field > label{font-weight:550}
+.fsheet .done{display:flex;gap:var(--s2)}
+.fsheet .done button{flex:1}
+.fsheet .grab{display:none}
+/* More: the exports and anything rare */
+.popover .menu a.menu-item{color:var(--ink);text-decoration:none}
+.popover .menu .menu-item:disabled{color:var(--disabled-ink,var(--slate))}
+
+/* select menus (design system .select-menu, swapped in for every <select> by SELECT_JS) */
+select.swapped{display:none!important}
+.select-menu{min-height:2.5rem}
+.select-menu:disabled{color:var(--disabled-ink,var(--slate));cursor:default;opacity:.6}
+
+@media (pointer:coarse){button:not(.menu-item),input[type=search]{min-height:44px}
+  label{min-height:44px}input[type=checkbox]:not(.switch){width:1.25rem;height:1.25rem}button.icon{width:44px}}
 @media (max-width:760px){
-  header,footer{padding:var(--s2) var(--s3)}
-  header{gap:var(--s2)}
-  nav{order:3;width:100%}nav a{flex:1;text-align:center}
+  header{padding:var(--s2) var(--s3);gap:var(--s2)}
+  nav.seg{order:5;width:100%}nav.seg a{flex:1;min-height:40px}
+  header .count{order:6;width:100%;text-align:center;white-space:normal}
   main{flex-direction:column;padding:var(--s3);overflow:auto}
-  button{flex:1 1 auto;justify-content:center}
-  button kbd,footer .hint,footer small.grow{display:none}
+  footer{padding:var(--s2) var(--s3)}
+  kbd,footer .hint{display:none}
+  .fsheet{inset:auto 0 0 0;width:100%;max-width:none;max-height:85dvh;border-radius:var(--radius-card,var(--radius)) var(--radius-card,var(--radius)) 0 0;
+    padding-bottom:max(var(--s5,1.5rem),env(safe-area-inset-bottom))}
+  .fsheet::backdrop{background:var(--scrim,rgb(0 0 0/.4))}
+  .fsheet .grab{display:block;width:36px;height:4px;border-radius:2px;background:var(--line-strong);margin:0 auto}
 }
-/* date filter: year dropdown, month chips, previous / next */
+/* date filter: year menu, month chips, previous / next */
 .mf{display:flex;gap:var(--s2);align-items:center;flex-wrap:wrap}
-.mf .step{padding:0;min-width:2.25rem;justify-content:center}
-.mf .months{display:flex;gap:var(--s1);flex-basis:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px}
-.mf .months[hidden]{display:none}
-.mf .months button{flex:0 0 auto;min-width:3rem;justify-content:center}
+.mf .select-menu{flex:1;width:auto}
+.mf .step{padding:0!important;min-width:2.5rem;justify-content:center}
+.mf .months{display:flex;gap:var(--s1);flex-basis:100%;flex-wrap:wrap}
+.mf .months button{flex:1 0 3.25rem;min-height:2.25rem;padding:0 var(--s2)}
 .mf .months button[aria-pressed=true]{background:var(--i);border-color:transparent;color:var(--on-i)}
 .mf .months button:disabled{opacity:.35;cursor:default}
-@media (max-width:760px){.mf{width:100%}.mf select{flex:1}.mf .step{flex:0 0 3rem}.mf .months button{flex:1 0 auto}}
 @supports (padding:max(0px)){footer{padding-bottom:max(var(--s3),env(safe-area-inset-bottom))}}
 """
+
+V = "?v=sift1"  # bump when an icon or a shared stylesheet changes: they are cached for a day
 
 HEAD = ('<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
         '<meta name="theme-color" content="#111114" media="(prefers-color-scheme: dark)">'
         '<meta name="theme-color" content="#fafafb" media="(prefers-color-scheme: light)">'
         '<meta name="color-scheme" content="light dark">'
-        '<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">'
-        '<link rel="icon" href="/icons/favicon-32.png" type="image/png" sizes="32x32">'
-        '<link rel="apple-touch-icon" href="/apple-touch-icon.png">'
-        '<link rel="manifest" href="/site.webmanifest">'
-        '<link rel="stylesheet" href="/assets/design-tokens.css">'
+        '<meta name="apple-mobile-web-app-title" content="Sift">'
+        '<link rel="icon" href="/icons/favicon.svg' + V + '" type="image/svg+xml">'
+        '<link rel="icon" href="/icons/favicon-32.png' + V + '" type="image/png" sizes="32x32">'
+        '<link rel="apple-touch-icon" href="/apple-touch-icon.png' + V + '">'
+        '<link rel="manifest" href="/site.webmanifest' + V + '">'
+        '<link rel="stylesheet" href="/assets/design-tokens.css' + V + '">'
+        '<link rel="stylesheet" href="/assets/components.css' + V + '">'
         '<style>' + CSS + '</style>')
 
 
 def brand() -> str:
-    return '<a class="brand" href="/" aria-label="Review, home">' + LOGO + "<h1>Review</h1></a>"
+    return '<a class="brand" href="/" aria-label="Sift, home">' + LOGO + "<h1>Sift</h1></a>"
 
 
 def nav(active: str) -> str:
     def a(href, label, key):
         return '<a href="%s"%s>%s</a>' % (href, ' aria-current="page"' if key == active else "", label)
-    return "<nav>" + a("/", "Videos", "videos") + a("/dupes", "Duplicate photos", "dupes") + a("/meta", "Cold storage", "meta") + "</nav>"
+    return ('<nav class="seg" aria-label="Sections">' + a("/", "Videos", "videos") + a("/dupes", "Duplicates", "dupes")
+            + a("/meta", "Cold storage", "meta") + "</nav>")
+
+
+def tools(menu: str = "") -> str:
+    """The right end of the bar: Filter (with a count of filters that are on) and More."""
+    out = ('<button type="button" class="fbtn" id="fbtn" popovertarget="filters" aria-label="Filter">'
+           + ICON["filter"] + '<span class="flabel">Filter</span><span class="badge" id="fcount" hidden></span></button>')
+    if menu:
+        out += ('<button type="button" class="ghost icon" id="morebtn" popovertarget="more" aria-label="More">' + ICON["more"]
+                + '</button><div class="popover" id="more" popover><div class="menu">' + menu + "</div></div>")
+    return out
+
+
+def sheet(body: str, done: str = "Done") -> str:
+    """The Filter sheet. Every <select> in it becomes a design-system select menu."""
+    return ('<div class="fsheet" id="filters" popover><div class="grab"></div><h2>Filter</h2>' + body
+            + '<div class="done"><button type="button" id="freset" class="ghost">Clear</button>'
+            '<button type="button" class="primary" popovertarget="filters" popovertargetaction="hide">' + done + "</button></div></div>")
+
+
+# Every <select> on the page becomes the design system's select menu (a button and a
+# .popover of menuitemradio rows; no native dropdown). The <select> stays in the page,
+# hidden, as the one source of truth: the page's own code keeps reading .value,
+# setting it and refilling its options, and a pick sets it and fires `change`.
+# Also: the Filter button's count, Clear, the popover position fallback for
+# browsers without CSS anchor positioning, and no shortcut keys while a popover is open.
+SELECT_JS = r"""
+(()=>{
+  const desc=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value');
+  let n=0;
+  function place(btn,pop){ // the four lines from design's popover preview, for Safari < 26
+    if(CSS.supports('position-area: block-end'))return;
+    const r=btn.getBoundingClientRect();
+    pop.style.setProperty('--popover-top',Math.min(r.bottom,innerHeight-pop.offsetHeight-8)+'px');
+    pop.style.setProperty('--popover-left',Math.max(8,Math.min(r.left,innerWidth-pop.offsetWidth-8))+'px');
+  }
+  function swap(sel){
+    const id='sm'+(++n), btn=document.createElement('button'), pop=document.createElement('div');
+    btn.type='button';btn.className='select-menu';btn.setAttribute('popovertarget',id);btn.setAttribute('aria-haspopup','menu');
+    btn.setAttribute('aria-expanded','false');btn.setAttribute('aria-label',sel.getAttribute('aria-label')||sel.name||'');
+    btn.innerHTML='<span class="select-menu-value"></span>';
+    pop.className='popover';pop.id=id;pop.popover='auto';
+    pop.innerHTML='<div class="menu" role="menu"></div>';
+    sel.classList.add('swapped');sel.after(btn,pop);
+    const val=btn.firstChild, menu=pop.firstChild;
+    const label=()=>{const o=sel.options[sel.selectedIndex];val.textContent=o?o.textContent:'';btn.disabled=sel.disabled};
+    const fill=()=>{menu.innerHTML='';for(const o of sel.options){const b=document.createElement('button');
+      b.type='button';b.className='menu-item';b.setAttribute('role','menuitemradio');b.dataset.value=o.value;
+      b.setAttribute('aria-checked',o.value===desc.get.call(sel));b.disabled=o.disabled;
+      b.innerHTML='<span class="menu-item-text"></span>';b.firstChild.textContent=o.textContent;menu.append(b)}};
+    Object.defineProperty(sel,'value',{configurable:true,get(){return desc.get.call(sel)},set(x){desc.set.call(sel,x);label();count()}});
+    new MutationObserver(label).observe(sel,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled']});
+    sel.addEventListener('change',label);
+    pop.addEventListener('beforetoggle',e=>{if(e.newState==='open')fill()});
+    pop.addEventListener('toggle',e=>{btn.setAttribute('aria-expanded',e.newState==='open');
+      if(e.newState==='open'){place(btn,pop);(menu.querySelector('[aria-checked=true]')||menu.firstChild)?.focus()}});
+    menu.addEventListener('click',e=>{const it=e.target.closest('[role=menuitemradio]');if(!it||it.disabled)return;
+      pop.hidePopover();if(it.dataset.value===desc.get.call(sel))return;
+      desc.set.call(sel,it.dataset.value);label();sel.dispatchEvent(new Event('change',{bubbles:true}))});
+    menu.addEventListener('keydown',e=>{const l=[...menu.querySelectorAll('[role=menuitemradio]:not(:disabled)')],at=l.indexOf(document.activeElement);
+      const to={ArrowDown:at+1,ArrowUp:at-1,Home:0,End:l.length-1}[e.key];
+      if(to!==undefined){e.preventDefault();l.at(to%l.length)?.focus()}});
+    btn.addEventListener('keydown',e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();btn.click()}});
+    label();
+  }
+  document.querySelectorAll('select').forEach(swap);
+  for(const p of document.querySelectorAll('.popover')){const b=document.querySelector(`[popovertarget="${p.id}"]`);
+    if(b&&!p.id.startsWith('sm'))p.addEventListener('toggle',e=>{if(e.newState==='open')place(b,p)})}
+  // Filter count: every select in the sheet off its first option, the date filter, an unticked "hide"
+  const sh=document.getElementById('filters'), fc=document.getElementById('fcount');
+  function count(){ if(!sh||!fc)return;
+    let k=0; for(const s of sh.querySelectorAll('select'))if(s.selectedIndex>0&&s.id!=='mfy')k++;
+    if(typeof MF!=='undefined'&&MF.val)k++;
+    const h=sh.querySelector('#hide');if(h&&!h.checked)k++;
+    fc.hidden=!k;fc.textContent=k}
+  window.filterCount=count;
+  if(sh){sh.addEventListener('change',count);sh.addEventListener('click',()=>setTimeout(count));count();
+    document.getElementById('freset')?.addEventListener('click',()=>{
+      for(const s of sh.querySelectorAll('select'))if(s.id!=='mfy'&&s.selectedIndex>0){s.selectedIndex=0;s.dispatchEvent(new Event('change',{bubbles:true}))}
+      const h=sh.querySelector('#hide');if(h&&!h.checked){h.checked=true;h.dispatchEvent(new Event('change',{bubbles:true}))}
+      if(typeof MF!=='undefined')MF.clear();count()})}
+  // no decision keys while a sheet or menu is open: they belong to the menu
+  // (on document, so the menu's own keys at the target still run; the page listens on window)
+  document.addEventListener('keydown',e=>{if(document.querySelector(':popover-open'))e.stopPropagation()});
+})();
+"""
 
 
 MF_HTML = ('<div class="mf" id="mf"><select id="mfy" aria-label="Year"></select>'
