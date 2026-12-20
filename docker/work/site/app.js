@@ -12,6 +12,8 @@
 
 const SEC = { you: 'Waiting on you', doing: 'In progress', next: 'Up next', held: 'Blocked or held' };
 const COUNT_LABEL = { you: 'Waiting on you', doing: 'In progress', next: 'Ready', held: 'Blocked or held' };
+// The one-line counts on a phone use the repo table's short words.
+const COUNT_SHORT = { you: 'you', doing: 'doing', next: 'ready', held: 'held' };
 const SORTS = { fleet: 'Fleet order', prio: 'Priority', new: 'Newest', old: 'Oldest', upd: 'Recently updated', idle: 'Longest idle' };
 
 // Optional repo -> Claude project URL map for Start's "Open project" link.
@@ -181,10 +183,12 @@ function row(d, showStatus) {
   const open = st.open === d.id;
   const right = d.s === 'next' ? '<button class="start" type="button" data-ref="' + esc(d.id) + '">Start</button>'
     : '<span class="pill ' + (d.pill ? d.pill[1] : '') + '">' + esc(d.pill ? d.pill[0] : '') + '</span>';
+  // On a phone only the ref and age show (.x is hidden there); tap the row
+  // for the rest.
   const meta = [
-    showStatus ? SEC[d.s] : '', d.id, d.kind === 'PR' ? '' : (d.p < 4 ? 'p' + d.p : 'no priority') + (d.size ? ' · ' + d.size : ''),
-    ...d.meta, 'opened ' + ago(d.c),
-  ].filter(Boolean).map(m => '<span>' + esc(m) + '</span>').join('') + (d.u >= IDLE_DAYS ? '<span class="stale">idle ' + d.u + 'd</span>' : '');
+    [showStatus ? SEC[d.s] : '', 'x'], [d.id, ''], [d.kind === 'PR' ? '' : (d.p < 4 ? 'p' + d.p : 'no priority') + (d.size ? ' · ' + d.size : ''), 'x'],
+    ...d.meta.map(m => [m, 'x']), ['opened ' + ago(d.c), ''],
+  ].filter(m => m[0]).map(([m, c]) => '<span' + (c ? ' class="' + c + '"' : '') + '>' + esc(m) + '</span>').join('') + (d.u >= IDLE_DAYS ? '<span class="stale">idle ' + d.u + 'd</span>' : '');
   return '<div class="row" data-id="' + esc(d.id) + '" aria-expanded="' + open + '">' +
     '<button class="t" type="button">' + (d.kind === 'PR' ? '<span class="k">PR</span>' : '') + esc(d.title) + '<span class="chev" aria-hidden="true">' + (open ? '−' : '+') + '</span></button>' +
     right + (d.ask ? '<div class="ask">' + esc(d.ask) + '</div>' : '') + '<div class="meta">' + meta + '</div>' + (open ? details(d) : '') + '</div>';
@@ -219,7 +223,7 @@ function render() {
 
   $('sub').textContent = boardRepos.length + ' repos · ' + (updating ? 'showing ' : 'read from GitHub at ') + stamp(loadedAt) + (updating ? ', updating…' : '');
 
-  $('counts').innerHTML = ['you', 'doing', 'next', 'held'].map(s => '<button type="button" class="count' + (s === 'you' ? ' you' : '') + '" data-s="' + s + '" aria-pressed="' + (st.status === s) + '"><b>' + vis.filter(d => d.s === s).length + '</b><span>' + COUNT_LABEL[s] + '</span></button>').join('');
+  $('counts').innerHTML = ['you', 'doing', 'next', 'held'].map(s => '<button type="button" class="count' + (s === 'you' ? ' you' : '') + '" data-s="' + s + '" aria-pressed="' + (st.status === s) + '"><b>' + vis.filter(d => d.s === s).length + '</b><span><span class="long">' + COUNT_LABEL[s] + '</span><span class="short">' + COUNT_SHORT[s] + '</span></span></button>').join('');
   const f = $('filt'); f.hidden = !st.status;
   if (st.status) f.innerHTML = 'Only ' + esc(COUNT_LABEL[st.status]) + ' <button type="button" id="clearf" aria-label="Show every status">×</button>';
 
@@ -338,3 +342,10 @@ function refreshIfDue() {
 }
 setInterval(refreshIfDue, POLL_MS);
 document.addEventListener('visibilitychange', refreshIfDue);
+
+// On a phone the filters sit behind one Filter button (homelab#461); from
+// 960px of room they always show and the button is hidden.
+$('filterbtn').addEventListener('click', e => {
+  const open = $('toolbar').classList.toggle('open');
+  e.currentTarget.setAttribute('aria-expanded', String(open));
+});

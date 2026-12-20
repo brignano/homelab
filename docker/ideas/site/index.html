@@ -64,6 +64,7 @@
             <h1>Ideas</h1>
             <div class="sub" id="sub">Reading GitHub…</div>
           </div>
+          <button type="button" class="btn filterbtn phone-only" id="filterbtn" aria-expanded="false" aria-controls="toolbar"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/></svg>Filter</button>
         </header>
 
         <aside class="side" aria-label="Stages">
@@ -75,7 +76,7 @@
 
         <div class="main">
           <div class="counts" id="counts"></div>
-          <div class="toolbar">
+          <div class="toolbar" id="toolbar">
             <span class="sortwrap"><span class="lbl">Kind</span><button class="sortbtn" type="button" id="kindbtn" aria-haspopup="true" aria-expanded="false"><span id="kindlbl">All kinds</span><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
               <div class="menu left" id="kindmenu" role="menu" hidden></div></span>
             <span><span class="lbl">Proof</span><span class="seg" id="proof"><button type="button" data-v="any" aria-pressed="true">Any</button><button type="button" data-v="wanted" aria-pressed="false">Someone wants it</button></span></span>

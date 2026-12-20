@@ -102,6 +102,8 @@ for (const [name, width, scheme] of [['phone', 390, 'light'], ['phone', 390, 'da
   expect(await page.locator('#inboxall').count() === 1, 'inbox has no Show all');
 
   // Kind menu: a real menu, and picking a kind filters.
+  // On a phone the filters sit behind the Filter button.
+  if (await page.isVisible('#filterbtn')) await page.click('#filterbtn');
   await page.click('#kindbtn');
   expect(await page.isVisible('#kindmenu'), 'kind menu did not open');
   await page.screenshot({ path: join(OUT, `${name}-${scheme}-menu.png`) });

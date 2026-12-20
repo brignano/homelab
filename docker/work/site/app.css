@@ -76,6 +76,28 @@ tr.sel td{background:var(--action-surface);color:var(--action-ink)}
 td.you{color:var(--attention-ink);font-weight:500}
 td.z{color:var(--neutral-500)}
 @container page (max-width:520px){.counts{grid-template-columns:repeat(2,1fr)}}
+/* Phone (homelab#461): the counts are one line of tappable numbers, the
+   filters sit behind the Filter button (an active filter chip stays out),
+   and rows get more room with only the ref and age under the title. */
+.filterbtn{display:inline-flex;align-items:center;gap:6px}
+.count .short{display:none}
+@container page (max-width:959.98px){
+  .wrap{gap:var(--space-4)}
+  .counts{display:flex;flex-wrap:wrap;gap:var(--space-1) var(--space-5)}
+  .count .long{display:none}
+  .count .short{display:inline}
+  .counts .count,.counts .count.you,.counts .count.go{background:none;border:0;border-radius:var(--radius-sm);padding:2px 0;display:inline-flex;align-items:baseline;gap:6px;box-shadow:none}
+  .count b{font-size:var(--text-lg);font-weight:600;color:var(--ink)}
+  .count span{font-size:var(--text-sm)}
+  .counts .count[aria-pressed=true]{box-shadow:none;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
+  .count[aria-pressed=true] span{color:var(--ink)}
+  .toolbar:not(.open)>:not(.filt){display:none}
+  .toolbar:not(.open):not(:has(>.filt:not([hidden]))){display:none}
+  .toolbar.open{padding:var(--space-3);background:var(--card);border:1px solid var(--line);border-radius:var(--radius-card)}
+  .filterbtn[aria-expanded=true]{background:var(--action-surface);border-color:var(--action-line)}
+  .row{padding:var(--space-4);gap:var(--space-1) var(--space-3)}
+  .meta .x,.facts .kind{display:none}
+}
 @container page (min-width:960px){
   .wrap{grid-template-columns:300px 1fr;column-gap:var(--space-6)}
   .wrap>header,.wrap>.note{grid-column:1/-1}

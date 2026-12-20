@@ -8,7 +8,7 @@
 //   /api/graphql + /work-data.js    the Work page's own GitHub reads and
 //                                   status rules, so the totals match it
 //   /api/ledger.json                the Ideas page's ledger, for its count
-//   /api/home.json                  weather coordinates, Healthchecks project
+//   /api/home.json                  Healthchecks project
 // and the tile list in services.json beside this file.
 'use strict';
 
@@ -118,7 +118,7 @@ const Q = {
 };
 
 // ── State ───────────────────────────────────────────────────────────────────
-let SERVICES = null, CONF = {}, M = {}, SPARK = { cpu: [], net: [] }, open = store.get('home.open'), weather = null;
+let SERVICES = null, CONF = {}, M = {}, SPARK = { cpu: [], net: [] }, open = store.get('home.open');
 let lastOk = null, lastErr = null;
 
 async function loadBox() {
@@ -258,35 +258,33 @@ $('stats').addEventListener('click', e => {
   if (again) again.focus();
 });
 
-// ── Hero ────────────────────────────────────────────────────────────────────
-function moviesAndShows() {
-  const lib = libraryFolders().filter(r => r.name === 'Movies' || r.name === 'Shows');
-  return lib.length ? lib.reduce((a, r) => a + r.v, 0) : null;
+// ── Top numbers (option D: three numbers, a health bar under services up) ──
+function probeName(m) {
+  const t = tiles().find(x => x.probe === m.instance);
+  if (t) return t.name;
+  if (m.service) return m.service;
+  if (m.probe) return m.probe + ' (DNS)';
+  return String(m.instance || 'unknown').replace(/^https?:\/\//, '').replace(/\/.*$/, '');
 }
 function renderHero() {
-  const facts = [];
   const up = one(M.uptime);
-  if (up != null) facts.push('Up <b>' + (up >= 172800 ? Math.floor(up / 86400) + ' days' : Math.floor(up / 3600) + ' hours') + '</b>');
+  $('uptime').textContent = up == null ? '–' : up >= 172800 ? Math.floor(up / 86400) + ' d' : Math.floor(up / 3600) + ' h';
   const n = one(M.containers);
-  if (n != null) facts.push('<b>' + n + '</b> containers');
-  const ms = moviesAndShows();
-  if (ms != null) facts.push('<b>' + esc(b(ms)) + '</b> of movies and shows');
-  if (weather) facts.push('<b>' + Math.round(weather.t) + '°F</b> ' + esc(weather.words));
-  $('facts').innerHTML = facts.map(f => '<span class="fact">' + f + '</span>').join('');
+  $('ctrs').textContent = n == null ? '–' : String(n);
 
-  // Every probe Prometheus has, the same rows the Status page lists, so the
-  // ring and the Status card never disagree.
+  // Every probe Prometheus has, the same rows the Status page lists, so these
+  // numbers and the Status card never disagree.
   const known = M.probeOk || [];
+  const h = $('health');
+  if (!known.length) { $('upn').textContent = '–'; $('upnote').textContent = lastErr ? 'No data' : 'Checking'; return; }
   const ok = known.filter(r => r.v === 1).length;
-  const o = $('orbit');
-  if (!known.length) { $('upn').textContent = '–'; $('upword').textContent = lastErr ? 'no data' : 'checking'; return; }
   const frac = ok / known.length;
+  const down = known.filter(r => r.v !== 1).map(r => probeName(r.m));
   $('upn').innerHTML = ok + '<small>/' + known.length + '</small>';
-  $('upword').innerHTML = frac === 1 ? '● <i class="full">all services </i>up' : (known.length - ok) + ' down';
-  o.classList.toggle('warn', frac < 1 && frac >= .8);
-  o.classList.toggle('bad', frac < .8);
-  o.setAttribute('aria-label', ok + ' of ' + known.length + ' services up');
-  $('arc').style.strokeDashoffset = String(653.45 * (1 - frac));
+  $('upbar').style.width = (frac * 100).toFixed(1) + '%';
+  $('upnote').textContent = !down.length ? 'All up' : down.length <= 2 ? down.join(', ') + ' down' : down.length + ' down';
+  h.classList.toggle('warn', frac < 1 && frac >= .8);
+  h.classList.toggle('bad', frac < .8);
 }
 
 // ── Tiles ───────────────────────────────────────────────────────────────────
@@ -392,19 +390,6 @@ async function loadIdeas() {
   renderSections();
 }
 
-// ── Weather (Open-Meteo, no key) ────────────────────────────────────────────
-const WMO = [[0, 'clear'], [2, 'partly cloudy'], [3, 'cloudy'], [48, 'foggy'], [57, 'drizzle'], [67, 'rain'], [77, 'snow'], [82, 'showers'], [86, 'snow showers'], [99, 'thunderstorms']];
-async function loadWeather() {
-  if (!CONF.lat || !CONF.lon) return;
-  try {
-    const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=' + encodeURIComponent(CONF.lat) + '&longitude=' + encodeURIComponent(CONF.lon) + '&current=temperature_2m,weather_code&temperature_unit=fahrenheit');
-    const j = await r.json();
-    const code = j.current.weather_code;
-    weather = { t: j.current.temperature_2m, words: (WMO.find(([max]) => code <= max) || [0, ''])[1] };
-    renderHero();
-  } catch (_) {}
-}
-
 // ── Loop ────────────────────────────────────────────────────────────────────
 function renderAll() {
   renderHero(); renderStats(); renderTiles(); renderSections();
@@ -427,6 +412,4 @@ async function tick() {
   if (!work || Date.now() - work.at > WORK_REFRESH_S * 1000) loadWork();
   if (!ideas || Date.now() - ideas.at > WORK_REFRESH_S * 1000) loadIdeas();
   setInterval(() => { if (!document.hidden) { loadWork(); loadIdeas(); } }, WORK_REFRESH_S * 1000);
-  loadWeather();
-  setInterval(loadWeather, 15 * 60 * 1000);
 })();

@@ -52,12 +52,26 @@ body { font-family: var(--sans); -webkit-font-smoothing: antialiased; }
 .platform-shell .app-sidebar[popover]:popover-open a { padding-inline: var(--space-3); }
 .platform-shell .app-sidebar[popover]::backdrop { position-anchor: none; inset: var(--platform-bar-h, 57px) 0 0; }
 
+/* The apps pop-out: right under the grid button, 8px in from the screen's
+   right edge, padded. Every anchor-positioning property is switched off, not
+   only position-area: iPhone Safari pinned it to the top-left corner with
+   the design's flip fallbacks still live. Its height stays inside the screen
+   so no fallback is ever tried. */
 .platform-apps:popover-open {
   position: fixed;
+  position-anchor: none;
   position-area: none;
-  inset: calc(var(--platform-bar-h, 57px) + var(--space-2)) var(--space-2) auto auto;
+  position-try-fallbacks: none;
+  top: calc(var(--platform-bar-h, 57px) + var(--space-2));
+  right: max(var(--space-2), env(safe-area-inset-right, 0px));
+  bottom: auto;
+  left: auto;
+  width: min(100vw - 2 * var(--space-2), 22rem);
+  max-height: calc(100dvh - var(--platform-bar-h, 57px) - 2 * var(--space-2));
   margin: 0;
   padding: var(--space-3);
+  transform: none;
+  translate: none;
   overscroll-behavior: contain;
 }
 .platform-apps .platform-apps-title { margin-inline: var(--space-1); }
