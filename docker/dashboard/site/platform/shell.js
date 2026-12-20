@@ -6,7 +6,8 @@
 //   - remembers the rail's collapsed / expanded choice, one for all pages
 //   - fills the Apps popover from /services.json: third-party apps, new tab
 //   - prerenders a same-origin page on hover (speculation rules)
-//   - applies the light/dark choice made on Home, so every page agrees
+//   - the theme menu in the bar: Light, Dark or System, one choice for all
+//     pages, applied before first paint (homelab#486)
 // Loaded with `defer blocking="render"` so the first paint is already right.
 'use strict';
 (function () {
@@ -16,9 +17,17 @@
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} },
   };
 
-  // Light / dark: follows the device until Home's toggle is used.
-  const theme = store.get('home.theme');
-  if (theme) root.setAttribute('data-theme', theme);
+  // Theme: Light, Dark or System (the default). System stores nothing and
+  // leaves <html> without data-theme, so the tokens follow the device. The
+  // key predates the menu (Home's old toggle), so an earlier choice carries.
+  const THEME_KEY = 'home.theme';
+  const themeChoice = () => { const t = store.get(THEME_KEY); return t === 'light' || t === 'dark' ? t : 'system'; };
+  const applyTheme = () => {
+    const t = themeChoice();
+    if (t === 'system') root.removeAttribute('data-theme');
+    else root.setAttribute('data-theme', t);
+  };
+  applyTheme();
   const isDark = () => (root.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark';
 
   const shell = document.querySelector('.platform-shell');
@@ -65,10 +74,62 @@
   // A page read the choice when it loaded, which can be long before it is
   // shown: prerendered on hover, kept for Back/Forward, or open in another
   // tab. Read it again at each of those moments.
-  const resync = () => setSidebar(saved());
+  const resync = () => { setSidebar(saved()); resyncTheme(); }; // theme too
   document.addEventListener('prerenderingchange', resync);
   addEventListener('pageshow', (e) => { if (e.persisted) resync(); });
-  addEventListener('storage', (e) => { if (e.key === KEY) resync(); });
+  addEventListener('storage', (e) => { if (e.key === KEY) setSidebar(saved()); if (e.key === THEME_KEY) resyncTheme(); });
+
+  // The theme menu (homelab#486): the same markup on all five pages, a
+  // design .popover holding a .menu of menuitemradio. role="menu" promises
+  // arrow keys, Home/End and focus moving into the menu on open, so this
+  // does all three. The button's icon is the choice, not the resolved theme:
+  // the screen means "following your device".
+  const themeBtn = shell.querySelector('.platform-theme-button');
+  const themeBox = shell.querySelector('.platform-theme');
+  const LABEL = { light: 'Light', dark: 'Dark', system: 'System' };
+  function resyncTheme() {
+    applyTheme();
+    const t = themeChoice();
+    if (themeBtn) {
+      for (const svg of themeBtn.querySelectorAll('[data-theme-icon]')) svg.toggleAttribute('hidden', svg.dataset.themeIcon !== t);
+      themeBtn.setAttribute('aria-label', 'Theme: ' + LABEL[t]);
+      themeBtn.title = 'Theme: ' + LABEL[t];
+    }
+    if (themeBox) for (const b of themeBox.querySelectorAll('[data-theme-choice]')) b.setAttribute('aria-checked', String(b.dataset.themeChoice === t));
+    // Anything drawn for one theme (Home's tiles, the Apps marks) redraws.
+    drawApps();
+    document.dispatchEvent(new CustomEvent('platform:themechange', { detail: { choice: t, dark: isDark() } }));
+  }
+  if (themeBtn && themeBox) {
+    const items = () => [...themeBox.querySelectorAll('[role="menuitemradio"]')];
+    themeBox.addEventListener('toggle', (e) => {
+      const open = e.newState === 'open';
+      themeBtn.setAttribute('aria-expanded', String(open));
+      if (open) (themeBox.querySelector('[aria-checked="true"]') || items()[0]).focus();
+    });
+    themeBox.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-theme-choice]');
+      if (!b) return;
+      const t = b.dataset.themeChoice;
+      if (t === 'system') { try { localStorage.removeItem(THEME_KEY); } catch (_) {} }
+      else store.set(THEME_KEY, t);
+      resyncTheme();
+      themeBox.hidePopover();
+      themeBtn.focus();
+    });
+    themeBox.addEventListener('keydown', (e) => {
+      const list = items();
+      const at = list.indexOf(document.activeElement);
+      const go = (i) => { e.preventDefault(); list[(i + list.length) % list.length].focus(); };
+      if (e.key === 'ArrowDown') go(at + 1);
+      else if (e.key === 'ArrowUp') go(at - 1);
+      else if (e.key === 'Home') go(0);
+      else if (e.key === 'End') go(list.length - 1);
+      else if (e.key === 'Tab') themeBox.hidePopover();
+    });
+  }
+  // Following the device: a switch there redraws what depends on it.
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (themeChoice() === 'system') resyncTheme(); });
 
   // Prerender the page a visitor is about to open. Same-origin rail links and
   // anything marked .platform-card only; never an external app.
@@ -125,4 +186,7 @@
     }).catch(() => { list.innerHTML = '<li>The app list did not load.</li>'; });
     appsBox.addEventListener('toggle', (e) => { if (e.newState === 'open') drawApps(); });
   }
+
+  // Last, once everything it redraws exists: the bar shows the stored choice.
+  resyncTheme();
 })();
