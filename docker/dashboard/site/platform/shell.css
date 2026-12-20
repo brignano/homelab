@@ -97,5 +97,8 @@ body { font-family: var(--sans); -webkit-font-smoothing: antialiased; }
 .platform-apps .platform-app { gap: var(--space-2); padding: var(--space-3) var(--space-1); }
 .platform-apps .platform-app-icon { width: 36px; height: 36px; border: 0; background: none; border-radius: var(--radius-control); }
 .platform-apps .platform-app-icon > :is(img, svg) { width: 32px; height: 32px; }
+/* An inlined one-ink mark (brignano.svg) takes full ink, not the soft grey the
+   two-letter stand-in uses (homelab#483). */
+.platform-apps .platform-app-icon > svg { color: var(--ink); }
 .platform-apps .platform-app-icon:not(:has(> :is(img, svg))) { background: var(--surface-hover); }
 .platform-apps .platform-apps-title::after { content: " · open in a new tab"; font-weight: 400; }
