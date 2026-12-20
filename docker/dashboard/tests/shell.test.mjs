@@ -38,6 +38,19 @@ test('the Apps popover and the brand are identical on all five pages', () => {
   }
 });
 
+// homelab#486: one theme menu in the bar on every page, wired by shell.js.
+test('the theme button and its menu are identical on all five pages', () => {
+  for (const re of [/<button type="button" class="btn btn-ghost btn-icon platform-theme-button"[\s\S]*?<\/button>/, /<div class="popover platform-theme"[\s\S]*?<\/div>\s*<\/div>/]) {
+    const first = block(html['/'], re);
+    for (const [url, s] of Object.entries(html)) assert.equal(block(s, re), first, `${url}: ${re} differs from Home's`);
+  }
+  const menu = block(html['/'], /<div class="popover platform-theme"[\s\S]*?<\/div>\s*<\/div>/);
+  const choices = [...menu.matchAll(/role="menuitemradio" aria-checked="(true|false)"[^>]*data-theme-choice="(\w+)"/g)].map(m => [m[2], m[1]]);
+  // Light, Dark, System, and System is the default.
+  assert.deepEqual(choices, [['light', 'false'], ['dark', 'false'], ['system', 'true']]);
+  for (const [url, s] of Object.entries(html)) assert.ok(!/id="theme"/.test(s), `${url}: the old one-way toggle is back`);
+});
+
 test('every page loads the shell stylesheets and script', () => {
   const need = ['/assets/design-tokens.css', '/assets/components.css', '/assets/app-shell.css', '/assets/platform-shell.css', '/platform/shell.css', '/platform/shell.js'];
   for (const [url, s] of Object.entries(html)) {

@@ -108,3 +108,31 @@ body { font-family: var(--sans); -webkit-font-smoothing: antialiased; }
 .platform-apps .platform-app-icon > svg { color: var(--ink); }
 .platform-apps .platform-app-icon:not(:has(> :is(img, svg))) { background: var(--surface-hover); }
 .platform-apps .platform-apps-title::after { content: " · open in a new tab"; font-weight: 400; }
+
+/* The theme menu (homelab#486): Light, Dark, System. Placed the way the Apps
+   pop-out is, right under the bar and 8px in from the right edge, with every
+   anchor-positioning property off, so iPhone Safari can't pin it to a corner.
+   Patches the design shell until brignano/design#250 lands, then comes out. */
+.platform-theme:popover-open {
+  position: fixed;
+  position-anchor: none;
+  position-area: none;
+  position-try-fallbacks: none;
+  top: calc(var(--platform-bar-h, 57px) + var(--space-2));
+  right: max(var(--space-2), env(safe-area-inset-right, 0px));
+  bottom: auto;
+  left: auto;
+  width: 14rem;
+  min-width: 0;
+  margin: 0;
+  transform: none;
+  translate: none;
+}
+.platform-theme .menu-item > svg { margin-inline-start: auto; }
+/* Work and Ideas have their own unlayered .menu (their sort and filter
+   menus, /work/app.css), which beats the design's layered one. Inside the
+   theme menu, roll those back to the design's. */
+.platform-theme .menu,
+.platform-theme .menu .menu-item,
+.platform-theme .menu .menu-item::before,
+.platform-theme .menu .menu-item small { all: revert-layer; }

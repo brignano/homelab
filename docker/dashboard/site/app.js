@@ -23,18 +23,9 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} },
 };
 
-// ── Theme: follows the device until the toggle is used ──────────────────────
-(function theme() {
-  const saved = store.get('home.theme');
-  if (saved) document.documentElement.setAttribute('data-theme', saved);
-  $('theme').addEventListener('click', () => {
-    const r = document.documentElement;
-    const dark = r.getAttribute('data-theme') ? r.getAttribute('data-theme') === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
-    r.setAttribute('data-theme', dark ? 'light' : 'dark');
-    store.set('home.theme', dark ? 'light' : 'dark');
-    renderTiles();
-  });
-})();
+// ── Theme: the bar's menu lives in platform/shell.js (homelab#486); the
+// tiles drawn for one theme redraw when it changes.
+document.addEventListener('platform:themechange', () => renderTiles());
 const isDark = () => {
   const t = document.documentElement.getAttribute('data-theme');
   return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
