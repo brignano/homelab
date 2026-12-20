@@ -3,8 +3,7 @@
 // in each page (tests/shell.test.mjs keeps them identical); this file brings
 // them to life and nothing else:
 //   - marks the rail's current page from the URL
-//   - remembers the rail's collapsed / expanded choice (not on a page that
-//     collapses it by design, like Architecture)
+//   - remembers the rail's collapsed / expanded choice, one for all pages
 //   - fills the Apps popover from /services.json: third-party apps, new tab
 //   - prerenders a same-origin page on hover (speculation rules)
 //   - applies the light/dark choice made on Home, so every page agrees
@@ -45,26 +44,31 @@
   for (const a of links) a.removeAttribute('aria-current');
   if (best) best.setAttribute('aria-current', 'page');
 
-  // Collapse toggle. A page that ships collapsed keeps it that way and does
-  // not touch the saved choice, unless it names its own key
-  // (data-sidebar-key): then its default is collapsed but the toggle works
-  // and is remembered for that page alone. Work does this so its lists get
-  // the width for three across next to the repo table.
+  // Collapse toggle: one choice for the whole platform, open on a first
+  // visit, remembered from whichever page it was made on (homelab#481). No
+  // page has its own default, so moving between pages never moves the rail.
   const toggle = shell.querySelector('.app-sidebar-toggle');
-  const own = shell.dataset.sidebarKey;
-  const fixed = shell.dataset.sidebar === 'collapsed' && !own;
-  const KEY = own ? `platform.sidebar.${own}` : 'platform.sidebar';
+  const KEY = 'platform.sidebar';
   const setSidebar = (next) => {
     shell.dataset.sidebar = next;
     toggle.setAttribute('aria-expanded', String(next === 'expanded'));
     toggle.setAttribute('aria-label', next === 'expanded' ? 'Collapse sidebar' : 'Expand sidebar');
   };
-  setSidebar(fixed ? 'collapsed' : (store.get(KEY) || shell.dataset.sidebar));
+  const saved = () => (store.get(KEY) === 'collapsed' ? 'collapsed' : 'expanded');
+  setSidebar(saved());
+  try { localStorage.removeItem('platform.sidebar.work'); } catch (_) {}
   toggle.addEventListener('click', () => {
     const next = shell.dataset.sidebar === 'collapsed' ? 'expanded' : 'collapsed';
     setSidebar(next);
-    if (!fixed) store.set(KEY, next);
+    store.set(KEY, next);
   });
+  // A page read the choice when it loaded, which can be long before it is
+  // shown: prerendered on hover, kept for Back/Forward, or open in another
+  // tab. Read it again at each of those moments.
+  const resync = () => setSidebar(saved());
+  document.addEventListener('prerenderingchange', resync);
+  addEventListener('pageshow', (e) => { if (e.persisted) resync(); });
+  addEventListener('storage', (e) => { if (e.key === KEY) resync(); });
 
   // Prerender the page a visitor is about to open. Same-origin rail links and
   // anything marked .platform-card only; never an external app.

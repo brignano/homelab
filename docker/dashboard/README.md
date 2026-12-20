@@ -15,10 +15,11 @@ Architecture `/architecture/` and Status `/status/`. `work.` and `ideas.` and
 `/map` redirect here. The header, rail and Apps popover are static markup,
 the same in each page's HTML (`tests/shell.test.mjs` fails CI if one drifts),
 and `site/platform/shell.js` does the rest: marks the current page, remembers
-the collapsed rail, fills the Apps popover from `services.json` (third-party
-apps, new tab; never reskinned), prerenders same-origin pages on hover. A new
-first-party page goes in the rail on every page and in that test. Architecture
-ships `data-sidebar="collapsed"` and frames the nightly Driftwood map from
+the rail's open or closed choice (one choice for all five pages, so moving
+between them never moves the rail), fills the Apps popover from
+`services.json` (third-party apps, new tab; never reskinned), prerenders
+same-origin pages on hover. A new first-party page goes in the rail on every
+page and in that test. Architecture frames the nightly Driftwood map from
 `/architecture/view/`; Status lists every blackbox probe (up, slow above 1 s,
 down).
 
