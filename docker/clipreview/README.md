@@ -1,6 +1,6 @@
-# Video review page
+# Sift (photo and clip review)
 
-A web page for reviewing the videos in the iCloud mirror without hunting for each
+Sift is the web page for reviewing the videos in the iCloud mirror without hunting for each
 one in Photos. `https://review.home.brignano.io` (LAN + tailnet, via Caddy).
 
 **Every video in the mirror is listed**, with filters for *Climbing clips*,
@@ -20,7 +20,10 @@ The stage is sized to each clip's own shape, so portrait phone video fills its b
 with no black bars. Phone clips are sometimes sideways: the browser honours the
 rotation metadata (Safari on the Mac does; `.MOV`/HEVC may not play elsewhere),
 and **R** rotates by hand if one still lands wrong. The look is
-[brignano/design](https://github.com/brignano/design): the tokens and Geist are
+[brignano/design](https://github.com/brignano/design): a segmented control for the
+three sections, a Filter sheet whose dropdowns are the design system's select menus
+(every `<select>` is swapped for one by `ui.SELECT_JS`; no native dropdown), and a ⋯
+menu for the exports. The tokens, components and Geist are
 the dashboard's own files (`docker/dashboard/assets/`, mounted read-only), so
 `scripts/update-design-tokens.sh` updates both.
 

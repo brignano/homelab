@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Review",
-  "short_name": "Review",
-  "description": "Review videos and duplicate photos from the iCloud mirror.",
+  "name": "Sift",
+  "short_name": "Sift",
+  "description": "Sift your videos and duplicate photos down to the ones worth keeping.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
