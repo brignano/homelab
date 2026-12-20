@@ -86,3 +86,16 @@ body { font-family: var(--sans); -webkit-font-smoothing: antialiased; }
   .platform-shell .platform-page-button:hover,
   .platform-shell .platform-app:hover { background-color: transparent; }
 }
+
+/* Apps pop-out, calmer (his iPhone review): the app's own icon sits on the
+   panel with no box around it, and there is no new-tab badge on each tile.
+   The panel's title says it once instead, and screen readers still hear
+   "(opens in a new tab)" on every link. Two-letter marks keep a soft fill so
+   they still read as an icon. Patches the design shell until
+   brignano/design#246 lands, then comes out. */
+.platform-apps .platform-app::after { content: none; }
+.platform-apps .platform-app { gap: var(--space-2); padding: var(--space-3) var(--space-1); }
+.platform-apps .platform-app-icon { width: 36px; height: 36px; border: 0; background: none; border-radius: var(--radius-control); }
+.platform-apps .platform-app-icon > :is(img, svg) { width: 32px; height: 32px; }
+.platform-apps .platform-app-icon:not(:has(> :is(img, svg))) { background: var(--surface-hover); }
+.platform-apps .platform-apps-title::after { content: " · open in a new tab"; font-weight: 400; }
