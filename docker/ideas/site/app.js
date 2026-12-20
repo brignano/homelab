@@ -24,7 +24,8 @@ const SECTIONS = [
   ['inbox', 'Inbox', 'Captured, not yet worked'],
 ];
 const STAGE_NAME = { building: 'Building', proposals: 'Proposals', inbox: 'Inbox', archive: 'Archive' };
-const COUNTS = [['go', 'Go: ready to move'], ['building', 'Building'], ['proposals', 'Proposals'], ['untested', 'Untested: nobody has asked yet']];
+// [key, label, the short word for the one-line counts on a phone]
+const COUNTS = [['go', 'Go: ready to move', 'go'], ['building', 'Building', 'building'], ['proposals', 'Proposals', 'proposals'], ['untested', 'Untested: nobody has asked yet', 'untested']];
 const INBOX_SHOWN = 5;
 
 const $ = id => document.getElementById(id);
@@ -151,7 +152,7 @@ function render() {
   const when = loadedAt ? loadedAt.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
   $('sub').textContent = ideas.length + ' ideas · ' + live.length + ' still in play' + (when ? ' · read ' + when : '') + (updating ? ' · updating…' : '');
 
-  $('counts').innerHTML = COUNTS.map(([k, l]) => '<button type="button" class="count' + (k === 'go' ? ' go' : '') + '" data-c="' + k + '" aria-pressed="' + (st.count === k) + '"><b>' + ideas.filter(COUNT_TEST[k]).length + '</b><span>' + l + '</span></button>').join('');
+  $('counts').innerHTML = COUNTS.map(([k, l, sh]) => '<button type="button" class="count' + (k === 'go' ? ' go' : '') + '" data-c="' + k + '" aria-pressed="' + (st.count === k) + '"><b>' + ideas.filter(COUNT_TEST[k]).length + '</b><span><span class="long">' + l + '</span><span class="short">' + sh + '</span></span></button>').join('');
 
   const stageRow = (s, list) => '<tr tabindex="0" data-s="' + s + '"' + (st.stage === s ? ' class="sel"' : '') + '><td>' + (s === 'All' ? 'All' : STAGE_NAME[s]) + '</td><td' + (list.length ? '' : ' class="z"') + '>' + list.length + '</td><td' + (list.filter(isWanted).length ? '' : ' class="z"') + '>' + list.filter(isWanted).length + '</td><td' + (list.filter(isGo).length ? '' : ' class="z"') + '>' + list.filter(isGo).length + '</td></tr>';
   $('stagetab').innerHTML = stageRow('All', ideas) + Object.keys(STAGE_NAME).map(s => stageRow(s, ideas.filter(d => d.stage === s))).join('');
@@ -228,3 +229,10 @@ $('q').addEventListener('input', e => { st.q = e.target.value; nav(false); });
 
 readUrl();
 load();
+
+// On a phone the filters sit behind one Filter button (homelab#461); from
+// 960px of room they always show and the button is hidden.
+$('filterbtn').addEventListener('click', e => {
+  const open = $('toolbar').classList.toggle('open');
+  e.currentTarget.setAttribute('aria-expanded', String(open));
+});

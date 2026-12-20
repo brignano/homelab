@@ -157,6 +157,8 @@ for (const [name, width, scheme] of [['phone', 390, 'light'], ['phone', 390, 'da
   expect(/Bumps the npm_and_yarn group/.test(bot) && !/Release notes|7da442b/.test(bot), 'bot body should be the short summary only: ' + bot.slice(0, 200));
   await page.screenshot({ path: join(OUT, `${name}-${scheme}-bot.png`), fullPage: true });
   await page.click('.row[data-id="homelab#390"] .t');
+  // On a phone the filters sit behind the Filter button.
+  if (await page.isVisible('#filterbtn')) await page.click('#filterbtn');
   await page.click('#group button[data-v=repo]');
   await page.screenshot({ path: join(OUT, `${name}-${scheme}-by-repo.png`), fullPage: true });
 

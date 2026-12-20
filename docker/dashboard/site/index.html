@@ -59,24 +59,18 @@
     </nav>
     <main class="app-main" id="main">
       <div class="wrap">
-        <section class="hero" aria-labelledby="pitch">
-          <div class="pitchcol">
-            <div class="eyebrow">Anthony's homelab · running in the closet</div>
-            <h1 id="pitch">A tiny computer that runs our movies, smart home and a private AI.</h1>
-            <p class="pitch">Everything below lives on one small box at home, not in someone else's cloud. These numbers are live.</p>
-            <details class="why"><summary>About this box</summary><p>Everything below lives on one small box at home, not in someone else's cloud. These numbers are live.</p></details>
-          </div>
-          <div class="facts" id="facts"></div>
-          <div class="orbit" id="orbit" role="img" aria-label="Checking services">
-            <svg viewBox="0 0 240 240" aria-hidden="true">
-              <circle cx="120" cy="120" r="104" class="track"/>
-              <circle cx="120" cy="120" r="104" class="arc" id="arc" transform="rotate(-90 120 120)"/>
-              <circle cx="120" cy="120" r="84" class="dots"/>
-              <g class="dot"><circle cx="120" cy="36" r="5"/></g>
-            </svg>
-            <div class="c"><b id="upn">–</b><span id="upword">checking</span></div>
-          </div>
-        </section>
+        <header class="head">
+          <h1>Home</h1>
+          <p class="lede">A small computer at home that runs our movies, the smart home and the tools I build.</p>
+        </header>
+
+        <dl class="glance" aria-label="The box at a glance">
+          <div class="fig health" id="health"><dt>services up</dt><dd id="upn">–</dd>
+            <dd class="track" aria-hidden="true"><i id="upbar"></i></dd>
+            <dd class="note" id="upnote">Checking</dd></div>
+          <div class="fig"><dt>uptime</dt><dd id="uptime">–</dd></div>
+          <div class="fig"><dt>containers</dt><dd id="ctrs">–</dd></div>
+        </dl>
 
         <section aria-labelledby="sect-h">
           <h2 id="sect-h">Around the platform</h2>

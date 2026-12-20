@@ -2,8 +2,9 @@
 
 The landing page at the **bare** `$HOMELAB_DOMAIN`, the parent of every service
 name, so it is the one URL that does not have to be remembered. Built to show
-people what the box runs (homelab#395): a plain-English hero with a live
-services-up ring, one summary card per page of the platform (Work, Ideas,
+people what the box runs (homelab#395): a page header like every other page and
+three numbers (services up with a health bar naming what's down, uptime,
+containers), one summary card per page of the platform (Work, Ideas,
 Architecture, Status), the box's stats with tap-for-details, and every app
 with a live Up/Down.
 
@@ -48,7 +49,7 @@ look could only be changed by overriding its markup, which broke on its updates.
 | "What's on it" and "TB of movies and shows" | `homelab_media_folder_bytes`, written daily by `scripts/media-usage.sh` |
 | Work card | the Work page's `data.js` over the same GitHub route, so the totals match it |
 | Ideas card | `/api/ledger.json`, the Ideas page's own route |
-| Status card, services-up ring | every `probe_success`, the rows the Status page lists |
+| Status card, services-up number and bar | every `probe_success`, the rows the Status page lists |
 | Weather | Open-Meteo, from the browser, no key |
 
 Prometheus is reachable on the LAN already; `/api/prom/` passes only GET
