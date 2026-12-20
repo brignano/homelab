@@ -286,7 +286,8 @@ for(const n of ['text','person','label','place','album'])f[n].addEventListener('
 for(const n of ['year','type','kind','where','fav'])f[n].addEventListener('change',()=>{
   if(n==='year'){f.mon.disabled=!f.year.value;if(!f.year.value)f.mon.value=''}run()});
 f.mon.addEventListener('change',run);
-$('reset').onclick=()=>{f.reset();f.mon.disabled=true;drawRail();run()};
+$('reset').onclick=()=>{HTMLFormElement.prototype.reset.call(f);  // f.reset is the #reset button (named access)
+  f.mon.disabled=true;drawRail();run()};
 new IntersectionObserver(es=>{if(es[0].isIntersecting&&!loading&&offset<total)load(false)},{root:$('scroll'),rootMargin:'600px'}).observe($('end'));
 
 async function init(){

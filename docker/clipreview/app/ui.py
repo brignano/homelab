@@ -243,6 +243,7 @@ SELECT_JS = r"""
     Object.defineProperty(sel,'value',{configurable:true,get(){return desc.get.call(sel)},set(x){desc.set.call(sel,x);label();count()}});
     new MutationObserver(label).observe(sel,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled']});
     sel.addEventListener('change',label);
+    sel.form?.addEventListener('reset',()=>setTimeout(()=>{label();count()}));  // form.reset() skips the value setter
     pop.addEventListener('beforetoggle',e=>{if(e.newState==='open')fill()});
     pop.addEventListener('toggle',e=>{btn.setAttribute('aria-expanded',e.newState==='open');
       if(e.newState==='open'){place(btn,pop);(menu.querySelector('[aria-checked=true]')||menu.firstChild)?.focus()}});
