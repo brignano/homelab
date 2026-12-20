@@ -140,6 +140,10 @@ select.swapped{display:none!important}
 .select-menu{min-height:2.5rem}
 .select-menu:disabled{color:var(--disabled-ink,var(--slate));cursor:default;opacity:.6}
 
+/* iPhone: no double-tap zoom, and no zoom into a field under 16px (homelab#488,
+   until brignano/design#251). !important because pages size their own fields. */
+:where(*){touch-action:manipulation}
+@media (pointer:coarse){input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select{font-size:max(1rem,var(--text-base))!important}}
 @media (pointer:coarse){button:not(.menu-item),input[type=search]{min-height:44px}
   label{min-height:44px}input[type=checkbox]:not(.switch){width:1.25rem;height:1.25rem}button.icon{width:44px}}
 @media (max-width:760px){

@@ -389,7 +389,8 @@ async function loadIdeas() {
 }
 
 // ── Claude sessions ─────────────────────────────────────────────────────────
-function ago(s) {
+// Not `ago`: work-data.js (loaded first, same global scope) already has one.
+function sessionAge(s) {
   if (s < 90) return 'just now';
   if (s < 3600) return Math.round(s / 60) + ' min ago';
   if (s < 2 * 86400) return Math.round(s / 3600) + ' h ago';
@@ -418,7 +419,7 @@ function renderClaude() {
     const href = /^[A-Za-z0-9_-]+$/.test(r.ccr) ? 'https://claude.ai/code/' + r.ccr : CLAUDE_BOARD;
     const name = repo[r.id] || where(r);
     return '<li><a href="' + esc(href) + '" target="_blank" rel="noopener"><span class="n">' + esc(name) + '</span>'
-      + '<span class="d">' + esc((repo[r.id] ? where(r) + ' · ' : '') + ago(r.age)) + '</span>'
+      + '<span class="d">' + esc((repo[r.id] ? where(r) + ' · ' : '') + sessionAge(r.age)) + '</span>'
       + '<span class="pill ' + PILL[r.kind][0] + '">' + PILL[r.kind][1] + '</span></a></li>';
   }).join('') : '<li><span class="empty">Nothing running right now.</span></li>';
 }
