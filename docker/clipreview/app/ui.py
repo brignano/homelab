@@ -22,12 +22,10 @@ ICON_ROUTES = {"/favicon.ico": "favicon.ico", "/apple-touch-icon.png": "apple-to
 NAME = "Sift"
 
 # The mark, inked in the identity colour (--mark): a graphic, never a control.
-# Two frames held on a mesh, the keeper dropping through the gap (static/favicon.svg).
-LOGO = ('<svg class="logo" viewBox="0 0 32 32" width="26" height="26" aria-hidden="true" fill="currentColor" stroke="currentColor">'
-        '<rect x="3.2" y="3.2" width="10.6" height="8.6" rx="1.6" fill="none" stroke-width="2.4"/>'
-        '<rect x="18.2" y="3.2" width="10.6" height="8.6" rx="1.6" fill="none" stroke-width="2.4"/>'
-        '<path d="M2.2 16.5h10.6M19.2 16.5h10.6" fill="none" stroke-width="2.4" stroke-linecap="round"/>'
-        '<rect x="10" y="20" width="12" height="9.5" rx="1.6" stroke="none"/></svg>')
+# A funnel with the keeper dropping out of the spout (static/favicon.svg).
+LOGO = ('<svg class="logo" viewBox="0 0 32 32" width="26" height="26" aria-hidden="true" fill="currentColor">'
+        '<path d="M3.5 4h25a1.2 1.2 0 0 1 .9 2L19 17.2V23h-6v-5.8L2.6 6a1.2 1.2 0 0 1 .9-2z"/>'
+        '<rect x="9.5" y="25.8" width="13" height="5.6" rx="1.2"/></svg>')
 
 
 def _icon(paths: str) -> str:
@@ -44,8 +42,9 @@ ICON = {
                     '<path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>'),
     "clear": _icon('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'),
     "more": _icon('<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>'),
-    "filter": _icon('<path d="M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67'
-                    'A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z"/>'),
+    # sliders, not a funnel: the funnel is Sift's own mark
+    "filter": _icon('<path d="M10 5H3"/><path d="M12 19H3"/><path d="M14 3v4"/><path d="M16 17v4"/><path d="M21 12h-9"/>'
+                    '<path d="M21 19h-5"/><path d="M21 5h-7"/><path d="M8 10v4"/><path d="M8 12H3"/>'),
 }
 
 ASSET_TYPES = {".css": "text/css; charset=utf-8", ".woff2": "font/woff2",
@@ -166,7 +165,7 @@ select.swapped{display:none!important}
 @supports (padding:max(0px)){footer{padding-bottom:max(var(--s3),env(safe-area-inset-bottom))}}
 """
 
-V = "?v=sift1"  # bump when an icon or a shared stylesheet changes: they are cached for a day
+V = "?v=sift2"  # bump when an icon or a shared stylesheet changes: they are cached for a day
 
 HEAD = ('<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
         '<meta name="theme-color" content="#111114" media="(prefers-color-scheme: dark)">'
