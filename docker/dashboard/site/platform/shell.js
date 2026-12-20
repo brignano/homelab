@@ -88,11 +88,27 @@
   const list = appsBox && appsBox.querySelector('ul');
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   let tiles = null;
+  // A mark drawn in one ink (inkIcon, brignano.svg) is inlined with its hex
+  // fills swapped for currentColor, so it follows the page's theme like the
+  // Home tile does. Two letters stand in until it loads, or if it can't.
+  const ink = {};
+  function inkIcon(file) {
+    if (ink[file] !== undefined) return;
+    ink[file] = '';
+    fetch('/icons/' + file).then((r) => r.text()).then((t) => {
+      ink[file] = t.slice(t.indexOf('<svg'))
+        .replace(/(stroke|fill)="#[0-9a-fA-F]{3,8}"/g, '$1="currentColor"')
+        .replace('<svg', '<svg aria-hidden="true"');
+      drawApps();
+    }).catch(() => {});
+  }
   function drawApps() {
     if (!list || !tiles) return;
     list.innerHTML = tiles.map((t) => {
       const file = t.iconLight && !isDark() ? t.iconLight : t.icon;
-      const mark = t.inkIcon || !file
+      if (t.inkIcon && file) inkIcon(file);
+      const mark = t.inkIcon && ink[file] ? ink[file]
+        : t.inkIcon || !file
         ? esc(t.name.replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase())
         : '<img alt="" src="/icons/' + esc(file) + '">';
       return '<li><a class="platform-app" href="' + esc(t.href.replace('{domain}', location.hostname)) + '" target="_blank" rel="noopener">' +

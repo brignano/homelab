@@ -126,7 +126,7 @@ the frozen list cannot serve — the fix makes the symptom worse.
 
 | File | What it is |
 |---|---|
-| `brignano.svg` | The `A\|B` monogram, the mark brignano.io carries. Drawn here — one ink, re-inked from the page by `config/custom.css`. |
+| `brignano.svg` | The "ab" mark brignano.io carries (path data from brignano/design `logo/favicon.svg`, homelab#483). Letters in one ink, inlined and re-inked to `currentColor` by the home page and the apps pop-out; the cursor block is `var(--mark)`. |
 | `grafana.svg`, `adguard-home.svg`, `kali-linux.svg` | Vendored verbatim from [dashboard-icons](https://github.com/homarr-labs/dashboard-icons). |
 | `portainer-on-light.svg`, `portainer-on-dark.svg` | **Generated**: each upstream drawing on its own. What the tiles actually show — `config/custom.css` picks one by the dashboard's theme. |
 | `portainer.svg` | **Generated**: both drawings in one file, switched by the OS. The name the tile still points at, and the fallback. |
@@ -158,12 +158,13 @@ Nothing is built on that: it is one engine, it depends on `custom.js` having run
 to put `color-scheme: dark` on `<html>`, and the mark that started all this was
 invisible on a real phone. The swap below works the same everywhere.
 
-`brignano.svg` is the icon we draw, so it does not guess. It carries one ink
-(`n-900`, as the site draws it) and `config/custom.css` inverts it when
-`data-theme` is `dark` — the attribute `custom.js` mirrors from Homepage, and the
-one the tokens already read. The mark follows the dashboard; the phone does not
-get a vote. It only works on a single-colour mark, which is a reason to keep it
-one.
+`brignano.svg` is the icon we draw, so it does not guess. Tiles marked
+`inkIcon` in `site/services.json` are fetched and inlined, not shown as an
+`<img>`: the home page (`site/app.js`) and the apps pop-out
+(`site/platform/shell.js`) swap every hex fill and stroke for `currentColor`, so
+the letters follow the page's theme and the phone does not get a vote. The
+amber cursor is written as `var(--mark, …)`, not a hex, so the swap leaves it
+alone and it picks up the token's light or dark step from the page.
 
 Two vendor marks are black on a near-black card — Portainer's was invisible from
 the day the tile was added. Upstream draws each of those twice, once per
