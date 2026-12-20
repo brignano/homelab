@@ -29,3 +29,46 @@ body { font-family: var(--sans); -webkit-font-smoothing: antialiased; }
 
 /* Fourteen apps are taller than a laptop screen: the popover scrolls. */
 .platform-apps { max-height: calc(100dvh - 72px); overflow-y: auto; }
+
+/* ── Phone fixes on top of the design shell (homelab#461 follow-up) ──────────
+   These patch the design's platform-shell.css until brignano/design#241
+   lands, then come out. Seen on an iPhone, where Safari doesn't place the
+   drop-downs with anchor positioning, so they fell back to raw edges. */
+
+/* The drop-downs sit right under the bar, whatever its real height:
+   shell.js keeps --platform-bar-h in step with it. */
+.platform-shell .app-sidebar[popover]:popover-open {
+  position: fixed;
+  position-anchor: none;
+  inset: calc(var(--platform-bar-h, 57px) + var(--space-2)) var(--space-2) auto var(--space-2);
+  max-height: calc(100dvh - var(--platform-bar-h, 57px) - 2 * var(--space-2));
+  padding: var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.platform-shell .app-sidebar[popover]:popover-open a { padding-inline: var(--space-3); }
+.platform-shell .app-sidebar[popover]::backdrop { position-anchor: none; inset: var(--platform-bar-h, 57px) 0 0; }
+
+.platform-apps:popover-open {
+  position: fixed;
+  position-area: none;
+  inset: calc(var(--platform-bar-h, 57px) + var(--space-2)) var(--space-2) auto auto;
+  margin: 0;
+  padding: var(--space-3);
+  overscroll-behavior: contain;
+}
+.platform-apps .platform-apps-title { margin-inline: var(--space-1); }
+
+/* While a drop-down is open the page under it doesn't scroll. */
+.platform-shell:has(:popover-open) .app-main { overflow: hidden; }
+
+/* A tap is not a hover: no grey flash or stuck grey on phones. */
+.platform-shell :is(a, button) { -webkit-tap-highlight-color: transparent; }
+@media (hover: none) {
+  .platform-shell .app-sidebar a:hover:not([aria-current]),
+  .platform-shell .platform-page-button:hover,
+  .platform-shell .platform-app:hover { background-color: transparent; }
+}
