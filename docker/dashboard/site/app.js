@@ -405,6 +405,8 @@ function ago(s) {
   return Math.round(s / 86400) + ' days';
 }
 function renderClaude() {
+  // A phone can hold an older cached index.html without this section.
+  if (!$('claudesec')) return;
   $('claudelink').setAttribute('href', CLAUDE_BOARD);
   if (!lastOk) return;
   const now = Date.now() / 1000;
@@ -432,7 +434,10 @@ function renderClaude() {
 
 // ── Loop ────────────────────────────────────────────────────────────────────
 function renderAll() {
-  renderHero(); renderStats(); renderTiles(); renderSections(); renderClaude();
+  // One section failing must never stop the rest of the page or the refresh loop.
+  for (const f of [renderHero, renderStats, renderTiles, renderSections, renderClaude]) {
+    try { f(); } catch (e) { console.error(f.name, e); }
+  }
   $('foot').textContent = lastErr && !lastOk ? 'Could not reach Prometheus: ' + lastErr.message
     : lastOk ? 'Updated ' + clock(lastOk) + ' · refreshes every ' + REFRESH_S + ' seconds' + (lastErr ? ' · last refresh failed' : '') : 'Loading…';
 }
