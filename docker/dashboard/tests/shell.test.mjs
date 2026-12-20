@@ -49,15 +49,15 @@ test('every page loads the shell stylesheets and script', () => {
   for (const f of ['components.css', 'app-shell.css', 'platform-shell.css']) assert.ok(readFileSync(join(D, 'dashboard/assets', f), 'utf8').length > 1000, f);
 });
 
-test('each page names itself in the bar; Architecture and Work ship collapsed', () => {
+test('each page names itself in the bar; every page ships the rail open', () => {
   const NAME = { '/': 'Home', '/work/': 'Work', '/ideas/': 'Ideas', '/architecture/': 'Architecture', '/status/': 'Status' };
   for (const [url, s] of Object.entries(html)) {
     assert.ok(s.includes(`<span class="platform-crumb">${NAME[url]}</span>`), `${url}: crumb`);
     assert.ok(new RegExp(`class="platform-page-button"[^>]*>${NAME[url]}<`).test(s), `${url}: page button`);
-    const collapsed = /data-sidebar="collapsed"/.test(s);
-    assert.equal(collapsed, url === '/architecture/' || url === '/work/', `${url}: collapsed`);
-    // Work's collapse is a default the visitor can change (its own key).
-    assert.equal(/data-sidebar-key="work"/.test(s), url === '/work/', `${url}: own sidebar key`);
+    // One remembered choice for the whole platform (homelab#481): no page
+    // has its own default or its own key, so moving pages never moves the rail.
+    assert.ok(/class="app-shell platform-shell" data-sidebar="expanded">/.test(s), `${url}: ships the rail open`);
+    assert.ok(!/data-sidebar-key/.test(s), `${url}: own sidebar key`);
   }
 });
 
