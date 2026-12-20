@@ -875,6 +875,16 @@
     min-height: 56px;
   }
   .tier-marketing .site-header-inner { min-height: 72px; gap: var(--space-5); }
+  /* --site-header-h: the sticky header's height (min-height plus its 1px
+     border), set on the page only when it has one, so in-page jumps and other
+     sticky things can clear it with no page CSS (design issue 233). Unset means no header:
+     read it as var(--site-header-h, 0px). */
+  html:has(.site-header) {
+    --site-header-h: 57px;
+    scroll-padding-top: calc(var(--site-header-h) + var(--space-4));
+  }
+  html.tier-marketing:has(.site-header),
+  html:has(.site-header.tier-marketing, .tier-marketing .site-header) { --site-header-h: 73px; }
 
   .site-brand {
     display: inline-flex;
@@ -1704,11 +1714,17 @@
 }
 
 /* ── Table (#61) ───────────────────────────────────────────────────────────
-   <div class="table-wrap"><table class="table">…</table></div>
-   Numbers right-aligned with .num; sortable headers carry aria-sort and a
+   <div class="table-wrap" tabindex="0" role="region" aria-label="…">
+     <table class="table">…</table></div>
+   The tabindex, role and label let a keyboard reach a table that scrolls
+   (axe: scrollable-region-focusable). Numbers right-aligned with .num; sortable headers carry aria-sort and a
    <button>; .table-sticky pins the header inside a scrolling .table-wrap.
-   On a phone the table scrolls sideways inside .table-wrap; rows are never
-   stacked into cards, so columns stay comparable. No zebra stripes. */
+   On a phone the table scrolls sideways inside .table-wrap, so columns stay
+   comparable (right for numbers). A table of sentences opts in to
+   .table-stack instead: below 48rem (the article template's single column)
+   each row becomes a block, its first cell the title and each other cell a
+   "label: value" line, the label from the cell's data-label. No zebra
+   stripes. */
 @layer brignano.components {
   .table-wrap {
     overflow-x: auto;
@@ -1784,6 +1800,25 @@
      max-height and scrolls vertically itself. Without one, it scrolls away
      with the page. */
   .table-sticky thead th { position: sticky; top: 0; z-index: var(--z-raised); background: var(--card); }
+
+  /* Stacked rows (design issue 234). Opt-in: plain .table keeps scrolling.
+     Labels come from data-label on each cell, so no script. */
+  @media (width < 48rem) {
+    .table-stack thead {
+      position: absolute; width: 1px; height: 1px; overflow: hidden;
+      clip-path: inset(50%); white-space: nowrap;
+    }
+    .table-stack, .table-stack tbody, .table-stack tr, .table-stack tbody > tr > * { display: block; }
+    .table-stack tr { padding: var(--space-3) 0; border-bottom: 1px solid var(--line); }
+    .table-stack tbody tr:hover { background: none; }
+    .table-stack tbody > tr > * { padding: var(--space-1) 0; border: 0; text-align: left; white-space: normal; }
+    .table-stack tbody > tr > :first-child { font-weight: var(--weight-semibold); color: var(--ink); }
+    .table-stack tbody > tr > :not(:first-child)[data-label]::before {
+      content: attr(data-label) ': ';
+      font-weight: var(--weight-semibold);
+      color: var(--ink-soft);
+    }
+  }
 
   .tier-marketing .table { font-size: var(--text-base); }
   .tier-marketing .table th,
@@ -2298,9 +2333,9 @@
     .prose .anchor { display: inline-block; min-width: 44px; padding: 12px; margin: -12px -12px -12px calc(var(--space-2) - 12px); text-align: left; }
   }
 
-  .prose a:not(.anchor) { color: var(--action-ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
-  .prose a:not(.anchor):hover { color: var(--action-ink-hover); text-decoration-thickness: 2px; }
-  .prose a:not(.anchor):focus-visible { outline: 2px solid var(--action-ink); outline-offset: 2px; border-radius: 2px; }
+  .prose a:not(.anchor, .btn) { color: var(--action-ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+  .prose a:not(.anchor, .btn):hover { color: var(--action-ink-hover); text-decoration-thickness: 2px; }
+  .prose a:not(.anchor, .btn):focus-visible { outline: 2px solid var(--action-ink); outline-offset: 2px; border-radius: 2px; }
   .prose strong { font-weight: var(--weight-semibold); }
 
   .prose :where(ul, ol) { padding-left: var(--space-5); }
