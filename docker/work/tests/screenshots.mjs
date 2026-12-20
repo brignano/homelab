@@ -14,7 +14,8 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const here = dirname(fileURLToPath(import.meta.url));
 const SITE = join(here, '..', 'site');
-const ASSETS = join(here, '..', '..', 'dashboard', 'assets');
+const DASH = join(here, '..', '..', 'dashboard');
+const ASSETS = join(DASH, 'assets');
 const OUT = process.argv[2] || join(here, 'out');
 mkdirSync(OUT, { recursive: true });
 
@@ -96,16 +97,22 @@ for (const [name, width, scheme] of [['phone', 390, 'light'], ['phone', 390, 'da
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   let slow = 0, fail = false;
-  await page.route('http://work.test/**', async route => {
+  // One origin, as the Caddyfile's home block serves it (homelab#461): Work is
+  // /work/, and the shell's own files come from the dashboard.
+  await page.route('http://home.test/**', async route => {
     const url = new URL(route.request().url());
     if (url.pathname === '/api/graphql' && fail) return route.fulfill({ status: 502, body: 'down' });
     if (url.pathname === '/api/graphql' && slow) await new Promise(r => setTimeout(r, slow));
     if (url.pathname === '/api/graphql') return route.fulfill({ contentType: 'application/json', body: JSON.stringify(answer(route.request().postData())) });
-    const file = url.pathname.startsWith('/assets/') ? join(ASSETS, url.pathname.slice(8)) : join(SITE, url.pathname === '/' ? 'index.html' : url.pathname.slice(1));
+    const p = url.pathname;
+    const file = p.startsWith('/assets/') ? join(ASSETS, p.slice(8))
+      : p.startsWith('/icons/') ? join(DASH, 'icons', p.slice(7))
+      : p.startsWith('/platform/') || p === '/services.json' ? join(DASH, 'site', p.slice(1))
+      : join(SITE, p === '/work/' ? 'index.html' : p.slice(6));
     if (!existsSync(file)) return route.fulfill({ status: 404, body: 'not found' });
     return route.fulfill({ contentType: TYPES[extname(file)] || 'application/octet-stream', body: readFileSync(file) });
   });
-  await page.goto('http://work.test/');
+  await page.goto('http://home.test/work/');
   await page.waitForSelector('.count');
   await page.waitForTimeout(400);
 
@@ -168,10 +175,10 @@ for (const [name, width, scheme] of [['phone', 390, 'light'], ['phone', 390, 'da
   await page.goBack();
   await page.waitForFunction(() => location.search === '?group=repo&status=held');
   expect((await page.evaluate(() => document.getElementById('repolbl').textContent)) === 'All repos', 'Back did not restore the repo');
-  await page.goto('http://work.test/#you');
+  await page.goto('http://home.test/work/#you');
   await page.waitForSelector('.count');
   expect((await qs()) === '?status=you', 'old #you link not turned into a query: ' + await qs());
-  await page.goto('http://work.test/#repo=design');
+  await page.goto('http://home.test/work/#repo=design');
   await page.waitForSelector('.count');
   expect((await qs()) === '?repo=design', 'old #repo= link not turned into a query: ' + await qs());
   await page.evaluate(() => { try { localStorage.clear(); } catch (_) {} });

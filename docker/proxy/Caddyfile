@@ -80,8 +80,15 @@
 # explicit A record alongside it.
 #
 # Plain files, no container (homelab#395, replacing Homepage): the page in
-# docker/dashboard/site reads its numbers from three routes below. Everything
+# docker/dashboard/site reads its numbers from the routes below. Everything
 # is GET or read-only, and the site is LAN + tailnet like every other.
+#
+# Every first-party page lives here, on this one origin (homelab#461): / Home,
+# /work/, /ideas/, /architecture/ and /status/, in one platform shell. One
+# origin is what lets the browser keep the bar and the rail still and
+# cross-fade only the page (@view-transition works within an origin), share one
+# copy of the stylesheet, tokens and font, and prerender the next page on
+# hover. work., ideas. and /map are redirects to their new homes, below.
 {$HOMELAB_DOMAIN} {
 	# Live numbers: Prometheus's two read-only query endpoints and nothing else
 	# of its API. Prometheus already answers these on the LAN at :9090; this is
@@ -97,14 +104,51 @@
 		respond "Not here" 404
 	}
 
-	# The open-work totals, counted by the Work page's own code (data.js,
-	# served below) from the same read-only GitHub route.
+	# Work's data call, and the open-work totals the home page counts with the
+	# Work page's own code (data.js, served below) through the same read-only
+	# GitHub route. Caddy adds a fine-grained READ-ONLY token
+	# (READ_GITHUB_TOKEN in docker/proxy/.env, shared with Ideas) so the browser
+	# never holds one, and the token's permissions are what make the route
+	# read-only: GitHub refuses a mutation from it. POST only, one path, small
+	# bodies. Unset token: GitHub answers 401 and the page says which variable
+	# to set.
 	import github_graphql {$HOMELAB_DOMAIN}
 	handle /work-data.js {
 		root * /srv/work
 		rewrite * /data.js
 		header Cache-Control "no-cache"
 		file_server
+	}
+
+	# Ideas' data call: one fixed file, GET only. Caddy adds its own
+	# fine-grained READ-ONLY token (READ_GITHUB_TOKEN in docker/proxy/.env,
+	# shared with Work), and the repo and path come from docker/proxy/.env
+	# too, so neither is in this public repo. The browser cannot choose what
+	# is read: the path is fixed here. Other sites cannot read the answer:
+	# a foreign Origin gets a 403 and GitHub's CORS headers are stripped.
+	handle /api/ledger.json {
+		@notget not method GET
+		respond @notget "GET only" 405
+		@foreign {
+			header Origin *
+			not header Origin https://{$HOMELAB_DOMAIN}
+		}
+		respond @foreign "Wrong origin" 403
+		rewrite * /repos/{env.IDEAS_LEDGER_REPO}/contents/{env.IDEAS_LEDGER_PATH}
+		reverse_proxy https://api.github.com {
+			header_up Host api.github.com
+			header_up User-Agent "homelab-ideas-page"
+			header_up Authorization "Bearer {env.IDEAS_GITHUB_TOKEN}"
+			# The file itself, not GitHub's base64 envelope.
+			header_up Accept application/vnd.github.raw+json
+			header_up -Cookie
+			header_up -Origin
+			header_up -Referer
+			header_down -Set-Cookie
+			header_down -Access-Control-*
+			header_down Content-Type application/json
+			header_down Cache-Control no-store
+		}
 	}
 
 	# The two values the page needs from .env, neither a secret: where the
@@ -116,6 +160,55 @@
 		header Cache-Control "no-cache"
 		respond `{"lat":"{env.WEATHER_LATITUDE}","lon":"{env.WEATHER_LONGITUDE}","healthchecks":"{env.HEALTHCHECKS_PROJECT_ID}"}` 200
 	}
+
+	# Work (docker/work/): open issues and PRs across the fleet repos, read live
+	# from GitHub on every load (homelab#386). Static files plus the API route
+	# above, so there is no container. LAN + tailnet only, never the tunnel:
+	# private repos' issues come through here. handle_path strips /work, so
+	# its files use relative paths (app.css, data.js) and resolve under /work/.
+	redir /work /work/ 308
+	handle_path /work/* {
+		root * /srv/work
+		header Cache-Control "no-cache"
+		file_server
+	}
+
+	# Ideas (docker/ideas/), the idea ledger. Its layout is Work's
+	# /work/app.css: one stylesheet for both pages.
+	redir /ideas /ideas/ 308
+	handle_path /ideas/* {
+		root * /srv/ideas
+		header Cache-Control "no-cache"
+		file_server
+	}
+
+	# Architecture: a small shell page (docker/dashboard/site/architecture,
+	# served by the catch-all below) around the nightly Driftwood map, which is
+	# framed from /architecture/view/ (scripts/fleet-map.sh, homelab#442). The
+	# `current` symlink inside moves atomically, so the mount is the folder
+	# that holds it.
+	redir /architecture/view /architecture/view/ 308
+	handle_path /architecture/view/* {
+		root * /srv/fleet-map/current
+		header Cache-Control "no-cache"
+		file_server
+	}
+
+	# /map was the map's address. The map's own pages link to /map/<repo>/ and
+	# cannot be changed (the generator is not ours to edit), so inside the
+	# Architecture frame those links keep working: a request the browser says
+	# is for an iframe goes to the same page under /architecture/view/. Opened
+	# on its own, any /map address lands on the Architecture page.
+	@mapframe {
+		path_regexp map ^/map(/.*)?$
+		header Sec-Fetch-Dest iframe
+	}
+	redir @mapframe /architecture/view{re.map.1} 308
+	@maptop {
+		path /map /map/*
+		not header Sec-Fetch-Dest iframe
+	}
+	redir @maptop /architecture/ 308
 
 	# Tokens and Geist, and the tile icons and page icons.
 	handle_path /assets/* {
@@ -217,91 +310,28 @@ review.{$HOMELAB_DOMAIN} {
 	reverse_proxy clipreview:8000
 }
 
-# Work (docker/work/): open issues and PRs across the fleet repos, read live
-# from GitHub on every load (homelab#386). Static files plus API routes, so
-# there is no container: Caddy serves the pages and holds the token.
-# LAN + tailnet only, never the tunnel: private repos' issues come through here.
-#
-# Ideas (docker/ideas/), the idea ledger, lives on this same origin at /ideas/
-# (homelab#414). As two sites, every tap on the Work / Ideas switch was a full
-# cross-site load that blanked and redrew the page; on one origin the browser
-# shares the stylesheet, tokens and font between them and cross-fades the
-# switch (@view-transition only works within an origin).
+# work. and ideas. are the old addresses of two pages that now live on the
+# home origin (homelab#414, #461). Kept as 308s so bookmarks and the links
+# already sent still land on the right page, query string and all (a #fragment
+# never reaches a server; the browser keeps it).
 work.{$HOMELAB_DOMAIN} {
-	# Work's data call. Caddy adds a fine-grained READ-ONLY token
-	# (READ_GITHUB_TOKEN in docker/proxy/.env, shared with Ideas) so the browser never holds one, and
-	# the token's permissions are what make the route read-only: GitHub refuses
-	# a mutation from it. POST only, one path, small bodies. Unset token: GitHub
-	# answers 401 and the page says which variable to set.
-	import github_graphql work.{$HOMELAB_DOMAIN}
-
-	# Ideas' data call: one fixed file, GET only. Caddy adds its own
-	# fine-grained READ-ONLY token (READ_GITHUB_TOKEN in docker/proxy/.env,
-	# shared with Work), and the repo and path come from docker/proxy/.env
-	# too, so neither is in this public repo. The browser cannot choose what
-	# is read: the path is fixed here. Other sites cannot read the answer:
-	# a foreign Origin gets a 403 and GitHub's CORS headers are stripped.
-	handle /api/ledger.json {
-		@notget not method GET
-		respond @notget "GET only" 405
-		@foreign {
-			header Origin *
-			not header Origin https://work.{$HOMELAB_DOMAIN}
-		}
-		respond @foreign "Wrong origin" 403
-		rewrite * /repos/{env.IDEAS_LEDGER_REPO}/contents/{env.IDEAS_LEDGER_PATH}
-		reverse_proxy https://api.github.com {
-			header_up Host api.github.com
-			header_up User-Agent "homelab-ideas-page"
-			header_up Authorization "Bearer {env.IDEAS_GITHUB_TOKEN}"
-			# The file itself, not GitHub's base64 envelope.
-			header_up Accept application/vnd.github.raw+json
-			header_up -Cookie
-			header_up -Origin
-			header_up -Referer
-			header_down -Set-Cookie
-			header_down -Access-Control-*
-			header_down Content-Type application/json
-			header_down Cache-Control no-store
-		}
+	@ideas path_regexp ideas ^/ideas(/.*)?$
+	handle @ideas {
+		redir https://{$HOMELAB_DOMAIN}/ideas{re.ideas.1} 308
 	}
-
-	# Tokens and Geist: the dashboard's vendored copies. One source for every
-	# page on the box.
-	handle_path /assets/* {
-		root * /srv/design
-		file_server
+	# The nightly map was /map/ here. Its old per-repo pages are not framed
+	# anywhere any more, so every one lands on the Architecture page.
+	@map path /map /map/*
+	handle @map {
+		redir https://{$HOMELAB_DOMAIN}/architecture/ 308
 	}
-
-	# The Ideas page's own files. Its layout, rows, counts and menus are
-	# Work's /app.css: one stylesheet for both pages.
-	redir /ideas /ideas/ 308
-	handle_path /ideas/* {
-		root * /srv/ideas
-		header Cache-Control "no-cache"
-		file_server
-	}
-
-	# The nightly fleet map: one Driftwood picture of every repo
-	# (scripts/fleet-map.sh, homelab#442). Same private origin as Work.
-	redir /map /map/ 308
-	handle_path /map/* {
-		root * /srv/fleet-map/current
-		header Cache-Control "no-cache"
-		file_server
-	}
-
 	handle {
-		root * /srv/work
-		header Cache-Control "no-cache"
-		file_server
+		redir https://{$HOMELAB_DOMAIN}/work{uri} 308
 	}
 }
 
-# Ideas' old address, kept so bookmarks still land: the page itself is Work's
-# /ideas/ above (homelab#414).
 ideas.{$HOMELAB_DOMAIN} {
-	redir https://work.{$HOMELAB_DOMAIN}/ideas/ 308
+	redir https://{$HOMELAB_DOMAIN}/ideas/ 308
 }
 
 # Portainer — Docker management

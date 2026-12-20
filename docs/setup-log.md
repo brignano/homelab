@@ -27,6 +27,22 @@ Chronological record of significant configuration steps, decisions, and issues.
 
 ---
 
+## 2026-12-20 — One platform shell for every first-party page (#461)
+
+**Goal:** Home, Work, Ideas, the fleet map and a new Status page feel like one product, not five sites.
+
+**Steps:**
+1. Design system 0.10.1 to 0.19.0. `scripts/update-design-tokens.sh` now vendors `components.css`, `app-shell.css` and `platform-shell.css` beside the tokens (verbatim, into `docker/dashboard/assets/`); `--check` also needs them. The palette parser reads `--neutral-*` (renamed in 0.14); consumers moved off the deprecated names (`--n-*`, `--i*`, `--s*`).
+2. Every first-party page on one origin, `$HOMELAB_DOMAIN`: `/`, `/work/`, `/ideas/`, `/architecture/` (was Map), `/status/`. Caddy: Work's routes and `/api/ledger.json` (Origin check now `https://$HOMELAB_DOMAIN`) moved into the home block; `work.` and `ideas.` are 308s; `/map` 308s to `/architecture/`, except inside the Architecture iframe (Sec-Fetch-Dest) where the map's own `/map/<repo>/` links go to `/architecture/view/<repo>/`, because the generator is unchanged. Work's files use relative paths now (`handle_path /work/*`).
+3. Shell on all five pages: static header, rail and Apps popover in each page (`docker/dashboard/tests/shell.test.mjs`, wired into CI), `site/platform/shell.js` for current page, collapse memory, Apps from `services.json`, prerender on hover. Work and Ideas lost their local switch CSS; Refresh moved to the bar. Page layouts use `@container page`.
+4. New: Status (every blackbox probe: up / slow above 1 s / down, response time, last checked) and Architecture (frame around `/architecture/view/`, "No map yet" state). Home gained a summary card per page; the services-up ring now counts every probe, like Status.
+
+**Notes / next steps:**
+- Deploy: `/deploy proxy` (Caddyfile, compose comments); static files are live on pull. Checked with a stock Caddy 2.10 `adapt` and a local run (redirects, handle_path, Origin guard); CI's `adapt` uses the plugin image.
+- Third-party apps are unchanged and never reskinned. Life stays out.
+
+---
+
 ## 2026-12-17 — repo-sync stops failing on a stack that waits for a network (#462)
 
 **Goal:** Find out why Healthchecks' "m5 — repo sync" check was DOWN in October and November.

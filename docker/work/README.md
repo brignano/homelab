@@ -27,18 +27,29 @@ on some other site, open in a browser on the LAN or tailnet, could otherwise
 POST a query here and read private repos' issues (GitHub answers any origin).
 So the route takes only `Content-Type: application/json` (which makes a
 browser ask first, and that preflight gets a 405), refuses a browser `Origin`
-other than `https://work.<domain>` with a 403, and strips GitHub's
+other than `https://<domain>` (the home origin) with a 403, and strips GitHub's
 `Access-Control-*` headers. Keep all three if you touch the block.
 
-The Ideas page (`docker/ideas/`) sits beside this one, on the same origin at
-`/ideas/` (homelab#414): a Work / Ideas switch at the top of both, and Ideas
-loads this page's `app.css`. One origin is what makes the switch smooth: the
-browser cross-fades between the pages (`@view-transition` in `app.css`, off
-under reduced motion), keeps the switch still, shares one copy of the
-stylesheet, tokens and font, and prerenders the other page when the switch is
-hovered or pressed. Two origins can't do any of that, which is why the switch
-used to blank and redraw. Ideas links to
-`#repo=<name>`, which opens Work filtered to that repo.
+**Where it lives (homelab#461).** Work is `https://<domain>/work/`, one of five
+first-party pages on the home origin (Home, Work, Ideas, Architecture, Status)
+inside the design system's platform shell: a thin top bar, a left rail of the
+pages (icons on a phone's page menu), and the app-grid button for third-party
+apps. The shell is static markup in `site/index.html` (identical on all five
+pages, checked by `docker/dashboard/tests/shell.test.mjs`) and
+`/platform/shell.js` (in `docker/dashboard/site/platform/`) brings it to life.
+Refresh sits in the bar's page-actions slot. `work.<domain>` is a 308 to
+`/work/`, keeping the query string.
+
+Caddy serves this folder with `handle_path /work/*`, so Work's own files use
+**relative** paths (`app.css`, `data.js`, `config.json`); an absolute `/app.css`
+would be the home page's. The Ideas page (`docker/ideas/`) loads this page's
+stylesheet at `/work/app.css`. One origin is what lets the browser cross-fade
+between pages (`@view-transition`, from the vendored `platform-shell.css`, off
+under reduced motion), keep the bar and rail still, share one copy of the
+stylesheet, tokens and font, and prerender the next page on hover. This page's
+layout follows the main area's width (`@container page`), not the screen's,
+because the rail takes 15rem of a desktop. Ideas links to
+`?repo=<name>`, which opens Work filtered to that repo.
 
 ## What it shows
 
@@ -118,5 +129,5 @@ writes phone and desktop screenshots.
 
 ## Linking to one status
 
-`https://work.<domain>/#you` (or `#doing`, `#next`, `#held`) opens the page on
+`https://<domain>/work/#you` (or `#doing`, `#next`, `#held`) opens the page on
 that status across every repo. The home page's totals link this way.

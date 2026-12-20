@@ -11,7 +11,11 @@
 #
 #   1. **Nothing on the box runs npm.** So the package's `tokens.css` is
 #      vendored into docker/dashboard/assets/ and committed, pinned to the
-#      version recorded beside it. `git pull` is the whole install.
+#      version recorded beside it. `git pull` is the whole install. The
+#      platform shell (homelab#461) rides along, verbatim and at the same
+#      version: `components.css`, `templates/app-shell.css` and
+#      `templates/platform-shell.css`, served at /assets/ like the tokens.
+#      Load order on a page: tokens, components, app-shell, platform-shell.
 #   2. **Homepage has no token layer.** It themes itself from ten CSS
 #      variables, `--color-50` … `--color-900`, each holding *RGB channels*
 #      rather than a colour ("250 250 250", not "#fafafa"). CSS cannot convert
@@ -30,8 +34,9 @@
 #   ./scripts/update-design-tokens.sh 0.9.0      # move tokens to a version, or `latest`
 #   ./scripts/update-design-tokens.sh --check    # regenerate and diff; no network
 #
-# --check is what CI runs: it proves the generated palette still matches the
-# vendored tokens, which is the only drift a hand edit can introduce.
+# --check is what CI runs: it proves the shell files are all vendored and the
+# generated palette still matches the vendored tokens, which is the only drift
+# a hand edit can introduce.
 set -eu
 
 PKG="@brignano/design"
@@ -41,6 +46,9 @@ FONT_FILE="geist-latin-wght-normal.woff2"
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 ASSETS="$REPO/docker/dashboard/assets"
 TOKENS="$ASSETS/design-tokens.css"
+# <name in the package> <name here>. Copied unchanged, so a diff against the
+# package is a diff against the design system and nothing else.
+SHELL_FILES="components.css:components.css templates/app-shell.css:app-shell.css templates/platform-shell.css:platform-shell.css"
 PALETTE="$ASSETS/homepage-palette.css"
 VERSION_FILE="$ASSETS/design-tokens.version"
 FONT_VERSION_FILE="$ASSETS/fonts/geist.version"
@@ -84,6 +92,10 @@ if [ "$mode" = update ]; then
   fetch "$PKG" "$version" "tokens.css" "$TOKENS"
   printf '%s\n' "$version" > "$VERSION_FILE"
   echo "vendored $TOKENS"
+  for pair in $SHELL_FILES; do
+    fetch "$PKG" "$version" "${pair%%:*}" "$ASSETS/${pair##*:}"
+    echo "vendored $ASSETS/${pair##*:}"
+  done
 
   font_version=$(resolve "$FONT_PKG" "$([ -f "$FONT_VERSION_FILE" ] && cat "$FONT_VERSION_FILE" || echo latest)")
   echo "fetching $FONT_PKG@$font_version"
@@ -97,6 +109,9 @@ fi
 
 [ -f "$TOKENS" ] || { echo "update-design-tokens: $TOKENS not found — run without --check first" >&2; exit 1; }
 version=$(cat "$VERSION_FILE" 2>/dev/null || echo unknown)
+for pair in $SHELL_FILES; do
+  [ -s "$ASSETS/${pair##*:}" ] || { echo "update-design-tokens: $ASSETS/${pair##*:} not found — run without --check first" >&2; exit 1; }
+done
 
 out=$PALETTE
 [ "$mode" = check ] && out=$(mktemp)
@@ -107,18 +122,18 @@ import os, re, sys
 tokens = open(os.environ["TOKENS"], encoding="utf-8").read()
 
 # Since 0.3.0 every colour is ONE declaration holding both themes,
-# `--n-900: light-dark(#111114, #f2f2f4);` — light value first, dark second,
+# `--neutral-900: light-dark(#111114, #f2f2f4);` — light value first, dark second,
 # always concrete hexes (the package's own rule 2). There is no dark block to
 # read any more, so both sides come from the same line. A step written any
 # other way (a bare hex, a var(), a third argument) is refused rather than
 # guessed at: a parser that half-matches is how a palette silently drifts.
 STEP = re.compile(
-    r"--n-(\d+):\s*light-dark\(\s*(#[0-9a-fA-F]{6})\s*,\s*(#[0-9a-fA-F]{6})\s*\)\s*;"
+    r"--neutral-(\d+):\s*light-dark\(\s*(#[0-9a-fA-F]{6})\s*,\s*(#[0-9a-fA-F]{6})\s*\)\s*;"
 )
 
 def ramps():
-    """The `--n-*` steps as two dicts, light and dark, from light-dark() pairs."""
-    declared = set(re.findall(r"--n-(\d+):", tokens))
+    """The `--neutral-*` steps as two dicts, light and dark, from light-dark() pairs."""
+    declared = set(re.findall(r"--neutral-(\d+):", tokens))
     pairs = {n: (l, d) for n, l, d in STEP.findall(tokens)}
     odd = sorted(declared - pairs.keys(), key=int)
     if odd:

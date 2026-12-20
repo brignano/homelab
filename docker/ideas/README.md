@@ -1,16 +1,19 @@
 # ideas — the idea ledger beside Work
 
-`https://work.$HOMELAB_DOMAIN/ideas/` (the old `ideas.` address redirects there): every idea in the ledger on one page, grouped
+`https://$HOMELAB_DOMAIN/ideas/` (the old `ideas.` and `work.<domain>/ideas/`
+addresses redirect there): every idea in the ledger on one page, grouped
 by stage (Building, Proposals, Inbox, with the archive folded away), with the
-ones ready to move counted first. It sits beside the Work page, on Work's origin so the
-switch between them cross-fades instead of reloading (homelab#414): a Work / Ideas
-switch at the top of each, one stylesheet, and a tile for each on the home
-page. It reads the ledger live on every load (and on Refresh); the browser
+ones ready to move counted first. It is one of five first-party pages on the
+home origin, inside the design system's platform shell (homelab#461): top bar,
+left rail of the pages, Refresh in the bar. The shell markup is static in
+`site/index.html` and the same on every page (`docker/dashboard/tests/`);
+`/platform/shell.js` brings it to life. Its layout is Work's stylesheet
+(`/work/app.css`), and the home page shows its count (from the same route). It reads the ledger live on every load (and on Refresh); the browser
 keeps its last load and draws it at once on the next visit.
 
 ```mermaid
 flowchart LR
-  B[Browser on LAN / tailnet] -- "GET /ideas/*, /app.css, /assets/*" --> C[Caddy]
+  B[Browser on LAN / tailnet] -- "GET /ideas/*, /work/app.css, /assets/*" --> C[Caddy]
   B -- "GET /api/ledger.json" --> C
   C -- "files: docker/ideas/site at /ideas/, work/site, dashboard/assets" --> B
   C -- "GET /repos/$IDEAS_LEDGER_REPO/contents/$IDEAS_LEDGER_PATH + read-only token" --> G[api.github.com]
@@ -20,7 +23,7 @@ flowchart LR
 reading one file from GitHub with a token it holds. The browser never sees
 the token, the repo or the path, and cannot choose what is read: the path is
 fixed in `.env`. The route is GET only, refuses a browser `Origin` other than
-`https://work.<domain>` with a 403, and strips GitHub's `Access-Control-*`
+`https://<domain>` (the home origin) with a 403, and strips GitHub's `Access-Control-*`
 headers, so another site open in a browser on the LAN cannot read it.
 
 The token is **shared with Work**: `READ_GITHUB_TOKEN` in `docker/proxy/.env`,

@@ -16,7 +16,8 @@ const { chromium } = require('playwright');
 const here = dirname(fileURLToPath(import.meta.url));
 const SITE = join(here, '..', 'site');
 const WORK = join(here, '..', '..', 'work', 'site');
-const ASSETS = join(here, '..', '..', 'dashboard', 'assets');
+const DASH = join(here, '..', '..', 'dashboard');
+const ASSETS = join(DASH, 'assets');
 const OUT = process.argv[2] || join(here, 'out');
 mkdirSync(OUT, { recursive: true });
 const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
@@ -47,14 +48,18 @@ for (const [name, width, scheme] of [['phone', 390, 'light'], ['phone', 390, 'da
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   let status = 200;
-  // Ideas is served from Work's origin at /ideas/ (homelab#414), as the
-  // Caddyfile's work. block does: /ideas/* from this site, the rest from Work.
-  await page.route('http://work.test/**', async route => {
+  // Ideas and Work share the home origin (homelab#461), as the Caddyfile's home
+  // block serves it: /ideas/* from this site, /work/* from Work, the shell's
+  // files from the dashboard.
+  await page.route('http://home.test/**', async route => {
     const url = new URL(route.request().url());
     if (url.pathname === '/api/ledger.json') return status === 200 ? route.fulfill({ contentType: 'application/json', body: JSON.stringify(LEDGER) }) : route.fulfill({ status, body: '{}' });
     const file = url.pathname.startsWith('/assets/') ? join(ASSETS, url.pathname.slice(8))
+      : url.pathname.startsWith('/icons/') ? join(DASH, 'icons', url.pathname.slice(7))
+      : url.pathname.startsWith('/platform/') || url.pathname === '/services.json' ? join(DASH, 'site', url.pathname.slice(1))
       : url.pathname.startsWith('/ideas/') ? join(SITE, url.pathname === '/ideas/' ? 'index.html' : url.pathname.slice(7))
-      : join(WORK, url.pathname.slice(1));
+      : url.pathname.startsWith('/work/') ? join(WORK, url.pathname.slice(6))
+      : join(WORK, 'nope');
     if (!existsSync(file)) return route.fulfill({ status: 404, body: 'not found' });
     return route.fulfill({ contentType: TYPES[extname(file)] || 'application/octet-stream', body: readFileSync(file) });
   });
@@ -63,20 +68,21 @@ for (const [name, width, scheme] of [['phone', 390, 'light'], ['phone', 390, 'da
   // No token / no ledger yet: the page says what to set, not a blank screen.
   for (const [code, words] of [[401, 'READ_GITHUB_TOKEN'], [404, 'IDEAS_LEDGER_REPO']]) {
     status = code;
-    await page.goto('http://work.test/ideas/');
+    await page.goto('http://home.test/ideas/');
     await page.waitForSelector('.state.err');
     const t = await page.textContent('.state.err');
     expect(t.includes(words), `${code} did not name ${words}: ${t}`);
   }
   status = 200;
-  await page.goto('http://work.test/ideas/');
+  await page.goto('http://home.test/ideas/');
   await page.waitForSelector('.row');
   await page.waitForTimeout(300);
 
   const got = await page.evaluate(() => ({
     counts: [...document.querySelectorAll('.count b')].map(b => +b.textContent),
     sections: [...document.querySelectorAll('#lists section h2')].map(h => h.textContent.replace(/\s+/g, ' ').trim()),
-    work: document.querySelector('nav.switch a:not([aria-current])').href,
+    work: document.querySelector('.app-sidebar a[href="/work/"]').href,
+    current: document.querySelector('.app-sidebar [aria-current=page]').getAttribute('href'),
     repoLink: (document.querySelector('a.repo') || {}).href || '',
     select: document.querySelectorAll('select').length,
     scroll: document.documentElement.scrollWidth,
@@ -86,8 +92,9 @@ for (const [name, width, scheme] of [['phone', 390, 'light'], ['phone', 390, 'da
   // E0/E1 ideas still in play.
   expect(JSON.stringify(got.counts) === '[3,2,3,8]', 'counts were ' + JSON.stringify(got.counts) + ', expected [3,2,3,8]');
   expect(JSON.stringify(got.sections) === '["Building 2","Proposals 3","Inbox 7"]', 'sections were ' + JSON.stringify(got.sections));
-  expect(got.work === 'http://work.test/', 'Work link was ' + got.work);
-  expect(got.repoLink === 'http://work.test/#repo=sites', 'repo link was ' + got.repoLink);
+  expect(got.work === 'http://home.test/work/', 'Work link was ' + got.work);
+  expect(got.current === '/ideas/', 'rail marked ' + got.current);
+  expect(got.repoLink === 'http://home.test/work/?repo=sites', 'repo link was ' + got.repoLink);
   expect(got.select === 0, 'a native <select> is on the page');
   expect(got.scroll <= width, 'page scrolls sideways: ' + got.scroll);
 

@@ -1,7 +1,8 @@
 # Dashboard assets
 
-The design system the home page (`../site/app.css`), the Work page and the review
-page import, served at `/assets/...` by Caddy. Homepage,
+The design system every first-party page (Home, Work, Ideas, Architecture,
+Status; the platform shell, homelab#461) and the review page load, served at
+`/assets/...` by Caddy. Homepage,
 which this directory was first vendored for, was retired in #395; the
 `homepage-palette.css` sections below describe a file nothing reads any more.
 
@@ -9,7 +10,8 @@ which this directory was first vendored for, was retired in #395; the
 | File | What it is |
 |---|---|
 | `design-tokens.css` | `tokens.css` from [`@brignano/design`](https://github.com/brignano/design), **verbatim**. The source of truth for colour, type, space, shape and motion. |
-| `design-tokens.version` | The version that file came from. |
+| `components.css`, `app-shell.css`, `platform-shell.css` | `components.css`, `templates/app-shell.css` and `templates/platform-shell.css` from the same package, **verbatim**: the platform shell (top bar, rail, Apps popover, cross-fade). Load order on a page: tokens, components, app-shell, platform-shell. |
+| `design-tokens.version` | The version all four came from (0.19.0). |
 | `homepage-palette.css` | **Generated** from the tokens. Do not edit. |
 | `fonts/` | Geist (latin, variable) from `@fontsource-variable/geist`, and its licence. |
 
@@ -20,11 +22,11 @@ whole install.
 
 ```sh
 ./scripts/update-design-tokens.sh            # refresh at the pinned versions
-./scripts/update-design-tokens.sh 0.10.1     # move to a version, or `latest`
+./scripts/update-design-tokens.sh 0.19.0     # move to a version, or `latest`
 ./scripts/update-design-tokens.sh --check    # what CI runs; offline
 ```
 
-The script fetches both packages from the npm registry, writes the versions it
+The script fetches both packages (tokens, components and the two shell templates from the design package, Geist from fontsource) from the npm registry, writes the versions it
 actually took, and regenerates `homepage-palette.css`. Then
 `docker compose up -d --force-recreate dashboard` on the box — or just a
 restart, since `assets/` is a directory mount and file replacements inside it

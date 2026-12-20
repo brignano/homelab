@@ -1,9 +1,7 @@
 {
-  "_comment": "Every tile on the home page, in order. A featured section is shown as big cards near the top (Things I built); the rest are rows of app tiles further down. href uses {domain} for HOMELAB_DOMAIN. probe is the blackbox `instance` in Prometheus that says Up or Down (docker/monitoring/prometheus/prometheus.yml); container is a scale-to-zero desktop, shown Asleep or Running from cAdvisor without waking it. scripts/check-dashboard.sh checks this file against the Caddyfile and the probes.",
+  "_comment": "Every tile on the home page, in order, and every app behind the shell's app-grid button (platform/shell.js lists every tile whose href is not on the home domain itself). Work, Ideas, Architecture and Status are first-party pages in the shell's rail, not tiles. A featured section is shown as big cards (Things I built); the rest are rows of app tiles further down. href uses {domain} for HOMELAB_DOMAIN. probe is the blackbox `instance` in Prometheus that says Up or Down (docker/monitoring/prometheus/prometheus.yml); container is a scale-to-zero desktop, shown Asleep or Running from cAdvisor without waking it. scripts/check-dashboard.sh checks this file against the Caddyfile and the probes.",
   "sections": [
     { "name": "Things I built", "featured": true, "tiles": [
-      { "name": "Work", "href": "https://work.{domain}", "icon": "work.svg", "desc": "Everything I'm building, live from GitHub", "probe": "http://caddy/health" },
-      { "name": "Ideas", "href": "https://work.{domain}/ideas/", "icon": "ideas.svg", "desc": "Every idea and how close it is to building", "probe": "http://caddy/health" },
       { "name": "Photo & clip review", "href": "https://review.{domain}", "icon": "review.svg", "desc": "Sort home videos and move old ones to cold storage", "probe": "http://clipreview:8000/" },
       { "name": "brignano.io", "href": "https://brignano.io", "icon": "brignano.svg", "inkIcon": true, "desc": "My website", "probe": "https://brignano.io/" }
     ]},

@@ -11,12 +11,15 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       # The design tokens and font (docker/dashboard/assets). Read-only.
       - ../dashboard/assets:/srv/design:ro
-      # The Work page's static files (docker/work/site), served at work.<domain>.
+      # The Work page's static files (docker/work/site), served at <domain>/work/.
       - ../work/site:/srv/work:ro
-      # The Ideas page (docker/ideas/site), served at work.<domain>/ideas/.
+      # The Ideas page (docker/ideas/site), served at <domain>/ideas/.
+      # (The Status and Architecture pages are in docker/dashboard/site, the
+      # /srv/home mount below, at <domain>/status/ and /architecture/.)
       - ../ideas/site:/srv/ideas:ro
       # The nightly fleet map (scripts/fleet-map.sh, #442), served at
-      # work.<domain>/map/. The `current` symlink inside moves atomically, so
+      # <domain>/architecture/view/ (framed by the Architecture page). The
+      # `current` symlink inside moves atomically, so
       # mount the folder that holds it, not a version.
       - ${HL_FLEET_MAP_DIR:-/var/lib/homelab/fleet-map}/www:/srv/fleet-map:ro
       # The home page at the bare domain (docker/dashboard/site) and its tile

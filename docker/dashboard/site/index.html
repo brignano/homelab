@@ -3,63 +3,126 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>homelab</title>
+<title>Home · Homelab</title>
 <meta name="description" content="Every service on the box, in one place.">
+<meta name="color-scheme" content="light dark">
 <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
+<!-- The platform shell (homelab#461): the design system's tokens, components,
+     app shell and platform shell, vendored at /assets by
+     scripts/update-design-tokens.sh, then the local glue and the page's own
+     styles. The header, rail and Apps popover below are the same on all five
+     pages (tests/shell.test.mjs); platform/shell.js brings them to life. -->
+<link rel="preload" href="/assets/design-tokens.css" as="style">
+<link rel="preload" href="/assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/design-tokens.css">
+<link rel="stylesheet" href="/assets/components.css">
+<link rel="stylesheet" href="/assets/app-shell.css">
+<link rel="stylesheet" href="/assets/platform-shell.css">
+<link rel="stylesheet" href="/platform/shell.css">
 <link rel="stylesheet" href="/app.css">
 <script src="/work-data.js" defer></script>
 <script src="/app.js" defer></script>
+<script src="/platform/shell.js" defer blocking="render"></script>
 </head>
 <body>
-<div class="wrap">
-  <header class="top">
-    <div class="brand"><img src="/icons/favicon.svg" alt=""><span id="host">homelab</span></div>
-    <button class="tbtn" type="button" id="theme" aria-label="Switch light or dark">Light / dark</button>
-  </header>
-
-  <section class="hero" aria-labelledby="pitch">
-    <div class="pitchcol">
-      <div class="eyebrow">Anthony's homelab · running in the closet</div>
-      <h1 id="pitch">A tiny computer that runs our movies, smart home and a private AI.</h1>
-      <p class="pitch">Everything below lives on one small box at home, not in someone else's cloud. These numbers are live.</p>
-      <details class="why"><summary>About this box</summary><p>Everything below lives on one small box at home, not in someone else's cloud. These numbers are live.</p></details>
+<div class="app-shell platform-shell" data-sidebar="expanded">
+  <div class="app-shell-grid">
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="site-brand" href="/"><img src="/icons/favicon.svg" alt="" width="24" height="24"><span class="platform-name">Homelab</span></a>
+        <span class="platform-crumb">Home</span>
+        <button type="button" class="platform-page-button" popovertarget="app-nav">Home<span class="visually-hidden">, switch page</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+        <div class="site-actions">
+          <button type="button" class="btn btn-ghost btn-icon" id="theme" aria-label="Switch light or dark"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></button>
+          <button type="button" class="btn btn-ghost btn-icon" popovertarget="platform-apps" aria-label="Apps"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg></button>
+        </div>
+      </div>
+    </header>
+    <div class="popover platform-apps" id="platform-apps" popover>
+      <p class="platform-apps-title" id="apps-title">Apps</p>
+      <ul aria-labelledby="apps-title"></ul>
     </div>
-    <div class="facts" id="facts"></div>
-    <div class="orbit" id="orbit" role="img" aria-label="Checking services">
-      <svg viewBox="0 0 240 240" aria-hidden="true">
-        <circle cx="120" cy="120" r="104" class="track"/>
-        <circle cx="120" cy="120" r="104" class="arc" id="arc" transform="rotate(-90 120 120)"/>
-        <circle cx="120" cy="120" r="84" class="dots"/>
-        <g class="dot"><circle cx="120" cy="36" r="5"/></g>
-      </svg>
-      <div class="c"><b id="upn">–</b><span id="upword">checking</span></div>
-    </div>
-  </section>
+    <nav class="app-sidebar" id="app-nav" popover aria-label="Pages">
+      <div class="app-sidebar-section">
+        <ul>
+          <li><a href="/"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span class="app-sidebar-label">Home</span><span class="platform-hint">How the box is doing</span></a></li>
+          <li><a href="/work/"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><rect x="3" y="4" width="6" height="6" rx="1"/></svg><span class="app-sidebar-label">Work</span><span class="platform-hint">Issues and PRs across repos</span></a></li>
+          <li><a href="/ideas/"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg><span class="app-sidebar-label">Ideas</span><span class="platform-hint">The ideas ledger, scored</span></a></li>
+          <li><a href="/architecture/"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/></svg><span class="app-sidebar-label">Architecture</span><span class="platform-hint">Every repo, redrawn nightly</span></a></li>
+          <li><a href="/status/"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg><span class="app-sidebar-label">Status</span><span class="platform-hint">Every service, up or down</span></a></li>
+        </ul>
+      </div>
+      <button type="button" class="btn btn-ghost btn-icon app-sidebar-toggle" aria-controls="app-nav" aria-expanded="true" aria-label="Collapse sidebar"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg><span class="platform-toggle-label" aria-hidden="true">Collapse</span></button>
+    </nav>
+    <main class="app-main" id="main">
+      <div class="wrap">
+        <section class="hero" aria-labelledby="pitch">
+          <div class="pitchcol">
+            <div class="eyebrow">Anthony's homelab · running in the closet</div>
+            <h1 id="pitch">A tiny computer that runs our movies, smart home and a private AI.</h1>
+            <p class="pitch">Everything below lives on one small box at home, not in someone else's cloud. These numbers are live.</p>
+            <details class="why"><summary>About this box</summary><p>Everything below lives on one small box at home, not in someone else's cloud. These numbers are live.</p></details>
+          </div>
+          <div class="facts" id="facts"></div>
+          <div class="orbit" id="orbit" role="img" aria-label="Checking services">
+            <svg viewBox="0 0 240 240" aria-hidden="true">
+              <circle cx="120" cy="120" r="104" class="track"/>
+              <circle cx="120" cy="120" r="104" class="arc" id="arc" transform="rotate(-90 120 120)"/>
+              <circle cx="120" cy="120" r="84" class="dots"/>
+              <g class="dot"><circle cx="120" cy="36" r="5"/></g>
+            </svg>
+            <div class="c"><b id="upn">–</b><span id="upword">checking</span></div>
+          </div>
+        </section>
 
-  <section aria-labelledby="built-h" id="builtsec" hidden>
-    <h2 id="built-h">Things I built</h2>
-    <div class="built" id="built"></div>
-  </section>
+        <section aria-labelledby="sect-h">
+          <h2 id="sect-h">Around the platform</h2>
+          <div class="sects" id="sects">
+        <a class="sect platform-card" href="/work/" id="s-work">
+          <span class="sect-h"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><rect x="3" y="4" width="6" height="6" rx="1"/></svg>Work</span>
+          <b id="s-work-n">–</b>
+          <span class="sect-d" id="s-work-d">Open issues and PRs</span>
+        </a>
+        <a class="sect platform-card" href="/ideas/" id="s-ideas">
+          <span class="sect-h"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>Ideas</span>
+          <b id="s-ideas-n">–</b>
+          <span class="sect-d" id="s-ideas-d">The ideas ledger</span>
+        </a>
+        <a class="sect platform-card" href="/architecture/" id="s-architecture">
+          <span class="sect-h"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/></svg>Architecture</span>
+          <b id="s-architecture-n">Nightly</b>
+          <span class="sect-d" id="s-architecture-d">Every repo, redrawn each night</span>
+        </a>
+        <a class="sect platform-card" href="/status/" id="s-status">
+          <span class="sect-h"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg>Status</span>
+          <b id="s-status-n">–</b>
+          <span class="sect-d" id="s-status-d">Every service, up or down</span>
+        </a>
+          </div>
+        </section>
 
-  <section aria-labelledby="work-h">
-    <div class="row-h"><h2 id="work-h">What I'm building</h2><a class="more" id="worklink" href="#">Open Work →</a></div>
-    <div class="work" id="work"></div>
-  </section>
+        <section aria-labelledby="box-h">
+          <h2 id="box-h">The box right now</h2>
+          <div class="stats" id="stats"></div>
+          <div class="hint">Tap a card for details</div>
+          <div class="detail" id="detail" hidden></div>
+        </section>
 
-  <section aria-labelledby="box-h">
-    <h2 id="box-h">The box right now</h2>
-    <div class="stats" id="stats"></div>
-    <div class="hint">Tap a card for details</div>
-    <div class="detail" id="detail" hidden></div>
-  </section>
+        <section aria-labelledby="built-h" id="builtsec" hidden>
+          <h2 id="built-h">Things I built</h2>
+          <div class="built" id="built"></div>
+        </section>
 
-  <div class="groups" id="groups"></div>
+        <div class="groups" id="groups"></div>
 
-  <nav class="links" id="links" aria-label="Links"></nav>
-  <div class="foot" id="foot">Loading…</div>
+        <nav class="links" id="links" aria-label="Links"></nav>
+        <div class="foot" id="foot">Loading…</div>
+      </div>
+    </main>
+  </div>
 </div>
 </body>
 </html>
