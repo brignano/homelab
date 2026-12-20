@@ -210,6 +210,10 @@ services:
       - alloy_data:/var/lib/alloy/data
     ports:
       - "127.0.0.1:12345:12345"
+      # OTLP for scripts/claude-relay-pull.sh, a host cron job (homelab#466).
+      # Loopback only: from anywhere else it is reached through Caddy's
+      # otel.<domain> route, which checks the token.
+      - "127.0.0.1:4318:4318"
     networks:
       - monitoring
     depends_on:

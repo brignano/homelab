@@ -15,7 +15,7 @@
       }
     ]
   },
-  "description": "Claude Code sessions on the Mac and the PC: which are working, waiting on you or stalled, what they cost, and which tools they run. Fed by Claude Code's OpenTelemetry export and the fleet plugin's session hook (homelab#466, ai-tools#145).",
+  "description": "Claude Code sessions in cloud threads and on the Mac and the PC: which are working, waiting on you or stalled, what they cost, and which tools they run. Fed by Claude Code's OpenTelemetry export and the fleet plugin's session hook (homelab#466, ai-tools#145).",
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 1,
@@ -379,7 +379,7 @@
         "x": 0,
         "y": 4
       },
-      "description": "One row per Claude Code session seen in 30 days. State is the last hook event; Open means the process is still running. Newest activity first.",
+      "description": "One row per Claude Code session seen in 30 days: cloud threads (through the claude-relay Worker) and the Mac or PC. State is the last hook event; Open means the process is still running. Cloud thread opens the session. Newest activity first.",
       "targets": [
         {
           "datasource": {
@@ -399,7 +399,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "max by (session_id, device, vcs_repository_name) (last_over_time(claude_code_session_count[30d]))",
+          "expr": "max by (session_id, device, vcs_repository_name, ccr_session_id) (last_over_time(claude_code_session_count[30d]))",
           "instant": true,
           "range": false,
           "format": "table",
@@ -462,7 +462,8 @@
               "Value #A": 4,
               "Value #D": 5,
               "Value #E": 6,
-              "session_id": 7
+              "ccr_session_id": 7,
+              "session_id": 8
             },
             "renameByName": {
               "vcs_repository_name": "Repo",
@@ -472,7 +473,8 @@
               "Value #A": "Last activity",
               "Value #D": "Cost",
               "Value #E": "Tokens",
-              "session_id": "Session"
+              "session_id": "Session",
+              "ccr_session_id": "Cloud thread"
             }
           }
         },
@@ -605,6 +607,24 @@
                 "value": {
                   "type": "color-text"
                 }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Cloud thread"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open the session",
+                    "url": "https://claude.ai/code/${__value.raw}",
+                    "targetBlank": true
+                  }
+                ]
               }
             ]
           }

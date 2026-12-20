@@ -55,8 +55,12 @@ actually writes (`scripts/check-observability.sh`).
 
 ## Claude Code sessions
 
-homelab#466. Claude Code on the Mac and the PC exports OpenTelemetry (metrics
-and events) to `https://otel.$HOMELAB_DOMAIN`. Caddy checks the bearer token
+homelab#466. **Cloud sessions** (project threads) can't reach the box, so they
+export to the `claude-relay` Worker (`workers/claude-relay`) and
+`scripts/claude-relay-pull.sh` replays what they left into Alloy on
+`127.0.0.1:4318` every minute (`homelab_claude_relay_*` says whether it ran).
+Claude Code on the Mac and the PC exports OpenTelemetry (metrics and events)
+straight to `https://otel.$HOMELAB_DOMAIN`. Caddy checks the bearer token
 (`CLAUDE_OTEL_TOKEN` in `docker/proxy/.env`), passes only `POST /v1/metrics`
 and `POST /v1/logs`, and hands them to Alloy on `alloy:4318` (no host port).
 Alloy deletes the email and account ids, then writes metrics to Prometheus
@@ -70,8 +74,8 @@ OTLP endpoint (`service_name="claude-code"`, attributes as structured metadata).
 | `claude_code_cost_usage`, `claude_code_token_usage` | Claude Code | Running totals per session (USD estimate, tokens by `type`). |
 | `{service_name="claude-code"} \| event_name="api_request"` / `"tool_result"` | Claude Code, in Loki | One line per request / tool call, with `cost_usd`, tokens, `tool_name`, `success`. No prompt text or tool inputs. |
 
-**Stalled** = still open, no hook event for 2 days. **Cloud sessions** don't
-appear: they can't reach the box, and nothing here is internet-reachable.
+**Stalled** = still open, no hook event for 2 days. Cloud rows carry
+`ccr_session_id`, which the table links to the session.
 
 Client setup (one `secrets.env` block per machine, plus the hook in the fleet
 plugin) is in brignano/ai-tools#145. To check the pipe from a machine:
