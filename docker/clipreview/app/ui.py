@@ -84,12 +84,12 @@ nav.seg a[aria-current]{background:var(--action,var(--i));color:var(--on-action,
 button:not(.menu-item):not(.select-menu){font:inherit;font-weight:550;min-height:2.5rem;padding:var(--s2) var(--s4);border-radius:var(--radius-sm);
   color:var(--ink);background:var(--card);border:1px solid var(--line-control);cursor:pointer;
   display:inline-flex;gap:var(--s2);align-items:center;justify-content:center;transition:background var(--dur-fast) var(--ease)}
-button:not(.menu-item):not(.select-menu):hover{background:var(--surface-hover)}
+@media (hover:hover){button:not(.menu-item):not(.select-menu):hover{background:var(--surface-hover)}}
 button:not(.menu-item):not(.select-menu):active{background:var(--surface-active)}
 button:not(.menu-item):not(.select-menu):disabled{color:var(--i-disabled-ink);background:transparent;border-color:var(--line);cursor:default}
 kbd{font:var(--text-xs) var(--mono);color:var(--slate);border:1px solid var(--line);border-radius:4px;padding:0 var(--s1)}
 button.primary{background:var(--i)!important;color:var(--on-i)!important;border-color:transparent!important}
-button.primary:hover{background:var(--i-hover)!important}
+@media (hover:hover){button.primary:hover{background:var(--i-hover)!important}}
 button.primary kbd{color:inherit;border-color:currentColor;opacity:.8}
 /* quiet: no border until hovered (undo, rotate, previous, next, More) */
 button.ghost{border-color:transparent!important;background:transparent!important;color:var(--ink-soft)!important}
@@ -102,7 +102,7 @@ button.on{box-shadow:inset 0 0 0 2px var(--i-ink)}
 .ico{flex:none}
 
 input[type=checkbox]:not(.switch){accent-color:var(--i);width:1.1rem;height:1.1rem;margin:0}
-input[type=search]{font:inherit;color:var(--ink);background-color:var(--card);border:1px solid var(--line-control);
+input[type=search]{font-family:inherit;font-weight:inherit;line-height:inherit;color:var(--ink);background-color:var(--card);border:1px solid var(--line-control);
   border-radius:var(--radius-sm);padding:var(--s1) var(--s3);min-height:2.5rem}
 label{display:inline-flex;gap:var(--s2);align-items:center;color:var(--ink-soft);font-size:var(--text-sm)}
 main{flex:1;min-height:0;display:flex;gap:var(--s4);padding:var(--s4)}
@@ -140,10 +140,8 @@ select.swapped{display:none!important}
 .select-menu{min-height:2.5rem}
 .select-menu:disabled{color:var(--disabled-ink,var(--slate));cursor:default;opacity:.6}
 
-/* iPhone: no double-tap zoom, and no zoom into a field under 16px (homelab#488,
-   until brignano/design#251). !important because pages size their own fields. */
-:where(*){touch-action:manipulation}
-@media (pointer:coarse){input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select{font-size:max(1rem,var(--text-base))!important}}
+/* Field text size only with a mouse: on touch the design system sizes fields to 16px so iPhone doesn't zoom */
+@media (pointer:fine){input[type=search]{font-size:inherit}}
 @media (pointer:coarse){button:not(.menu-item),input[type=search]{min-height:44px}
   label{min-height:44px}input[type=checkbox]:not(.switch){width:1.25rem;height:1.25rem}button.icon{width:44px}}
 @media (max-width:760px){
@@ -169,7 +167,7 @@ select.swapped{display:none!important}
 @supports (padding:max(0px)){footer{padding-bottom:max(var(--s3),env(safe-area-inset-bottom))}}
 """
 
-V = "?v=sift2"  # bump when an icon or a shared stylesheet changes: they are cached for a day
+V = "?v=sift3"  # bump when an icon or a shared stylesheet changes: they are cached for a day
 
 HEAD = ('<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
         '<meta name="theme-color" content="#111114" media="(prefers-color-scheme: dark)">'

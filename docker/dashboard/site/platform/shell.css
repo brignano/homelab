@@ -18,12 +18,6 @@ html, body { margin: 0; background: var(--bg); color: var(--ink); }
 body { font-family: var(--sans); -webkit-font-smoothing: antialiased; }
 [hidden] { display: none !important; }
 
-/* iPhone: no double-tap zoom (homelab#488). Safari zooms on a double tap
-   unless touch-action says otherwise; manipulation keeps pinch zoom and
-   scrolling. Zero specificity, so anything that needs its own gestures still
-   sets touch-action and wins. Comes out once brignano/design#251 ships. */
-:where(*) { touch-action: manipulation; }
-
 /* Pages size themselves from this box (@container page), not from the viewport. */
 .app-main { container: page / inline-size; }
 
@@ -85,13 +79,9 @@ body { font-family: var(--sans); -webkit-font-smoothing: antialiased; }
 /* While a drop-down is open the page under it doesn't scroll. */
 .platform-shell:has(:popover-open) .app-main { overflow: hidden; }
 
-/* A tap is not a hover: no grey flash or stuck grey on phones. */
+/* A tap is not a hover: no grey flash on phones. (Stuck hover is the design
+   system's job since 0.20.1: its hover fills only apply with a mouse.) */
 .platform-shell :is(a, button) { -webkit-tap-highlight-color: transparent; }
-@media (hover: none) {
-  .platform-shell .app-sidebar a:hover:not([aria-current]),
-  .platform-shell .platform-page-button:hover,
-  .platform-shell .platform-app:hover { background-color: transparent; }
-}
 
 /* Apps pop-out, calmer (his iPhone review): the app's own icon sits on the
    panel with no box around it, and there is no new-tab badge on each tile.
