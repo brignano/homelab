@@ -26,6 +26,13 @@
   if (!shell) return;
   const nav = shell.querySelector('.app-sidebar');
 
+  // The bar's real height, so the phone drop-downs sit right under it in a
+  // browser without anchor positioning (Safari on iPhone).
+  const bar = shell.querySelector('.site-header');
+  const barHeight = () => root.style.setProperty('--platform-bar-h', bar.offsetHeight + 'px');
+  barHeight();
+  if ('ResizeObserver' in window) new ResizeObserver(barHeight).observe(bar);
+
   // Current page: the rail link whose path is the longest prefix of this one.
   const path = location.pathname.replace(/index\.html$/, '');
   const links = [...nav.querySelectorAll('a[href]')];

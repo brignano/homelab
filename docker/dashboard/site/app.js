@@ -334,12 +334,8 @@ function renderTiles() {
   $('built').innerHTML = built.map(t =>
     '<a class="feat" href="' + esc(href(t.href)) + '"><span class="ic">' + icon(t) + '</span>' + status(t) + '<span class="n">' + esc(t.name) + '</span><span class="d">' + esc(t.desc) + '</span></a>'
   ).join('');
-  // The other sections share one even grid of small tiles, in section order,
-  // so short and long sections never leave gaps between them.
-  $('groups').innerHTML = '<section aria-labelledby="apps-h"><h2 id="apps-h">Apps on the box</h2><div class="apps">' +
-    SERVICES.sections.filter(s => !s.featured).flatMap(s => s.tiles).map(t =>
-      '<a class="app" href="' + esc(href(t.href)) + '"><span class="ic">' + icon(t) + '</span>' + status(t) + '<span class="n">' + esc(t.name) + '</span><span class="d">' + esc(t.desc) + '</span></a>'
-    ).join('') + '</div></section>';
+  // Third-party apps live only behind the bar's grid button (Anthony,
+  // 2026-12-20: tiles here too read as a duplicate). Status lists them all.
   const links = (SERVICES.links || []).filter(l => !/\{healthchecks\}/.test(l.href) || CONF.healthchecks);
   $('links').innerHTML = links.map(l => '<a href="' + esc(href(l.href)) + '">' + esc(l.name) + '</a>').join('');
 }
