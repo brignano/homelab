@@ -14,10 +14,11 @@ main{display:block;overflow:auto;padding:0;scroll-behavior:smooth}
   padding:var(--s4);background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow-1)}
 #f label{display:flex;flex-direction:column;align-items:stretch;gap:var(--s1);font-size:var(--text-xs);font-weight:600;
   color:var(--slate);text-transform:uppercase;letter-spacing:.04em;min-width:0}
-#f input:not([type=checkbox]),#f select{width:100%;min-height:2.5rem;font:inherit;font-size:var(--text-base);font-weight:500;
+#f input:not([type=checkbox]),#f select{width:100%;min-height:2.5rem;font-family:inherit;line-height:inherit;font-weight:500;
   text-transform:none;letter-spacing:0;color:var(--ink);background-color:var(--bg);border:1px solid var(--line-control);
   border-radius:var(--radius-sm);padding:0 var(--s3)}
 #f select{padding-right:2.25rem}
+@media (pointer:fine){#f input:not([type=checkbox]),#f select{font-size:var(--text-base)}}
 #f input::placeholder{color:var(--slate);opacity:.7}
 #f .wide{grid-column:span 2}
 #f .tog{flex-direction:row;align-items:center;gap:var(--s2);align-self:end;min-height:2.5rem;font-size:var(--text-sm);

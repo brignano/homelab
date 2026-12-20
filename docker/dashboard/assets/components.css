@@ -20,6 +20,26 @@
 
 @layer brignano.components;
 
+/* ── Touch base (issue 251) ────────────────────────────────────────────────────
+   Two iPhone Safari zooms nobody asked for, stopped once for every site.
+   Pinch zoom stays: never set user-scalable=no or maximum-scale.
+   - Double tap: manipulation keeps panning and pinch zoom and drops
+     double-tap zoom. Zero specificity, so a component that needs its own
+     gestures (a map, a drawing pad) sets touch-action and wins.
+   - Focus: Safari zooms into a text field under 16px. On a touch screen
+     every text-like field is at least 16px, inside .field or not (a search
+     box in a menu, a filter in a rail). Desktop sizes don't change. A site
+     that sets its own font or font-size on inputs keeps it at 1rem or more
+     on coarse pointers. */
+@layer brignano.components {
+  :where(*) { touch-action: manipulation; }
+
+  @media (pointer: coarse) {
+    input:where(:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file'], [type='hidden'], [type='submit'], [type='button'], [type='reset'], [type='image'])),
+    textarea, select { font-size: max(1rem, 16px); }
+  }
+}
+
 /* ── Button and link (#47) ────────────────────────────────────────────────
    <button class="btn btn-primary">Save</button>
    <a class="btn btn-secondary" href="…">Cancel</a>
@@ -55,6 +75,13 @@
     border-radius: var(--radius-control);
     background: transparent;
     color: var(--ink);
+    /* iOS's grey tap box goes: the press colour is the one feedback (issue 247). */
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* Colour moves only while a button is hovered or pressed (issue 247). A page
+     load, a theme switch or anything else that restyles a button lands at
+     once, so buttons never fade in looking lit. Leaving hover is instant. */
+  .btn:is(:hover, :active) {
     transition: background-color var(--duration-fast) var(--ease), border-color var(--duration-fast) var(--ease), scale var(--duration-fast) var(--ease);
   }
   /* Pressing a button answers the press (ADR-0015): it settles by 2%. Not on a
@@ -66,22 +93,27 @@
   .btn > svg { flex: none; width: 1.25em; height: 1.25em; }
   .btn:focus-visible { outline: 2px solid var(--action-ink); outline-offset: 2px; }
 
-  .btn:hover, .btn-secondary:hover { background: var(--surface-hover); }
+  /* Hover fills are for a mouse (issue 247): touch browsers keep :hover on the
+     last thing tapped, so a tapped button would stay lit. On touch a button
+     shows its press (:active) and nothing after it. Every hover fill in this
+     file sits under @media (hover: hover) for the same reason. */
+  @media (hover: hover) { .btn:hover, .btn-secondary:hover { background: var(--surface-hover); } }
   .btn:active, .btn-secondary:active { background: var(--surface-active); }
   .btn-secondary { border-color: var(--line-control); background: transparent; color: var(--ink); }
 
   .btn-primary { border-color: transparent; background: var(--action); color: var(--on-action); }
-  .btn-primary:hover { background: var(--action-hover); }
+  @media (hover: hover) { .btn-primary:hover { background: var(--action-hover); } }
   .btn-primary:active { background: var(--action-pressed); }
 
   .btn-ghost { border-color: transparent; background: transparent; color: var(--action-ink); }
-  .btn-ghost:is(:hover, :active) { background: var(--action-surface); }
+  .btn-ghost:active { background: var(--action-surface); }
+  @media (hover: hover) { .btn-ghost:hover { background: var(--action-surface); } }
 
   /* Danger has its own fills (--danger-fill…), not the state hue: in dark
      --danger is a pale rust meant to be read, the button a deep one meant
      to be pressed. Hover and press step darker, like the primary. */
   .btn-danger { border-color: transparent; background: var(--danger-fill); color: var(--on-danger); }
-  .btn-danger:hover { background: var(--danger-fill-hover); }
+  @media (hover: hover) { .btn-danger:hover { background: var(--danger-fill-hover); } }
   .btn-danger:active { background: var(--danger-fill-pressed); }
 
   .btn-sm { min-height: 32px; padding: 0 var(--space-3); font-size: var(--text-xs); line-height: 16px; }
@@ -119,7 +151,7 @@
   @keyframes spinner-spin { to { transform: rotate(1turn); } }
 
   .link { color: var(--action-ink); text-decoration: underline; text-underline-offset: 3px; border-radius: 2px; }
-  .link:hover { color: var(--action-ink-hover); }
+  @media (hover: hover) { .link:hover { color: var(--action-ink-hover); } }
   .link:focus-visible { outline: 2px solid var(--action-ink); outline-offset: 2px; }
 
   /* A link that leaves the site (issue 207): it opens in a new tab and says so.
@@ -166,7 +198,7 @@
   /* Under reduced motion tokens.css stops the spin: a still arc, and
      aria-busy still says the button is working. */
   @media (prefers-reduced-motion: reduce) {
-    .btn { transition: none; }
+    .btn, .btn:is(:hover, :active) { transition: none; }
   }
 }
 
@@ -225,7 +257,7 @@
   }
 
   /* Hover darkens the edge: --line-strong would drop it under 3:1 (DESIGN.md §4). */
-  .field :is(input:where(:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file'], [type='hidden'], [type='submit'], [type='button'], [type='reset'], [type='image'])), textarea, select):hover, .field-affix:hover { border-color: var(--ink-soft); }
+  @media (hover: hover) { .field :is(input:where(:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file'], [type='hidden'], [type='submit'], [type='button'], [type='reset'], [type='image'])), textarea, select):hover, .field-affix:hover { border-color: var(--ink-soft); } }
   .field :is(input:where(:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file'], [type='hidden'], [type='submit'], [type='button'], [type='reset'], [type='image'])), textarea, select):focus-visible { outline: 2px solid var(--action-ink); outline-offset: 2px; }
 
   .field [aria-invalid='true'], .field [aria-invalid='true']:hover,
@@ -306,13 +338,13 @@
     background-position: center;
   }
   .choice > input[type='radio']:not(.switch) { border-radius: 50%; } /* (0,3,1), after the base rule */
-  .choice > input:is([type='checkbox'], [type='radio']):not(.switch):not(:disabled):hover { border-color: var(--ink-soft); }
+  @media (hover: hover) { .choice > input:is([type='checkbox'], [type='radio']):not(.switch):not(:disabled):hover { border-color: var(--ink-soft); } }
   .choice > input:is([type='checkbox']:is(:checked, :indeterminate), [type='radio']:checked):not(.switch) {
     border-color: transparent;
     background-color: var(--action);
     color: var(--on-action);
   }
-  .choice > input:is([type='checkbox']:is(:checked, :indeterminate), [type='radio']:checked):not(.switch):not(:disabled):hover { background-color: var(--action-hover); }
+  @media (hover: hover) { .choice > input:is([type='checkbox']:is(:checked, :indeterminate), [type='radio']:checked):not(.switch):not(:disabled):hover { background-color: var(--action-hover); } }
   .choice > input[type='radio']:checked { background-image: radial-gradient(circle, currentColor 0 3.5px, transparent 4px); }
   .choice > input[type='checkbox']:indeterminate { background-image: linear-gradient(currentColor, currentColor); background-size: 10px 2px; }
   .choice > input:is([type='checkbox'], [type='radio']):not(.switch):disabled { border-color: transparent; background-color: var(--disabled); color: var(--disabled-ink); cursor: not-allowed; }
@@ -358,8 +390,10 @@
     transition: background-position var(--duration-fast) var(--ease), background-color var(--duration-fast) var(--ease);
   }
   .switch:checked { border-color: transparent; background-color: var(--action); background-position: 100% 50%; color: var(--on-action); }
-  .switch:not(:disabled):hover { border-color: var(--ink-soft); }
-  .switch:checked:not(:disabled):hover { border-color: transparent; background-color: var(--action-hover); }
+  @media (hover: hover) {
+    .switch:not(:disabled):hover { border-color: var(--ink-soft); }
+    .switch:checked:not(:disabled):hover { border-color: transparent; background-color: var(--action-hover); }
+  }
   .switch:focus-visible { outline: 2px solid var(--action-ink); outline-offset: 2px; }
   .switch:disabled { border-color: transparent; background-color: var(--disabled); color: var(--disabled-ink); cursor: not-allowed; }
   /* In a .choice row the switch sits in the first column like a checkbox. */
@@ -395,7 +429,7 @@
     transition: background-color var(--duration-fast) var(--ease);
   }
   .segmented > label > input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
-  .segmented > label:not(:has(:disabled)):hover { background-color: var(--surface-hover); }
+  @media (hover: hover) { .segmented > label:not(:has(:disabled)):hover { background-color: var(--surface-hover); } }
   .segmented > label:has(:checked), .segmented > label:has(:checked):hover { background-color: var(--action); color: var(--on-action); }
   .segmented > label:has(:focus-visible) { outline: 2px solid var(--action-ink); outline-offset: 2px; }
   .segmented > label:has(:disabled) { color: var(--disabled-ink); cursor: not-allowed; }
@@ -461,7 +495,7 @@
     user-select: none;
     transition: background-color var(--duration-fast) var(--ease), border-color var(--duration-fast) var(--ease);
   }
-  .chip:hover:not(:disabled) { background-color: var(--surface-hover); }
+  @media (hover: hover) { .chip:hover:not(:disabled) { background-color: var(--surface-hover); } }
   .chip[aria-pressed='true'], .chip[aria-pressed='true']:hover:not(:disabled) { border-color: transparent; background-color: var(--action); color: var(--on-action); }
   .chip:focus-visible { outline: 2px solid var(--action-ink); outline-offset: 2px; }
   .chip:disabled { border-color: var(--line); color: var(--disabled-ink); cursor: not-allowed; }
@@ -652,7 +686,7 @@
     cursor: pointer;
   }
   .tag-remove > svg { width: 14px; height: 14px; }
-  .tag-remove:hover { background-color: var(--surface-hover); color: var(--ink); }
+  @media (hover: hover) { .tag-remove:hover { background-color: var(--surface-hover); color: var(--ink); } }
   .tag-remove:focus-visible { outline: 2px solid var(--action-ink); outline-offset: 2px; }
 
   @media (pointer: coarse) {
@@ -720,8 +754,10 @@
   .card-link .card-title a::after { content: ''; position: absolute; inset: 0; z-index: 0; }
   /* Zero-specificity so components that position their own parts (for example .segmented) still win. */
   :where(.card-link :is(a, button, input, select, textarea, label):not(.card-title a)) { position: relative; z-index: var(--z-raised); }
-  .card-link:hover { background-color: var(--surface-hover); box-shadow: var(--shadow-3); }
-  .card-link:hover .card-title a { text-decoration: underline; text-underline-offset: 3px; }
+  @media (hover: hover) {
+    .card-link:hover { background-color: var(--surface-hover); box-shadow: var(--shadow-3); }
+    .card-link:hover .card-title a { text-decoration: underline; text-underline-offset: 3px; }
+  }
   /* The ring moves to the card only where :has() works; elsewhere the link keeps its own ring. */
   .card-link:has(.card-title a:focus-visible) { outline: 2px solid var(--action-ink); outline-offset: 2px; }
   .card-link:has(.card-title a:focus-visible) .card-title a { outline: none; }
@@ -928,7 +964,7 @@
     font-weight: var(--weight-medium);
     text-decoration: none;
   }
-  .site-nav a:hover { color: var(--ink); }
+  @media (hover: hover) { .site-nav a:hover { color: var(--ink); } }
   .site-nav a[aria-current='page'] {
     color: var(--ink);
     text-decoration: underline 2px var(--action);
@@ -988,7 +1024,7 @@
   .site-footer-heading { margin: 0 0 var(--space-2); color: var(--ink); font-size: var(--text-sm); font-weight: var(--weight-semibold); }
   .site-footer ul { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
   .site-footer a { color: var(--ink-soft); text-decoration: none; }
-  .site-footer a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+  @media (hover: hover) { .site-footer a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; } }
   .site-footer ul a { display: inline-flex; align-items: center; min-height: 28px; }
   .site-footer-legal {
     display: flex;
@@ -1258,12 +1294,14 @@
     cursor: pointer;
   }
   .menu-item > svg { flex: none; width: 16px; height: 16px; color: var(--ink-soft); }
-  .menu-item:hover, .menu-item:focus-visible { background-color: var(--surface-hover); color: var(--ink); }
+  .menu-item:focus-visible { background-color: var(--surface-hover); color: var(--ink); }
+  @media (hover: hover) { .menu-item:hover { background-color: var(--surface-hover); color: var(--ink); } }
   .menu-item:active { background-color: var(--surface-active); color: var(--ink); }
   .menu-item:focus-visible { outline: 2px solid var(--action-ink); outline-offset: -2px; }
   .menu-item-hint { margin-inline-start: auto; padding-inline-start: var(--space-3); color: var(--ink-soft); font-size: var(--text-xs); }
   .menu-item-danger, .menu-item-danger > svg { color: var(--danger-ink); }
-  .menu-item-danger:is(:hover, :focus-visible, :active) { background-color: var(--danger-surface); color: var(--danger-ink); }
+  .menu-item-danger:is(:focus-visible, :active) { background-color: var(--danger-surface); color: var(--danger-ink); }
+  @media (hover: hover) { .menu-item-danger:hover { background-color: var(--danger-surface); color: var(--danger-ink); } }
   .menu-item:is(:disabled, [aria-disabled='true']) { background-color: transparent; color: var(--disabled-ink); cursor: not-allowed; }
   .menu-item:is(:disabled, [aria-disabled='true']) > svg { color: inherit; }
   .menu-separator {
@@ -1348,7 +1386,7 @@
   .select-menu-value { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* No choice yet: the value is a prompt, in the placeholder colour. */
   .select-menu[data-empty] .select-menu-value { color: var(--slate); }
-  .select-menu:hover { border-color: var(--ink-soft); }
+  @media (hover: hover) { .select-menu:hover { border-color: var(--ink-soft); } }
   .select-menu:focus-visible, .select-menu:popover-open { outline: 2px solid var(--action-ink); outline-offset: 2px; }
   .select-menu[aria-invalid='true'], .select-menu[aria-invalid='true']:hover { border-color: var(--danger); }
   .select-menu:disabled { border-color: transparent; background-color: var(--surface-hover); color: var(--ink-soft); cursor: not-allowed; }
@@ -1763,7 +1801,7 @@
     white-space: nowrap;
     border-bottom-color: var(--line-strong);
   }
-  .table tbody tr:hover { background: var(--surface-hover); }
+  @media (hover: hover) { .table tbody tr:hover { background: var(--surface-hover); } }
   .table .num { text-align: right; white-space: nowrap; }
   .table th.num { font-family: inherit; } /* the figures are mono (.num); their column's label is not */
   .table tfoot td { font-weight: var(--weight-semibold); border-top: 1px solid var(--line-strong); border-bottom: 0; }
@@ -1783,7 +1821,7 @@
     border-radius: var(--radius-sm);
   }
   .table th.num[aria-sort] > button { justify-content: flex-end; }
-  .table th[aria-sort] > button:hover { color: var(--ink); }
+  @media (hover: hover) { .table th[aria-sort] > button:hover { color: var(--ink); } }
   .table th[aria-sort] > button:focus-visible { outline: 2px solid var(--action-ink); outline-offset: -2px; }
   /* \FE0E asks for the text glyph: ↕ is one of the arrows phones draw as an emoji. */
   .table th[aria-sort] > button::after { content: '↕\FE0E' / ''; color: var(--slate); }
@@ -1931,7 +1969,7 @@
     border-radius: var(--radius-sm) var(--radius-sm) 0 0;
     transition: color var(--duration-fast) var(--ease), background-color var(--duration-fast) var(--ease);
   }
-  .tabs-list > [role='tab']:hover { color: var(--ink); background: var(--surface-hover); }
+  @media (hover: hover) { .tabs-list > [role='tab']:hover { color: var(--ink); background: var(--surface-hover); } }
   .tabs-list > [role='tab']:focus-visible { outline: 2px solid var(--action-ink); outline-offset: -2px; }
   .tabs-list > [role='tab'][aria-selected='true'] { color: var(--ink); border-bottom-color: var(--action); }
   .tabs-list > [role='tab'][aria-disabled='true'] { color: var(--disabled-ink); cursor: not-allowed; background: none; }
@@ -1968,7 +2006,7 @@
   .breadcrumb li { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; }
   .breadcrumb li + li::before { content: '/' / ''; color: var(--slate); }
   .breadcrumb a { color: var(--action-ink); text-decoration: none; border-radius: var(--radius-sm); }
-  .breadcrumb a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  @media (hover: hover) { .breadcrumb a:hover { text-decoration: underline; text-underline-offset: 3px; } }
   .breadcrumb a:focus-visible { outline: 2px solid var(--action-ink); outline-offset: 2px; }
   .breadcrumb [aria-current='page'] {
     color: var(--ink);
@@ -2027,9 +2065,11 @@
     font-variant-numeric: tabular-nums;
   }
   .pagination-pages span { color: var(--slate); padding: 0; }
-  .pagination-prev:hover,
-  .pagination-next:hover,
-  .pagination-pages a:hover { background: var(--surface-hover); }
+  @media (hover: hover) {
+    .pagination-prev:hover,
+    .pagination-next:hover,
+    .pagination-pages a:hover { background: var(--surface-hover); }
+  }
   .pagination-prev:focus-visible,
   .pagination-next:focus-visible,
   .pagination-pages a:focus-visible { outline: 2px solid var(--action-ink); outline-offset: 2px; }
@@ -2066,8 +2106,10 @@
     border-radius: var(--radius-control);
     cursor: pointer;
   }
-  .load-more > button:hover,
-  .load-more > a:hover { background: var(--surface-hover); }
+  @media (hover: hover) {
+    .load-more > button:hover,
+    .load-more > a:hover { background: var(--surface-hover); }
+  }
   .load-more > button:focus-visible,
   .load-more > a:focus-visible { outline: 2px solid var(--action-ink); outline-offset: 2px; }
   @media (pointer: coarse) {
@@ -2112,7 +2154,7 @@
     transition: transform var(--duration-fast) var(--ease);
   }
   .disclosure[open] > summary::after { transform: translateY(25%) rotate(-135deg); }
-  .disclosure > summary:hover { background: var(--surface-hover); }
+  @media (hover: hover) { .disclosure > summary:hover { background: var(--surface-hover); } }
   .disclosure > summary:focus-visible { outline: 2px solid var(--action-ink); outline-offset: -2px; }
   .disclosure > :not(summary) { margin: 0; padding: 0 var(--space-3) var(--space-3); color: var(--ink-soft); }
 
@@ -2228,7 +2270,7 @@
     cursor: pointer;
     border-radius: var(--radius-sm);
   }
-  .code-block-copy:hover { color: var(--ink); background: var(--surface-hover); }
+  @media (hover: hover) { .code-block-copy:hover { color: var(--ink); background: var(--surface-hover); } }
   .code-block-copy:focus-visible { outline: 2px solid var(--action-ink); outline-offset: -2px; }
   .code-block pre { margin: 0; }
   .code-block pre,
@@ -2334,7 +2376,7 @@
   }
 
   .prose a:not(.anchor, .btn) { color: var(--action-ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
-  .prose a:not(.anchor, .btn):hover { color: var(--action-ink-hover); text-decoration-thickness: 2px; }
+  @media (hover: hover) { .prose a:not(.anchor, .btn):hover { color: var(--action-ink-hover); text-decoration-thickness: 2px; } }
   .prose a:not(.anchor, .btn):focus-visible { outline: 2px solid var(--action-ink); outline-offset: 2px; border-radius: 2px; }
   .prose strong { font-weight: var(--weight-semibold); }
 
@@ -2453,7 +2495,7 @@
      solid (ADR-0022). Put .cursor-blink on the inlined logo's cursor path, or
      on a .stamp. Opacity only, and none under reduced motion. */
   @media (prefers-reduced-motion: no-preference) {
-    .cursor-blink:not(.stamp),
+    .cursor-blink:not(.stamp, .caret),
     .stamp.cursor-blink::after,
     .caret.cursor-blink::after { animation: cursor-blink 1.06s steps(1, end) 3; }
   }

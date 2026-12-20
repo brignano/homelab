@@ -106,7 +106,7 @@
     cursor: pointer;
   }
   .platform-page-button > svg { flex: none; width: 16px; height: 16px; color: var(--ink-soft); transition: rotate var(--duration-fast) var(--ease); }
-  .platform-page-button:hover { background-color: var(--surface-hover); }
+  @media (hover: hover) { .platform-page-button:hover { background-color: var(--surface-hover); } }
   .platform-page-button:focus-visible { outline: 2px solid var(--action-ink); outline-offset: 2px; }
   .platform-shell:has(.app-sidebar:popover-open) .platform-page-button > svg { rotate: 180deg; }
 
@@ -212,7 +212,7 @@
     text-align: center;
     text-decoration: none;
   }
-  .platform-app:hover { background-color: var(--surface-hover); }
+  @media (hover: hover) { .platform-app:hover { background-color: var(--surface-hover); } }
   .platform-app:focus-visible { outline: 2px solid var(--action-ink); outline-offset: -2px; }
   .platform-app-icon {
     display: grid;
