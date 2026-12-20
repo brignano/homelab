@@ -128,6 +128,8 @@ td.z{color:var(--neutral-500)}
 .menu.left{right:auto;left:0}
 .menu input[type=search],.sidesearch{font:inherit;font-size:var(--text-sm);width:100%;box-sizing:border-box;border:1px solid var(--line-control,var(--line-strong));background:var(--bg);color:var(--ink);border-radius:var(--radius-sm);padding:6px 10px;margin-bottom:4px}
 .sidesearch{background:var(--card)}
+/* iPhone zooms to any focused field under 16px (homelab#488, until brignano/design#251) */
+@media (pointer:coarse){.menu input[type=search],.sidesearch{font-size:max(1rem,var(--text-sm))}}
 #repoitems{max-height:min(60vh,420px);overflow-y:auto;display:grid}
 .menu .sep{font-size:var(--text-xs);text-transform:uppercase;letter-spacing:var(--tracking-caps);color:var(--ink-soft);padding:8px 10px 4px;font-weight:var(--weight-semibold)}
 .menu small .y{color:var(--attention-ink)}
