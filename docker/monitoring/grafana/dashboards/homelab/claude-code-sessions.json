@@ -538,6 +538,22 @@
       }
     },
     {
+      "type": "text",
+      "title": "",
+      "id": 14,
+      "gridPos": {
+        "h": 2,
+        "w": 24,
+        "x": 0,
+        "y": 14
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "**Why the section below is empty:** cloud threads can\u2019t send spend, tokens or tool activity (the cloud strips Claude Code\u2019s telemetry settings). The numbers above come from the fleet plugin\u2019s check-ins, which do get through. Only a Mac or PC session fills the folded panels."
+      },
+      "transparent": true
+    },
+    {
       "type": "row",
       "title": "Spend, tokens and tools (Mac or PC only: cloud threads can\u2019t send this)",
       "id": 13,
@@ -546,7 +562,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 14
+        "y": 16
       },
       "panels": [
         {
@@ -554,7 +570,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "description": "Estimated API-equivalent cost Claude Code reports (claude_code.cost.usage). On a subscription this is not a bill.",
+          "description": "Estimated API-equivalent cost Claude Code reports (claude_code.cost.usage). On a subscription this is not a bill. Empty for cloud threads: the cloud strips the OTEL_* settings Claude Code needs to send it, so only a Mac or PC can fill this.",
           "type": "stat",
           "title": "Spend, last 24 hours",
           "id": 5,
@@ -562,7 +578,7 @@
             "h": 4,
             "w": 12,
             "x": 0,
-            "y": 15
+            "y": 17
           },
           "fieldConfig": {
             "defaults": {
@@ -608,7 +624,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "description": "Input, output and cache tokens together.",
+          "description": "Input, output and cache tokens together. Empty for cloud threads: the cloud strips the OTEL_* settings Claude Code needs to send it, so only a Mac or PC can fill this.",
           "type": "stat",
           "title": "Tokens, last 24 hours",
           "id": 6,
@@ -616,7 +632,7 @@
             "h": 4,
             "w": 12,
             "x": 12,
-            "y": 15
+            "y": 17
           },
           "fieldConfig": {
             "defaults": {
@@ -665,12 +681,12 @@
           "type": "timeseries",
           "title": "Spend by day, by model",
           "id": 8,
-          "description": "Sum of cost_usd on every api_request event. Exact per request, unlike the 24h stat which reads the running counters.",
+          "description": "Sum of cost_usd on every api_request event. Exact per request, unlike the 24h stat which reads the running counters. Empty for cloud threads: the cloud strips the OTEL_* settings Claude Code needs to send it, so only a Mac or PC can fill this.",
           "gridPos": {
             "h": 8,
             "w": 12,
             "x": 0,
-            "y": 19
+            "y": 21
           },
           "fieldConfig": {
             "defaults": {
@@ -722,12 +738,12 @@
           "type": "timeseries",
           "title": "Tokens by day",
           "id": 9,
-          "description": "",
+          "description": "Empty for cloud threads: the cloud strips the OTEL_* settings Claude Code needs to send it, so only a Mac or PC can fill this.",
           "gridPos": {
             "h": 8,
             "w": 12,
             "x": 12,
-            "y": 19
+            "y": 21
           },
           "fieldConfig": {
             "defaults": {
@@ -812,12 +828,12 @@
           "type": "timeseries",
           "title": "Tool calls by tool",
           "id": 10,
-          "description": "Every tool_result event. Tool inputs are not sent (OTEL_LOG_TOOL_DETAILS is off).",
+          "description": "Every tool_result event. Tool inputs are not sent (OTEL_LOG_TOOL_DETAILS is off). Empty for cloud threads: the cloud strips the OTEL_* settings Claude Code needs to send it, so only a Mac or PC can fill this.",
           "gridPos": {
             "h": 8,
             "w": 12,
             "x": 0,
-            "y": 27
+            "y": 29
           },
           "fieldConfig": {
             "defaults": {
@@ -869,12 +885,12 @@
           "type": "timeseries",
           "title": "Failed tool calls and API errors",
           "id": 11,
-          "description": "",
+          "description": "Empty for cloud threads: the cloud strips the OTEL_* settings Claude Code needs to send it, so only a Mac or PC can fill this.",
           "gridPos": {
             "h": 8,
             "w": 12,
             "x": 12,
-            "y": 27
+            "y": 29
           },
           "fieldConfig": {
             "defaults": {
@@ -941,9 +957,9 @@
             "h": 10,
             "w": 24,
             "x": 0,
-            "y": 35
+            "y": 37
           },
-          "description": "Raw Claude Code events (no prompt text or tool inputs). Filter by session with the session_id field.",
+          "description": "Raw Claude Code events (no prompt text or tool inputs). Filter by session with the session_id field. Empty for cloud threads: the cloud strips the OTEL_* settings Claude Code needs to send it, so only a Mac or PC can fill this.",
           "options": {
             "showTime": true,
             "wrapLogMessage": true,
