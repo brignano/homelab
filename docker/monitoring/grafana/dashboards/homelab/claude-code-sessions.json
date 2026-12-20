@@ -52,7 +52,7 @@
       "id": 1,
       "gridPos": {
         "h": 4,
-        "w": 4,
+        "w": 6,
         "x": 0,
         "y": 0
       },
@@ -106,8 +106,8 @@
       "id": 2,
       "gridPos": {
         "h": 4,
-        "w": 4,
-        "x": 4,
+        "w": 6,
+        "x": 6,
         "y": 0
       },
       "fieldConfig": {
@@ -160,8 +160,8 @@
       "id": 3,
       "gridPos": {
         "h": 4,
-        "w": 4,
-        "x": 8,
+        "w": 6,
+        "x": 12,
         "y": 0
       },
       "fieldConfig": {
@@ -214,8 +214,8 @@
       "id": 4,
       "gridPos": {
         "h": 4,
-        "w": 4,
-        "x": 12,
+        "w": 6,
+        "x": 18,
         "y": 0
       },
       "fieldConfig": {
@@ -262,114 +262,6 @@
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "description": "Estimated API-equivalent cost Claude Code reports (claude_code.cost.usage). On a subscription this is not a bill.",
-      "type": "stat",
-      "title": "Spend, last 24 hours",
-      "id": 5,
-      "gridPos": {
-        "h": 4,
-        "w": 4,
-        "x": 16,
-        "y": 0
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "currencyUSD",
-          "decimals": 2,
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "text"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "textMode": "auto",
-        "wideLayout": true
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "editorMode": "code",
-          "expr": "sum((max_over_time(claude_code_cost_usage[1d]) - last_over_time(claude_code_cost_usage[1d] offset 1d)) or max_over_time(claude_code_cost_usage[1d])) or vector(0)",
-          "instant": true,
-          "range": false,
-          "refId": "A"
-        }
-      ]
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "description": "Input, output and cache tokens together.",
-      "type": "stat",
-      "title": "Tokens, last 24 hours",
-      "id": 6,
-      "gridPos": {
-        "h": 4,
-        "w": 4,
-        "x": 20,
-        "y": 0
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "decimals": 0,
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "text"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "textMode": "auto",
-        "wideLayout": true
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "editorMode": "code",
-          "expr": "sum((max_over_time(claude_code_token_usage[1d]) - last_over_time(claude_code_token_usage[1d] offset 1d)) or max_over_time(claude_code_token_usage[1d])) or vector(0)",
-          "instant": true,
-          "range": false,
-          "refId": "A"
-        }
-      ]
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
       "type": "table",
       "title": "Sessions (last 30 days)",
       "id": 7,
@@ -379,7 +271,7 @@
         "x": 0,
         "y": 4
       },
-      "description": "One row per Claude Code session seen in 30 days: cloud threads (through the claude-relay Worker) and the Mac or PC. State is the last hook event; Open means the process is still exporting telemetry (Mac or PC only; cloud threads cannot). Cost and Tokens are Mac or PC only for the same reason. Cloud thread opens the session. Newest activity first.",
+      "description": "One row per Claude Code session seen in 30 days, from the fleet plugin hook: cloud threads (through the claude-relay Worker) and the Mac or PC. Last event is the newest hook event. Cloud thread opens the session. Newest activity first.",
       "targets": [
         {
           "datasource": {
@@ -452,7 +344,10 @@
           "options": {
             "excludeByName": {
               "Time": true,
-              "Value #B": true
+              "Value #B": true,
+              "Value #C": true,
+              "Value #D": true,
+              "Value #E": true
             },
             "indexByName": {
               "vcs_repository_name": 0,
@@ -643,310 +538,448 @@
       }
     },
     {
-      "datasource": {
-        "type": "loki",
-        "uid": "loki"
-      },
-      "type": "timeseries",
-      "title": "Spend by day, by model",
-      "id": 8,
-      "description": "Sum of cost_usd on every api_request event. Exact per request, unlike the 24h stat which reads the running counters.",
+      "type": "text",
+      "title": "",
+      "id": 14,
       "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 0,
-        "y": 14
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "currencyUSD",
-          "custom": {
-            "drawStyle": "bars",
-            "fillOpacity": 80,
-            "stacking": {
-              "mode": "normal",
-              "group": "A"
-            },
-            "lineWidth": 1,
-            "showPoints": "never"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "loki",
-            "uid": "loki"
-          },
-          "editorMode": "code",
-          "expr": "sum by (model) (sum_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | unwrap cost_usd [$__interval]))",
-          "legendFormat": "{{model}}",
-          "queryType": "range",
-          "refId": "A"
-        }
-      ],
-      "interval": "1d"
-    },
-    {
-      "datasource": {
-        "type": "loki",
-        "uid": "loki"
-      },
-      "type": "timeseries",
-      "title": "Tokens by day",
-      "id": 9,
-      "description": "",
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 14
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "custom": {
-            "drawStyle": "bars",
-            "fillOpacity": 80,
-            "stacking": {
-              "mode": "normal",
-              "group": "A"
-            },
-            "lineWidth": 1,
-            "showPoints": "never"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "loki",
-            "uid": "loki"
-          },
-          "editorMode": "code",
-          "expr": "sum(sum_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | unwrap input_tokens [$__interval]))",
-          "legendFormat": "Input",
-          "queryType": "range",
-          "refId": "A"
-        },
-        {
-          "datasource": {
-            "type": "loki",
-            "uid": "loki"
-          },
-          "editorMode": "code",
-          "expr": "sum(sum_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | unwrap output_tokens [$__interval]))",
-          "legendFormat": "Output",
-          "queryType": "range",
-          "refId": "B"
-        },
-        {
-          "datasource": {
-            "type": "loki",
-            "uid": "loki"
-          },
-          "editorMode": "code",
-          "expr": "sum(sum_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | unwrap cache_read_tokens [$__interval]))",
-          "legendFormat": "Cache read",
-          "queryType": "range",
-          "refId": "C"
-        },
-        {
-          "datasource": {
-            "type": "loki",
-            "uid": "loki"
-          },
-          "editorMode": "code",
-          "expr": "sum(sum_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | unwrap cache_creation_tokens [$__interval]))",
-          "legendFormat": "Cache write",
-          "queryType": "range",
-          "refId": "D"
-        }
-      ],
-      "interval": "1d"
-    },
-    {
-      "datasource": {
-        "type": "loki",
-        "uid": "loki"
-      },
-      "type": "timeseries",
-      "title": "Tool calls by tool",
-      "id": 10,
-      "description": "Every tool_result event. Tool inputs are not sent (OTEL_LOG_TOOL_DETAILS is off).",
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 0,
-        "y": 22
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "custom": {
-            "drawStyle": "bars",
-            "fillOpacity": 80,
-            "stacking": {
-              "mode": "normal",
-              "group": "A"
-            },
-            "lineWidth": 1,
-            "showPoints": "never"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "loki",
-            "uid": "loki"
-          },
-          "editorMode": "code",
-          "expr": "sum by (tool_name) (count_over_time({service_name=\"claude-code\"} | event_name=\"tool_result\" [$__interval]))",
-          "legendFormat": "{{tool_name}}",
-          "queryType": "range",
-          "refId": "A"
-        }
-      ],
-      "interval": "1d"
-    },
-    {
-      "datasource": {
-        "type": "loki",
-        "uid": "loki"
-      },
-      "type": "timeseries",
-      "title": "Failed tool calls and API errors",
-      "id": 11,
-      "description": "",
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 22
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "custom": {
-            "drawStyle": "bars",
-            "fillOpacity": 80,
-            "stacking": {
-              "mode": "normal",
-              "group": "A"
-            },
-            "lineWidth": 1,
-            "showPoints": "never"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "loki",
-            "uid": "loki"
-          },
-          "editorMode": "code",
-          "expr": "sum by (tool_name) (count_over_time({service_name=\"claude-code\"} | event_name=\"tool_result\" | success=\"false\" [$__interval]))",
-          "legendFormat": "{{tool_name}} failed",
-          "queryType": "range",
-          "refId": "A"
-        },
-        {
-          "datasource": {
-            "type": "loki",
-            "uid": "loki"
-          },
-          "editorMode": "code",
-          "expr": "sum(count_over_time({service_name=\"claude-code\"} | event_name=\"api_error\" [$__interval]))",
-          "legendFormat": "API errors",
-          "queryType": "range",
-          "refId": "B"
-        }
-      ],
-      "interval": "1d"
-    },
-    {
-      "datasource": {
-        "type": "loki",
-        "uid": "loki"
-      },
-      "type": "logs",
-      "title": "Recent events",
-      "id": 12,
-      "gridPos": {
-        "h": 10,
+        "h": 2,
         "w": 24,
         "x": 0,
-        "y": 30
+        "y": 14
       },
-      "description": "Raw Claude Code events (no prompt text or tool inputs). Filter by session with the session_id field.",
       "options": {
-        "showTime": true,
-        "wrapLogMessage": true,
-        "sortOrder": "Descending",
-        "enableLogDetails": true,
-        "dedupStrategy": "none",
-        "prettifyLogMessage": false
+        "mode": "markdown",
+        "content": "**Why the section below is empty:** cloud threads can\u2019t send spend, tokens or tool activity (the cloud strips Claude Code\u2019s telemetry settings). The numbers above come from the fleet plugin\u2019s check-ins, which do get through. Only a Mac or PC session fills the folded panels."
       },
-      "targets": [
+      "transparent": true
+    },
+    {
+      "type": "row",
+      "title": "Spend, tokens and tools (Mac or PC only: cloud threads can\u2019t send this)",
+      "id": 13,
+      "collapsed": true,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 16
+      },
+      "panels": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "description": "Estimated API-equivalent cost Claude Code reports (claude_code.cost.usage). On a subscription this is not a bill. Empty for cloud threads: the cloud strips the OTEL_* settings Claude Code needs to send it, so only a Mac or PC can fill this.",
+          "type": "stat",
+          "title": "Spend, last 24 hours",
+          "id": 5,
+          "gridPos": {
+            "h": 4,
+            "w": 12,
+            "x": 0,
+            "y": 17
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "currencyUSD",
+              "decimals": 2,
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "text"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "auto",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "textMode": "auto",
+            "wideLayout": true
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "editorMode": "code",
+              "expr": "sum((max_over_time(claude_code_cost_usage[1d]) - last_over_time(claude_code_cost_usage[1d] offset 1d)) or max_over_time(claude_code_cost_usage[1d])) or vector(0)",
+              "instant": true,
+              "range": false,
+              "refId": "A"
+            }
+          ]
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "description": "Input, output and cache tokens together. Empty for cloud threads: the cloud strips the OTEL_* settings Claude Code needs to send it, so only a Mac or PC can fill this.",
+          "type": "stat",
+          "title": "Tokens, last 24 hours",
+          "id": 6,
+          "gridPos": {
+            "h": 4,
+            "w": 12,
+            "x": 12,
+            "y": 17
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "decimals": 0,
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "text"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "auto",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "textMode": "auto",
+            "wideLayout": true
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "editorMode": "code",
+              "expr": "sum((max_over_time(claude_code_token_usage[1d]) - last_over_time(claude_code_token_usage[1d] offset 1d)) or max_over_time(claude_code_token_usage[1d])) or vector(0)",
+              "instant": true,
+              "range": false,
+              "refId": "A"
+            }
+          ]
+        },
         {
           "datasource": {
             "type": "loki",
             "uid": "loki"
           },
-          "editorMode": "code",
-          "expr": "{service_name=\"claude-code\"} | event_name=~\"tool_result|api_error|user_prompt\"",
-          "queryType": "range",
-          "refId": "A"
+          "type": "timeseries",
+          "title": "Spend by day, by model",
+          "id": 8,
+          "description": "Sum of cost_usd on every api_request event. Exact per request, unlike the 24h stat which reads the running counters. Empty for cloud threads: the cloud strips the OTEL_* settings Claude Code needs to send it, so only a Mac or PC can fill this.",
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 0,
+            "y": 21
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "currencyUSD",
+              "custom": {
+                "drawStyle": "bars",
+                "fillOpacity": 80,
+                "stacking": {
+                  "mode": "normal",
+                  "group": "A"
+                },
+                "lineWidth": 1,
+                "showPoints": "never"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "loki",
+                "uid": "loki"
+              },
+              "editorMode": "code",
+              "expr": "sum by (model) (sum_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | unwrap cost_usd [$__interval]))",
+              "legendFormat": "{{model}}",
+              "queryType": "range",
+              "refId": "A"
+            }
+          ],
+          "interval": "1d"
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "type": "timeseries",
+          "title": "Tokens by day",
+          "id": 9,
+          "description": "Empty for cloud threads: the cloud strips the OTEL_* settings Claude Code needs to send it, so only a Mac or PC can fill this.",
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 12,
+            "y": 21
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "custom": {
+                "drawStyle": "bars",
+                "fillOpacity": 80,
+                "stacking": {
+                  "mode": "normal",
+                  "group": "A"
+                },
+                "lineWidth": 1,
+                "showPoints": "never"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "loki",
+                "uid": "loki"
+              },
+              "editorMode": "code",
+              "expr": "sum(sum_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | unwrap input_tokens [$__interval]))",
+              "legendFormat": "Input",
+              "queryType": "range",
+              "refId": "A"
+            },
+            {
+              "datasource": {
+                "type": "loki",
+                "uid": "loki"
+              },
+              "editorMode": "code",
+              "expr": "sum(sum_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | unwrap output_tokens [$__interval]))",
+              "legendFormat": "Output",
+              "queryType": "range",
+              "refId": "B"
+            },
+            {
+              "datasource": {
+                "type": "loki",
+                "uid": "loki"
+              },
+              "editorMode": "code",
+              "expr": "sum(sum_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | unwrap cache_read_tokens [$__interval]))",
+              "legendFormat": "Cache read",
+              "queryType": "range",
+              "refId": "C"
+            },
+            {
+              "datasource": {
+                "type": "loki",
+                "uid": "loki"
+              },
+              "editorMode": "code",
+              "expr": "sum(sum_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | unwrap cache_creation_tokens [$__interval]))",
+              "legendFormat": "Cache write",
+              "queryType": "range",
+              "refId": "D"
+            }
+          ],
+          "interval": "1d"
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "type": "timeseries",
+          "title": "Tool calls by tool",
+          "id": 10,
+          "description": "Every tool_result event. Tool inputs are not sent (OTEL_LOG_TOOL_DETAILS is off). Empty for cloud threads: the cloud strips the OTEL_* settings Claude Code needs to send it, so only a Mac or PC can fill this.",
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 0,
+            "y": 29
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "custom": {
+                "drawStyle": "bars",
+                "fillOpacity": 80,
+                "stacking": {
+                  "mode": "normal",
+                  "group": "A"
+                },
+                "lineWidth": 1,
+                "showPoints": "never"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "loki",
+                "uid": "loki"
+              },
+              "editorMode": "code",
+              "expr": "sum by (tool_name) (count_over_time({service_name=\"claude-code\"} | event_name=\"tool_result\" [$__interval]))",
+              "legendFormat": "{{tool_name}}",
+              "queryType": "range",
+              "refId": "A"
+            }
+          ],
+          "interval": "1d"
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "type": "timeseries",
+          "title": "Failed tool calls and API errors",
+          "id": 11,
+          "description": "Empty for cloud threads: the cloud strips the OTEL_* settings Claude Code needs to send it, so only a Mac or PC can fill this.",
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 12,
+            "y": 29
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "custom": {
+                "drawStyle": "bars",
+                "fillOpacity": 80,
+                "stacking": {
+                  "mode": "normal",
+                  "group": "A"
+                },
+                "lineWidth": 1,
+                "showPoints": "never"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "loki",
+                "uid": "loki"
+              },
+              "editorMode": "code",
+              "expr": "sum by (tool_name) (count_over_time({service_name=\"claude-code\"} | event_name=\"tool_result\" | success=\"false\" [$__interval]))",
+              "legendFormat": "{{tool_name}} failed",
+              "queryType": "range",
+              "refId": "A"
+            },
+            {
+              "datasource": {
+                "type": "loki",
+                "uid": "loki"
+              },
+              "editorMode": "code",
+              "expr": "sum(count_over_time({service_name=\"claude-code\"} | event_name=\"api_error\" [$__interval]))",
+              "legendFormat": "API errors",
+              "queryType": "range",
+              "refId": "B"
+            }
+          ],
+          "interval": "1d"
+        },
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "type": "logs",
+          "title": "Recent events",
+          "id": 12,
+          "gridPos": {
+            "h": 10,
+            "w": 24,
+            "x": 0,
+            "y": 37
+          },
+          "description": "Raw Claude Code events (no prompt text or tool inputs). Filter by session with the session_id field. Empty for cloud threads: the cloud strips the OTEL_* settings Claude Code needs to send it, so only a Mac or PC can fill this.",
+          "options": {
+            "showTime": true,
+            "wrapLogMessage": true,
+            "sortOrder": "Descending",
+            "enableLogDetails": true,
+            "dedupStrategy": "none",
+            "prettifyLogMessage": false
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "loki",
+                "uid": "loki"
+              },
+              "editorMode": "code",
+              "expr": "{service_name=\"claude-code\"} | event_name=~\"tool_result|api_error|user_prompt\"",
+              "queryType": "range",
+              "refId": "A"
+            }
+          ]
         }
       ]
     }
