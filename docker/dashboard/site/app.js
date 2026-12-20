@@ -115,11 +115,10 @@ const Q = {
   probeOk: 'probe_success',
   probeMs: 'probe_duration_seconds',
   running: 'container_last_seen{name!=""} > time() - 120',
-  // Claude Code sessions (homelab#466). A session is open while its
-  // claude_code_session_count series is fresh; its state is the newest hook
-  // event (value = unix time of that event). Same rules as the Grafana board.
-  cLatest: 'topk by (session_id) (1, last_over_time(claude_code_session_state[30d])) and on(session_id) claude_code_session_count',
-  cRepo: 'max by (session_id, vcs_repository_name) (claude_code_session_count)',
+  // Claude Code sessions (homelab#466): the newest fleet-plugin hook event per
+  // session (value = unix time of that event). Cloud threads can't send Claude
+  // Code's own telemetry (the cloud strips OTEL_*), so hook events are all there is.
+  cLatest: 'topk by (session_id) (1, last_over_time(claude_code_session_state[30d]))',
 };
 const CLAUDE_BOARD = GRAFANA + '/d/claude-code-sessions';
 const STALL_S = 2 * 86400;
@@ -411,8 +410,6 @@ function renderClaude() {
   $('claudelink').setAttribute('href', CLAUDE_BOARD);
   if (!lastOk) return;
   const now = Date.now() / 1000;
-  const repo = {};
-  for (const r of M.cRepo || []) if (r.m.vcs_repository_name) repo[r.m.session_id] = r.m.vcs_repository_name;
   const rows = (M.cLatest || []).filter(r => r.m.state !== 'ended').map(r => {
     const age = Math.max(0, now - r.v);
     const kind = age >= STALL_S ? 'stall' : r.m.state === 'working' ? 'work' : 'wait';
@@ -426,9 +423,8 @@ function renderClaude() {
   const where = r => r.device === 'cloud' ? 'Cloud thread' : r.device === 'mac' ? 'Mac' : r.device === 'pc' ? 'PC' : (r.device || 'Session');
   $('sess').innerHTML = rows.length ? rows.slice(0, 3).map(r => {
     const href = /^[A-Za-z0-9_-]+$/.test(r.ccr) ? 'https://claude.ai/code/' + r.ccr : CLAUDE_BOARD;
-    const name = repo[r.id] || where(r);
-    return '<li><a href="' + esc(href) + '" target="_blank" rel="noopener"><span class="n">' + esc(name) + '</span>'
-      + '<span class="d">' + esc((repo[r.id] ? where(r) + ' · ' : '') + sessionAge(r.age)) + '</span>'
+    return '<li><a href="' + esc(href) + '" target="_blank" rel="noopener"><span class="n">' + esc(where(r)) + '</span>'
+      + '<span class="d">' + esc(sessionAge(r.age)) + '</span>'
       + '<span class="pill ' + PILL[r.kind][0] + '">' + PILL[r.kind][1] + '</span></a></li>';
   }).join('') : '<li><span class="empty">Nothing running right now.</span></li>';
 }

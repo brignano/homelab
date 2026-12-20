@@ -46,7 +46,7 @@
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "description": "Sessions whose Claude Code is still running somewhere and exporting (Mac, PC). It stops counting a few minutes after the process exits.",
+      "description": "Sessions with activity in the last 2 days that have not ended, from the fleet plugin hook. Cloud threads cannot send Claude Code telemetry (the cloud strips OTEL_* settings), so this counts by hook events, not by a running process.",
       "type": "stat",
       "title": "Open",
       "id": 1,
@@ -88,7 +88,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "count(group by (session_id) (claude_code_session_count)) or vector(0)",
+          "expr": "count((topk by (session_id) (1, last_over_time(claude_code_session_state[30d])) and on(session_id, state) last_over_time(claude_code_session_state{state!=\"ended\"}[30d])) > time() - 172800) or vector(0)",
           "instant": true,
           "range": false,
           "refId": "A"
@@ -142,7 +142,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "count(((last_over_time(claude_code_session_state{state=~\"working\"}[30d]) >= on(session_id) max by (session_id) (last_over_time(claude_code_session_state[30d]))) > time() - 172800) and on(session_id) claude_code_session_count) or vector(0)",
+          "expr": "count((topk by (session_id) (1, last_over_time(claude_code_session_state[30d])) and on(session_id, state) last_over_time(claude_code_session_state{state=\"working\"}[30d])) > time() - 172800) or vector(0)",
           "instant": true,
           "range": false,
           "refId": "A"
@@ -196,7 +196,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "count(((last_over_time(claude_code_session_state{state=~\"waiting|needs_you\"}[30d]) >= on(session_id) max by (session_id) (last_over_time(claude_code_session_state[30d]))) > time() - 172800) and on(session_id) claude_code_session_count) or vector(0)",
+          "expr": "count((topk by (session_id) (1, last_over_time(claude_code_session_state[30d])) and on(session_id, state) last_over_time(claude_code_session_state{state=~\"waiting|needs_you\"}[30d])) > time() - 172800) or vector(0)",
           "instant": true,
           "range": false,
           "refId": "A"
@@ -250,7 +250,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "count((max by (session_id) (last_over_time(claude_code_session_state[30d])) <= time() - 172800) and on(session_id) claude_code_session_count) or vector(0)",
+          "expr": "count((topk by (session_id) (1, last_over_time(claude_code_session_state[30d])) and on(session_id, state) last_over_time(claude_code_session_state{state!=\"ended\"}[30d])) <= time() - 172800) or vector(0)",
           "instant": true,
           "range": false,
           "refId": "A"
@@ -379,7 +379,7 @@
         "x": 0,
         "y": 4
       },
-      "description": "One row per Claude Code session seen in 30 days: cloud threads (through the claude-relay Worker) and the Mac or PC. State is the last hook event; Open means the process is still running. Cloud thread opens the session. Newest activity first.",
+      "description": "One row per Claude Code session seen in 30 days: cloud threads (through the claude-relay Worker) and the Mac or PC. State is the last hook event; Open means the process is still exporting telemetry (Mac or PC only; cloud threads cannot). Cost and Tokens are Mac or PC only for the same reason. Cloud thread opens the session. Newest activity first.",
       "targets": [
         {
           "datasource": {
@@ -399,7 +399,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "max by (session_id, device, vcs_repository_name, ccr_session_id) (last_over_time(claude_code_session_count[30d]))",
+          "expr": "max by (session_id, device, ccr_session_id) (last_over_time(claude_code_session_state[30d]))",
           "instant": true,
           "range": false,
           "format": "table",
