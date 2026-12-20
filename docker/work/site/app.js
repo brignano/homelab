@@ -324,7 +324,7 @@ $('reposearch').addEventListener('input', e => { st.q = e.target.value; render()
 $('sidesearch').addEventListener('input', () => render());
 $('refresh').addEventListener('click', () => load());
 
-fetch('/config.json').then(r => r.ok ? r.json() : {}).then(c => { PROJECTS = (c && c.projects) || {}; }).catch(() => {});
+fetch('config.json').then(r => r.ok ? r.json() : {}).then(c => { PROJECTS = (c && c.projects) || {}; }).catch(() => {});
 load();
 
 // Stay current while the page is open: every 2 minutes while the tab is

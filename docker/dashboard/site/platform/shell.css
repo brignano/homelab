@@ -1,0 +1,31 @@
+/*
+  The platform shell's local glue (homelab#461). The shell itself is the design
+  system's, vendored at /assets (components.css, app-shell.css,
+  platform-shell.css: scripts/update-design-tokens.sh). This file is only what
+  every first-party page needs around it: Geist, a bare page, and the main
+  area as a container so a page's layout follows the room it has next to the
+  rail, not the screen's width.
+*/
+@font-face {
+  font-family: "Geist";
+  src: url("/assets/fonts/geist-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+html, body { margin: 0; background: var(--bg); color: var(--ink); }
+body { font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+[hidden] { display: none !important; }
+
+/* Pages size themselves from this box (@container page), not from the viewport. */
+.app-main { container: page / inline-size; }
+
+/* A page that is only a frame around another (Architecture): the frame takes
+   the whole main area. */
+.platform-frame { display: block; width: 100%; height: 100%; border: 0; background: var(--bg); }
+.app-main:has(> .platform-frame-wrap) { overflow: hidden; }
+.platform-frame-wrap { position: relative; width: 100%; height: 100%; }
+
+/* Fourteen apps are taller than a laptop screen: the popover scrolls. */
+.platform-apps { max-height: calc(100dvh - 72px); overflow-y: auto; }

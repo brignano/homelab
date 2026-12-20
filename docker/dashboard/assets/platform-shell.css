@@ -1,0 +1,292 @@
+/* @brignano/design — platform shell (issue 226, proposals/platform-shell.md)
+   One frame around every first-party page of an internal platform (the
+   homelab's Home, Work, Ideas, Architecture and Status), so moving between
+   them feels like one product: the bar and the rail stay still and only the
+   page cross-fades. Built on the app shell: load tokens.css, components.css
+   (.site-header, .btn, .popover, .link-external, .visually-hidden) and
+   templates/app-shell.css first. For internal tools only; public product
+   sites keep their own header.
+
+   <body>
+   <div class="app-shell platform-shell" data-sidebar="expanded">
+     <div class="app-shell-grid">
+       <header class="site-header">
+         <div class="site-header-inner">
+           <a class="site-brand" href="/">…mark…<span class="platform-name">Homelab</span></a>
+           <span class="platform-crumb">Work</span>
+           <button type="button" class="platform-page-button" popovertarget="app-nav">
+             Work<span class="visually-hidden">, switch page</span>…chevron-down…
+           </button>
+           <div class="site-actions">
+             <button type="button" class="btn btn-secondary btn-sm">…icon…<span class="platform-action-label">Refresh</span></button>
+             <button type="button" class="btn btn-ghost btn-icon"
+                     popovertarget="platform-apps" aria-label="Apps">…layout-grid…</button>
+           </div>
+         </div>
+       </header>
+       <div class="popover platform-apps" id="platform-apps" popover>
+         <p class="platform-apps-title" id="apps-title">Apps</p>
+         <ul aria-labelledby="apps-title">
+           <li><a class="platform-app" href="https://jellyfin.…" target="_blank" rel="noopener">
+             <span class="platform-app-icon" aria-hidden="true">…logo or two letters…</span>
+             <span class="platform-app-name">Jellyfin</span>
+             <span class="visually-hidden"> (opens in a new tab)</span></a></li>
+         </ul>
+       </div>
+       <nav class="app-sidebar" id="app-nav" popover aria-label="Pages">
+         <ul>
+           <li><a href="/work" aria-current="page"><svg class="icon" aria-hidden="true">…</svg>
+             <span class="app-sidebar-label">Work</span>
+             <span class="platform-hint">Issues and PRs across repos</span></a></li>
+         </ul>
+         <button type="button" class="btn btn-ghost btn-icon app-sidebar-toggle" …>…</button>
+       </nav>
+       <main class="app-main" id="main">…</main>
+     </div>
+   </div>
+
+   What it adds to the app shell:
+   - Desktop (48rem and up): brand, "/ page" crumb, page actions, then the
+     app-grid button at the end. Pages are the app shell's side rail; set
+     data-sidebar="collapsed" on a page that needs the room (Architecture).
+   - Phone (under 48rem): the mark and the page's name. Tapping the name
+     drops the pages down from under the bar, each with its .platform-hint.
+     It is the same <nav> as the rail, opened as a popover, so no menu button
+     and no second list. Esc, a tap outside or the name again closes it.
+   - Page actions: put a button's words in .platform-action-label and on a
+     phone it shrinks to its icon, so the bar never wraps.
+   - Apps: third-party apps (Jellyfin, Grafana) never go in the rail. They sit
+     behind the app-grid button, open in a new tab and show the external-link
+     icon in the tile's corner. Their own look is never touched.
+   - Cross-fade: every page is on one origin (home.<domain>/work, /ideas …),
+     and this file turns on cross-document view transitions. When the shell
+     is a direct child of <body>, the bar and the rail are named, so they stay
+     put while the page fades. Off under prefers-reduced-motion. Prerender on
+     hover with speculation rules in each page (see the preview).
+
+   No script is needed beyond the app shell's collapse toggle. */
+@view-transition { navigation: auto; }
+
+@layer brignano.components {
+  .platform-shell { anchor-scope: --platform-bar; }
+  .platform-shell .site-header { anchor-name: --platform-bar; }
+
+  /* ── The bar ──────────────────────────────────────────────────────────── */
+  .platform-shell .site-brand { margin-inline-end: 0; font-size: var(--text-base); }
+  .platform-shell .site-actions { margin-inline-start: auto; }
+  .platform-name { white-space: nowrap; }
+  .platform-crumb {
+    display: none;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--ink-soft);
+    font-size: var(--text-sm);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .platform-crumb::before { content: '/'; margin-inline-end: var(--space-2); }
+
+  .platform-page-button {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-width: 0;
+    min-height: 40px;
+    margin-inline-start: calc(-1 * var(--space-1));
+    padding: 0 var(--space-2);
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    font-size: var(--text-lg);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-title);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .platform-page-button > svg { flex: none; width: 16px; height: 16px; color: var(--ink-soft); transition: rotate var(--duration-fast) var(--ease); }
+  .platform-page-button:hover { background-color: var(--surface-hover); }
+  .platform-page-button:focus-visible { outline: 2px solid var(--action-ink); outline-offset: 2px; }
+  .platform-shell:has(.app-sidebar:popover-open) .platform-page-button > svg { rotate: 180deg; }
+
+  /* Phone: the mark alone, then the page's name as the switch. */
+  .platform-shell .site-brand > .platform-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* Phone: a page action keeps its icon and its name for screen readers;
+     the visible words come back at 48rem. */
+  @container app-shell (width < 48rem) {
+    .platform-shell .site-actions .platform-action-label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .platform-shell .site-actions .btn:has(> .platform-action-label) { aspect-ratio: 1; padding: 0; }
+  }
+
+  /* ── Phone: the rail drops down from under the bar ────────────────────── */
+  .platform-hint { display: none; }
+  .platform-shell .app-sidebar[popover]:popover-open {
+    inset: 57px 0 auto 0; /* the bar's height, where anchor() isn't known */
+    width: auto;
+    height: auto;
+    max-height: calc(100dvh - 57px);
+    padding: var(--space-2);
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+    opacity: 1;
+    transform: none;
+    transition: opacity var(--duration-fast) var(--ease), transform var(--duration-fast) var(--ease);
+  }
+  @supports (top: anchor(bottom)) {
+    .platform-shell .app-sidebar[popover]:popover-open {
+      position-anchor: --platform-bar;
+      top: anchor(bottom);
+    }
+  }
+  /* Dim the page under the list, never the bar: the name that closes it
+     must still look tappable. */
+  .platform-shell .app-sidebar[popover]::backdrop { inset: 57px 0 0; }
+  @supports (top: anchor(bottom)) {
+    .platform-shell .app-sidebar[popover]::backdrop { position-anchor: --platform-bar; top: anchor(bottom); }
+  }
+  @starting-style {
+    .platform-shell .app-sidebar[popover]:popover-open { opacity: 0; transform: translateY(-8px); }
+  }
+  .platform-shell .app-sidebar:popover-open a { gap: var(--space-3); }
+  .platform-shell .app-sidebar:popover-open .platform-hint {
+    display: block;
+    min-width: 0;
+    margin-inline-start: auto;
+    overflow: hidden;
+    color: var(--ink-soft);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-regular);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .platform-shell .app-sidebar:popover-open a[aria-current='page'] .platform-hint { color: inherit; }
+
+  /* ── Apps: third-party, behind the grid button, each in a new tab ─────── */
+  .platform-apps { width: min(100vw - 2 * var(--space-4), 20rem); padding: var(--space-2); }
+  @supports (position-area: block-end) {
+    .platform-apps { position-area: block-end span-inline-start; }
+  }
+  .platform-apps-title {
+    margin: var(--space-1) var(--space-2) var(--space-2);
+    color: var(--ink-soft);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-semibold);
+  }
+  .platform-apps ul {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .platform-app {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1);
+    min-height: 76px;
+    padding: var(--space-2) var(--space-1);
+    border-radius: var(--radius-card);
+    color: var(--ink);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-medium);
+    text-align: center;
+    text-decoration: none;
+  }
+  .platform-app:hover { background-color: var(--surface-hover); }
+  .platform-app:focus-visible { outline: 2px solid var(--action-ink); outline-offset: -2px; }
+  .platform-app-icon {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background-color: var(--bg);
+    color: var(--ink-soft);
+    font-family: var(--mono);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-semibold);
+    overflow: hidden;
+  }
+  .platform-app-icon > :is(img, svg) { width: 20px; height: 20px; }
+  .platform-app-name { max-width: 100%; text-wrap: balance; }
+  /* The new-tab mark sits in the tile's corner, not after the name, so a
+     two-word name wraps cleanly and every tile marks the same spot. */
+  .platform-app { position: relative; }
+  .platform-app::after {
+    content: '';
+    position: absolute;
+    inset-block-start: var(--space-2);
+    inset-inline-end: var(--space-2);
+    width: 12px;
+    height: 12px;
+    background: var(--ink-soft);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 3h6v6'/%3E%3Cpath d='M10 14 21 3'/%3E%3Cpath d='M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 3h6v6'/%3E%3Cpath d='M10 14 21 3'/%3E%3Cpath d='M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+  .platform-app:dir(rtl)::after { scale: -1 1; }
+
+  /* ── The collapse toggle says what it does while there's room ───────── */
+  .platform-toggle-label { display: none; }
+  .platform-shell[data-sidebar='expanded'] .app-sidebar-toggle {
+    align-self: stretch;
+    justify-content: flex-start;
+    gap: var(--space-3);
+    width: auto;
+    aspect-ratio: auto;
+    padding-inline: var(--space-3);
+    color: var(--ink-soft);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+  }
+  .platform-shell[data-sidebar='expanded'] .platform-toggle-label { display: inline; }
+
+  /* ── 48rem and up: brand, crumb and the rail ──────────────────────────── */
+  @container app-shell (min-width: 48rem) {
+    .platform-shell .site-brand > .platform-name { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+    .platform-crumb { display: block; }
+    .platform-page-button { display: none; }
+  }
+
+  /* ── Cross-fade between pages: the bar and rail stay still ────────────── */
+  body > .platform-shell .site-header { view-transition-name: platform-bar; }
+  body > .platform-shell .app-sidebar:not(:popover-open) { view-transition-name: platform-rail; }
+  ::view-transition-old(platform-bar), ::view-transition-old(platform-rail) { display: none; }
+  ::view-transition-new(platform-bar), ::view-transition-new(platform-rail),
+  ::view-transition-group(platform-bar), ::view-transition-group(platform-rail) { animation: none; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--duration); }
+
+  @media (pointer: coarse) {
+    .platform-page-button { min-height: 44px; }
+    .platform-shell .site-brand { justify-content: center; min-width: 44px; min-height: 44px; }
+  }
+  @media (forced-colors: active) {
+    .platform-app:focus-visible, .platform-page-button:focus-visible { outline-color: CanvasText; }
+    .platform-app::after { forced-color-adjust: none; background: LinkText; }
+    .platform-shell .app-sidebar[popover]:popover-open { border-bottom-color: CanvasText; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none; }
+    .platform-shell .app-sidebar[popover]:popover-open, .platform-page-button > svg { transition: none; }
+  }
+}

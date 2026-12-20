@@ -239,7 +239,7 @@ jobs:
         if: ${{ !cancelled() && steps.run.outputs.config == 'true' }}
         run: ./scripts/check-observability.sh
 
-      - name: "dashboard: the home, Work and Ideas pages' scripts parse"
+      - name: "dashboard: the five pages' scripts parse"
         # Plain files with no build step, so a syntax error would ship as a
         # blank page. node is on the runner; nothing is installed.
         if: ${{ !cancelled() && steps.run.outputs.config == 'true' }}
@@ -249,6 +249,16 @@ jobs:
           node --check docker/work/site/data.js
           node --check docker/work/site/app.js
           node --check docker/ideas/site/app.js
+          node --check docker/dashboard/site/platform/shell.js
+          node --check docker/dashboard/site/status/app.js
+          node --check docker/dashboard/site/architecture/app.js
+
+      - name: "dashboard: all five pages carry the same platform shell"
+        # The header, rail and Apps popover are static markup in each of Home,
+        # Work, Ideas, Architecture and Status (homelab#461). This fails when
+        # one page's copy drifts, or a page stops loading the shell's files.
+        if: ${{ !cancelled() && steps.run.outputs.config == 'true' }}
+        run: node --test docker/dashboard/tests/shell.test.mjs
 
       - name: "dashboard: the generated palette still matches the vendored design tokens"
         # homepage-palette.css is generated from design-tokens.css, because

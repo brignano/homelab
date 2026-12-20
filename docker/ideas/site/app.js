@@ -30,8 +30,8 @@ const INBOX_SHOWN = 5;
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-// Work is this origin's root page; this page is /ideas/ (homelab#414).
-const WORK = '';
+// Work is /work/ on this origin and this page is /ideas/ (homelab#414, #461).
+const WORK = '/work';
 
 let ideas = [], loadedAt = null, updating = false;
 const DEFAULTS = { kind: 'All', proof: 'any', count: null, stage: 'All', open: null, q: '' };

@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 #
 # Nightly fleet map: one Driftwood scan over every build repo, published at
-# https://work.$HOMELAB_DOMAIN/map/ (homelab#442, brignano/driftwood#194).
+# https://$HOMELAB_DOMAIN/architecture/ (framed from /architecture/view/; /map redirects, homelab#461, #442, brignano/driftwood#194).
 #
 # Cron (scripts/install-cron.sh): 40 5 * * *
 #

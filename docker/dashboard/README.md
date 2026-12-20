@@ -3,19 +3,37 @@
 The landing page at the **bare** `$HOMELAB_DOMAIN`, the parent of every service
 name, so it is the one URL that does not have to be remembered. Built to show
 people what the box runs (homelab#395): a plain-English hero with a live
-services-up ring, the box's stats with tap-for-details, the open-work totals,
-and every app with a live Up/Down.
+services-up ring, one summary card per page of the platform (Work, Ideas,
+Architecture, Status), the box's stats with tap-for-details, and every app
+with a live Up/Down.
 
-**No container.** Caddy serves these files and three read-only routes
+**It is also the platform's front door and shell (homelab#461).** All five
+first-party pages live on this origin, in the design system's platform shell
+(`templates/platform-shell.css`): Home `/`, Work `/work/`, Ideas `/ideas/`,
+Architecture `/architecture/` and Status `/status/`. `work.` and `ideas.` and
+`/map` redirect here. The header, rail and Apps popover are static markup,
+the same in each page's HTML (`tests/shell.test.mjs` fails CI if one drifts),
+and `site/platform/shell.js` does the rest: marks the current page, remembers
+the collapsed rail, fills the Apps popover from `services.json` (third-party
+apps, new tab; never reskinned), prerenders same-origin pages on hover. A new
+first-party page goes in the rail on every page and in that test. Architecture
+ships `data-sidebar="collapsed"` and frames the nightly Driftwood map from
+`/architecture/view/`; Status lists every blackbox probe (up, slow above 1 s,
+down).
+
+**No container.** Caddy serves these files and the read-only routes
 (`docker/proxy/Caddyfile`, the bare-domain block). It replaced Homepage, whose
 look could only be changed by overriding its markup, which broke on its updates.
 
 | Path | What it is | Served at |
 |---|---|---|
 | `site/index.html`, `app.css`, `app.js` | The page. | `/` |
-| `site/services.json` | Every tile, in order, by section, plus the footer links. | `/services.json` |
+| `site/platform/` | The shell's glue: `shell.js`, `shell.css`. | `/platform/...` |
+| `site/status/`, `site/architecture/` | The Status page and the Architecture frame. | `/status/`, `/architecture/` |
+| `tests/shell.test.mjs` | The shell is identical on all five pages (`node --test docker/dashboard/tests/shell.test.mjs`). | CI |
+| `site/services.json` | Every third-party tile, in order, by section, plus the footer links. Also the Apps popover's list. | `/services.json` |
 | `icons/` | The page's mark and every tile icon. [README](icons/README.md) | `/icons/...` |
-| `assets/` | The design system: vendored tokens and Geist. [README](assets/README.md) | `/assets/...` |
+| `assets/` | The design system: vendored tokens, components, shell and Geist. [README](assets/README.md) | `/assets/...` |
 | `.env` | Weather coordinates and Healthchecks id (see `.env.example`). Read by the proxy. | `/api/home.json` |
 
 ## Where the numbers come from
@@ -28,11 +46,17 @@ look could only be changed by overriding its markup, which broke on its updates.
 | Busiest and biggest apps, containers count, desktops Asleep/Running | cAdvisor |
 | Up/Down and response time per tile | the blackbox probe named by the tile's `probe` |
 | "What's on it" and "TB of movies and shows" | `homelab_media_folder_bytes`, written daily by `scripts/media-usage.sh` |
-| Open-work totals | the Work page's `data.js` over the same GitHub route, so the totals match it |
+| Work card | the Work page's `data.js` over the same GitHub route, so the totals match it |
+| Ideas card | `/api/ledger.json`, the Ideas page's own route |
+| Status card, services-up ring | every `probe_success`, the rows the Status page lists |
 | Weather | Open-Meteo, from the browser, no key |
 
 Prometheus is reachable on the LAN already; `/api/prom/` passes only GET
 `/api/v1/query` and `/api/v1/query_range`, the two read endpoints.
+
+A third-party app (Jellyfin, Grafana, the arrs) is a tile here and an entry in
+the Apps popover, never a rail item, and opens in a new tab. A first-party
+page is not a tile.
 
 ## Adding a tile
 

@@ -39,11 +39,12 @@ compose = "\n".join(p.read_text() for p in (repo / "docker").glob("*/docker-comp
 # Sites that intentionally have no tile. Each needs a reason, not just a name.
 #   mcp               An API endpoint, not a page: it answers MCP over HTTP and
 #                     returns 401 to a browser without a bearer token.
-#   ideas             Only a redirect to work.<domain>/ideas/, its old address
-#                     (homelab#414). The Ideas tile links there directly.
+#   work, ideas       Only redirects to <domain>/work/ and <domain>/ideas/, their
+#                     old addresses (homelab#414, #461). Both are pages in the
+#                     platform shell's rail, which is not a tile.
 #   otel              Write-only OTLP endpoint for Claude Code telemetry
 #                     (homelab#466): POST with a bearer token, 401 to a browser.
-EXEMPT = {"mcp", "ideas", "otel"}
+EXEMPT = {"mcp", "work", "ideas", "otel"}
 
 bad = []
 def ok(msg): print("ok       " + msg)

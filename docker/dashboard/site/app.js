@@ -1,20 +1,21 @@
-// Home page — the landing page at the bare homelab domain (homelab#395).
+// Home page — the landing page at the bare homelab domain (homelab#395), the
+// first page of the platform shell (homelab#461).
 //
-// Plain files served by Caddy; no container. Every number comes from three
+// Plain files served by Caddy; no container. Every number comes from four
 // read-only routes on this same origin (docker/proxy/Caddyfile):
 //   /api/prom/api/v1/query(_range)  Prometheus: node-exporter, cAdvisor,
 //                                   blackbox probes, media-usage.sh
 //   /api/graphql + /work-data.js    the Work page's own GitHub reads and
 //                                   status rules, so the totals match it
+//   /api/ledger.json                the Ideas page's ledger, for its count
 //   /api/home.json                  weather coordinates, Healthchecks project
 // and the tile list in services.json beside this file.
 'use strict';
 
 const DOMAIN = location.hostname;
 const GRAFANA = 'https://stats.' + DOMAIN;
-const WORK = 'https://work.' + DOMAIN;
 const REFRESH_S = 30;          // box stats and probes
-const WORK_REFRESH_S = 300;    // GitHub: a handful of searches, so not every 30 s
+const WORK_REFRESH_S = 300;    // GitHub (Work, Ideas): a few calls, so not every 30 s
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const store = {
@@ -273,9 +274,10 @@ function renderHero() {
   if (weather) facts.push('<b>' + Math.round(weather.t) + '°F</b> ' + esc(weather.words));
   $('facts').innerHTML = facts.map(f => '<span class="fact">' + f + '</span>').join('');
 
-  const probed = tiles().filter(t => t.probe);
-  const known = probed.filter(t => probeOf(t).ok != null);
-  const ok = known.filter(t => probeOf(t).ok).length;
+  // Every probe Prometheus has, the same rows the Status page lists, so the
+  // ring and the Status card never disagree.
+  const known = M.probeOk || [];
+  const ok = known.filter(r => r.v === 1).length;
   const o = $('orbit');
   if (!known.length) { $('upn').textContent = '–'; $('upword').textContent = lastErr ? 'no data' : 'checking'; return; }
   const frac = ok / known.length;
@@ -342,19 +344,33 @@ function renderTiles() {
   $('links').innerHTML = links.map(l => '<a href="' + esc(href(l.href)) + '">' + esc(l.name) + '</a>').join('');
 }
 
-// ── Work totals ─────────────────────────────────────────────────────────────
-let work = store.get('home.work.v1'), workErr = null;
-function renderWork() {
-  $('worklink').href = WORK + '/';
-  const L = [['you', 'Waiting on me'], ['doing', 'In progress'], ['next', 'Up next']];
-  if (!work) {
-    $('work').innerHTML = L.map(([s, l]) => '<a class="wk' + (s === 'you' ? ' you' : '') + '" href="' + WORK + '/#' + s + '"><b>–</b><span>' + l + '</span></a>').join('') + (workErr ? '<div class="note">' + esc(workErr) + '</div>' : '');
-    return;
-  }
-  $('work').innerHTML = L.map(([s, l]) => '<a class="wk' + (s === 'you' ? ' you' : '') + '" href="' + WORK + '/#' + s + '"><b>' + (work.counts[s] || 0) + '</b><span>' + l + '</span></a>').join('') + (workErr ? '<div class="note">Could not refresh: ' + esc(workErr) + '</div>' : '');
+// ── Section summaries ───────────────────────────────────────────────────────
+// One short card per page of the platform, each linking into it. Work's totals
+// are counted by Work's own code (work-data.js) so they match its page; Ideas
+// is one read of the ledger; Status counts the same probes its page lists.
+let work = store.get('home.work.v1'), workErr = null, ideas = store.get('home.ideas.v1');
+function card(key, n, d, href) {
+  const a = $('s-' + key);
+  if (!a) return;
+  $('s-' + key + '-n').textContent = n;
+  $('s-' + key + '-d').textContent = d;
+  if (href) a.setAttribute('href', href);
+}
+function renderSections() {
+  if (work) {
+    const c = work.counts;
+    card('work', c.you || 0, 'waiting on you · ' + (c.doing || 0) + ' in progress · ' + (c.next || 0) + ' up next', c.you ? '/work/#you' : '/work/');
+  } else card('work', '–', workErr ? 'Open Work' : 'Open issues and PRs');
+  if (ideas) card('ideas', ideas.live, 'in play · ' + ideas.building + ' being built');
+  else card('ideas', '–', 'Open the ideas ledger');
+  const probes = M.probeOk || [];
+  if (probes.length) {
+    const up = probes.filter(r => r.v === 1).length;
+    card('status', up + ' of ' + probes.length, up === probes.length ? 'services up' : (probes.length - up) + ' down');
+  } else card('status', '–', 'Every service, up or down');
 }
 async function loadWork() {
-  if (typeof fetchWork !== 'function') { workErr = 'The Work page code did not load.'; return renderWork(); }
+  if (typeof fetchWork !== 'function') { workErr = 'The Work page code did not load.'; return renderSections(); }
   try {
     const c = await fetchWork();
     const counts = {};
@@ -363,7 +379,21 @@ async function loadWork() {
     workErr = null;
     store.set('home.work.v1', work);
   } catch (e) { workErr = e.message; }
-  renderWork();
+  renderSections();
+}
+// Same rules as the Ideas page: an idea that names a repo is being built, and
+// the archive is out of play.
+async function loadIdeas() {
+  try {
+    const r = await fetch('/api/ledger.json', { headers: { Accept: 'application/json' }, cache: 'no-store' });
+    if (!r.ok) throw new Error('ledger answered ' + r.status);
+    const j = await r.json();
+    const list = Array.isArray(j) ? j : (j && j.ideas) || [];
+    const live = list.filter(d => String(d.stage || 'inbox').toLowerCase() !== 'archive');
+    ideas = { at: Date.now(), live: live.length, building: live.filter(d => d.repo || String(d.stage).toLowerCase() === 'building').length };
+    store.set('home.ideas.v1', ideas);
+  } catch (_) { /* keep the last count, or the link line */ }
+  renderSections();
 }
 
 // ── Weather (Open-Meteo, no key) ────────────────────────────────────────────
@@ -381,7 +411,7 @@ async function loadWeather() {
 
 // ── Loop ────────────────────────────────────────────────────────────────────
 function renderAll() {
-  renderHero(); renderStats(); renderTiles(); renderWork();
+  renderHero(); renderStats(); renderTiles(); renderSections();
   $('foot').textContent = lastErr && !lastOk ? 'Could not reach Prometheus: ' + lastErr.message
     : lastOk ? 'Updated ' + clock(lastOk) + ' · refreshes every ' + REFRESH_S + ' seconds' + (lastErr ? ' · last refresh failed' : '') : 'Loading…';
 }
@@ -391,8 +421,7 @@ async function tick() {
 }
 
 (async function start() {
-  $('host').textContent = DOMAIN;
-  renderWork();
+  renderSections();
   const [svc, conf] = await Promise.allSettled([fetch('/services.json').then(r => r.json()), fetch('/api/home.json').then(r => r.json())]);
   if (svc.status === 'fulfilled') SERVICES = svc.value;
   if (conf.status === 'fulfilled') CONF = conf.value || {};
@@ -400,7 +429,8 @@ async function tick() {
   tick();
   setInterval(() => { if (!document.hidden) tick(); }, REFRESH_S * 1000);
   if (!work || Date.now() - work.at > WORK_REFRESH_S * 1000) loadWork();
-  setInterval(() => { if (!document.hidden) loadWork(); }, WORK_REFRESH_S * 1000);
+  if (!ideas || Date.now() - ideas.at > WORK_REFRESH_S * 1000) loadIdeas();
+  setInterval(() => { if (!document.hidden) { loadWork(); loadIdeas(); } }, WORK_REFRESH_S * 1000);
   loadWeather();
   setInterval(loadWeather, 15 * 60 * 1000);
 })();
