@@ -38,7 +38,8 @@
 # Until docker/photos/.env sets ICLOUD_USERNAME this exits 0 and reports
 # homelab_photos_configured 0, as offsite-backup.sh does before restic.env.
 # Once it is set the job is real: the media drive must be mounted, the sign-in
-# must be valid, and a failure alerts as hl-photos-sync-failed.
+# must be valid. A failed sign-in alerts as hl-photos-signin-needed; any other
+# failure alerts as hl-photos-sync-failed after 3 nights in a row (#500).
 #
 set -uo pipefail
 
@@ -133,6 +134,13 @@ AUTH_HINT="on CT 100, run cd /root/homelab && ./scripts/photos-sync.sh --auth"
 # almost every run, when Apple has dropped the short-lived session, and then
 # signs in again with the saved password. Matching it made a good --auth
 # report "NOT signed in" (2026-10-30).
+# A failed nightly run that matches one of these (and isn't a crash) means
+# Apple wants the 2FA sign-in again. Specific phrases only: the old catch-all
+# "authenticat|password|mfa" also matched tracebacks and file names, and made
+# 10 of 13 failed nights (Oct 31-Dec 20) read as "sign in again" (#500).
+# Not "Authentication required" on its own: that 421 shows up on most runs
+# and icloudpd recovers with the saved password (see AUTH_FAIL_RE).
+AUTH_NEEDED_RE='None of providers|Password was not saved|Invalid email/password|PyiCloudFailedLoginException|PyiCloudFailedMFAException|-20101|EOF when reading|temporary refusing|two-factor|two-step|security code|no password was provided'
 AUTH_FAIL_RE='None of providers|Password was not saved|Invalid email/password|PyiCloudAPIResponseException|PyiCloudFailedLoginException|PyiCloudFailedMFAException|-20101|EOFError|EOF when reading'
 
 # Never two at once, the sign-in included: a hand run during the night would
@@ -246,6 +254,18 @@ finish() {
     mkdir -p "$STATE_DIR" 2>/dev/null && touch "$STATE_DIR/last-success" 2>/dev/null || true
   fi
 
+  # Failed nights in a row, so a one-night blip (Apple indexing, a crash that
+  # clears) doesn't page; hl-photos-sync-failed waits for 3 (#500).
+  _fails=0
+  if [ "$configured" -eq 1 ]; then
+    if [ "$_code" -ne 0 ]; then
+      read -r _fails < "$STATE_DIR/consecutive-failures" 2>/dev/null || true
+      case "${_fails:-}" in ''|*[!0-9]*) _fails=0 ;; esac
+      _fails=$((_fails + 1))
+    fi
+    mkdir -p "$STATE_DIR" 2>/dev/null && echo "$_fails" > "$STATE_DIR/consecutive-failures" 2>/dev/null || true
+  fi
+
   metrics_open photos_sync
 
   metric_help homelab_photos_configured gauge \
@@ -260,6 +280,10 @@ finish() {
     metric_help homelab_photos_auth_needed gauge \
       "1 if the last run failed because Apple wants the sign-in done again"
     metric homelab_photos_auth_needed "$auth_needed"
+
+    metric_help homelab_photos_consecutive_failures gauge \
+      "Failed runs in a row; 0 after a success"
+    metric homelab_photos_consecutive_failures "$_fails"
 
     metric_help homelab_photos_stopped gauge \
       "1 for the reason the last run was stopped early: budget, deadline or none"
@@ -319,8 +343,13 @@ finish() {
 
   if [ "$configured" -eq 1 ] && [ -n "$HC_URL" ]; then
     if [ "$auth_needed" -eq 1 ]; then _body="Apple ended the iCloud session: $AUTH_HINT"
-    else _body="stopped=$stopped received=$run_rx month=$month_used/$BUDGET_BYTES"; fi
-    hc_ping "$HC_URL/$_code" photos-sync "$_body" || true
+    else _body="stopped=$stopped received=$run_rx month=$month_used/$BUDGET_BYTES failures_in_a_row=$_fails"; fi
+    # Same bar as Grafana (#500): Healthchecks also posts to #alerts, so a
+    # one-night blip pings as a run (the check still catches a job that stops
+    # running); a sign-in failure or a third failed night pings as failed.
+    _hc_code=$_code
+    if [ "$_code" -ne 0 ] && [ "$auth_needed" -eq 0 ] && [ "$_fails" -lt 3 ]; then _hc_code=0; fi
+    hc_ping "$HC_URL/$_hc_code" photos-sync "$_body" || true
   fi
 }
 trap finish EXIT
@@ -437,9 +466,17 @@ if [ "$code" -ne 0 ]; then
     # Signed in, but Apple will not serve Photos to the web yet. Seen when
     # the account had new iCloud terms to accept ("termsUpdateNeeded": true).
     echo "$(date -Is) photos-sync: Apple refused iCloud Photos; sign in at https://www.icloud.com in a browser and accept any new terms, then run ./scripts/photos-sync.sh" >&2
-  elif printf '%s' "$logs" | grep -qiE "$AUTH_FAIL_RE|password|authenticat|two-factor|two-step|2fa|mfa|security code"; then
+  elif printf '%s' "$logs" | grep -q 'has not finished indexing'; then
+    echo "$(date -Is) photos-sync: icloudpd exited $code; Apple is still indexing the library (clears by itself, NOT a sign-in problem)" >&2
+  elif printf '%s' "$logs" | grep -qiE "$AUTH_NEEDED_RE"; then
     auth_needed=1
     echo "$(date -Is) photos-sync: icloudpd exited $code; Apple wants the sign-in again: $AUTH_HINT" >&2
+  elif printf '%s' "$logs" | grep -q 'Traceback (most recent call last)'; then
+    # A crash, even one inside icloudpd's sign-in code (2026-12-20: KeyError
+    # 'dsInfo' in authentication.py on 1.32.3), is not Apple asking for the
+    # sign-in, and used to page as one because "authenticat" matched the
+    # file name. Real sign-in failures matched AUTH_NEEDED_RE above.
+    echo "$(date -Is) photos-sync: icloudpd exited $code; icloudpd crashed (NOT a sign-in problem; check for an icloudpd release if it repeats)" >&2
   else
     echo "$(date -Is) photos-sync: icloudpd exited $code" >&2
   fi

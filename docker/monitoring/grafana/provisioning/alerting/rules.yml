@@ -1043,8 +1043,8 @@ groups:
       # every photo, so a missed night loses nothing.
       #
       # Re-run by hand once fixed: ./scripts/photos-sync.sh
-      - uid: hl-photos-sync-failed
-        title: iCloud Photos mirror failed
+      - uid: hl-photos-signin-needed
+        title: iCloud sign-in needed
         condition: C
         for: 0m
         noDataState: OK
@@ -1052,12 +1052,10 @@ groups:
         labels:
           severity: warning
         annotations:
-          # Plain text on purpose. The first version picked a message with
-          # {{ if gt $values.B.Value 0.0 }}, and the first real firing
-          # (2026-10-30) posted that template raw to Discord: B never joined
-          # this alert's series, so the template errored. The log names the
-          # cause; the summary only has to point at both fixes.
-          summary: "The iCloud Photos mirror failed. If /var/log/photos-sync.log on CT 100 says Apple wants the sign-in again, run: cd /root/homelab && ./scripts/photos-sync.sh --auth"
+          # The only photos alert that names --auth. It fires only when the
+          # script matched a real sign-in failure (AUTH_NEEDED_RE), not on
+          # every failed night (#500: 10 of 13 failures read as "sign in").
+          summary: "Apple ended the iCloud Photos sign-in. On CT 100 run: cd /root/homelab && ./scripts/photos-sync.sh --auth (needs your Apple password and the 6-digit code from your iPhone)"
         data:
           - refId: A
             relativeTimeRange: { from: 3600, to: 0 }
@@ -1065,7 +1063,7 @@ groups:
             model:
               refId: A
               instant: true
-              expr: homelab_photos_success
+              expr: homelab_photos_auth_needed
           - refId: C
             relativeTimeRange: { from: 3600, to: 0 }
             datasourceUid: __expr__
@@ -1074,7 +1072,41 @@ groups:
               type: threshold
               expression: A
               conditions:
-                - evaluator: { type: lt, params: [1] }
+                - evaluator: { type: gt, params: [0] }
+
+      # Everything else (Apple still indexing, an icloudpd crash, the media
+      # drive missing) waits for 3 failed nights in a row: indexing and most
+      # crashes clear by themselves, and iCloud still holds every photo. The
+      # log line on CT 100 names the cause in plain words.
+      - uid: hl-photos-sync-failed
+        title: iCloud Photos mirror failed 3 nights
+        condition: C
+        for: 0m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: warning
+        annotations:
+          # Plain text on purpose: the first version templated the message
+          # and posted the raw template to Discord (2026-10-30).
+          summary: "The iCloud Photos mirror failed 3 nights in a row, and it is NOT a sign-in problem (don't run --auth). The last lines of /var/log/photos-sync.log on CT 100 say why; iCloud still has every photo."
+        data:
+          - refId: A
+            relativeTimeRange: { from: 3600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: homelab_photos_consecutive_failures * (1 - homelab_photos_auth_needed)
+          - refId: C
+            relativeTimeRange: { from: 3600, to: 0 }
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [2] }
 
       # --- The HEIC preview job failed ---
       #
