@@ -27,6 +27,23 @@ Chronological record of significant configuration steps, decisions, and issues.
 
 ---
 
+## 2026-12-20 — iCloud Photos sign-in refused: icloudpd 1.32.3 → 1.36.2
+
+**Goal:** Clear the "iCloud Photos mirror failed" alert (Dec 18 onward).
+
+**Issues encountered:**
+- Apple ended the session (421), and every `./scripts/photos-sync.sh --auth` then failed straight after the password prompt with "Apple iCloud is temporary refusing to serve icloudpd", before any 2FA prompt, while the same Apple ID signed in fine at icloud.com.
+- Since 2026-12-11 Apple answers `signin/init` with a 503 unless the request carries an `X-Apple-Frame-Id` header (upstream icloudpd issue #1557, fix PR #1559, released in 1.36.2).
+
+**Resolution:**
+- Bumped `docker/photos/docker-compose.yml` to `icloudpd/icloudpd:1.36.2` (tag and digest). Then `./scripts/photos-sync.sh --auth` and one hand run.
+
+**Notes / next steps:**
+- The Apple ID also moved from the old Comcast address to Gmail; `ICLOUD_USERNAME` in `docker/photos/.env` was updated by hand on the box.
+- Renovate didn't propose the bump in time. When `--auth` fails before the 2FA prompt, check icloudpd's latest release first.
+
+---
+
 ## 2026-12-20 — One platform shell for every first-party page (#461)
 
 **Goal:** Home, Work, Ideas, the fleet map and a new Status page feel like one product, not five sites.
