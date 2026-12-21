@@ -27,6 +27,21 @@ Chronological record of significant configuration steps, decisions, and issues.
 
 ---
 
+## 2026-12-20 — Photos alert only says "sign in" when it means it (#500)
+
+**Goal:** Stop every failed photos night from looking like "sign in to iCloud again".
+
+**Issues encountered:**
+- From Oct 31 to Dec 20 there were 13 failed nights, and only 3 were sign-in (Dec 18-20). The rest: Apple still indexing (Nov 17, Dec 4) and an icloudpd metadata crash (Dec 5-12). All of them fired `hl-photos-sync-failed`, whose summary pointed at `--auth`, so about 10 `--auth` runs were done and only one was needed. The one real sign-in lasted 30 days.
+- The auth check matched "authenticat", so the Dec 20 crash traceback (`authentication.py`) was logged as "Apple wants the sign-in again".
+
+**Resolution:**
+- `scripts/photos-sync.sh` sorts a failed night into: sign-in (specific phrases only, `AUTH_NEEDED_RE`), Apple indexing, icloudpd crash (traceback), or other, and writes it in plain words to the log. New metric `homelab_photos_consecutive_failures`.
+- Grafana: new `hl-photos-signin-needed` (on `homelab_photos_auth_needed`) is the only rule that names `--auth`. `hl-photos-sync-failed` now fires after 3 non-sign-in failures in a row.
+- The Healthchecks ping follows the same bar.
+
+---
+
 ## 2026-12-20 — iCloud Photos sign-in refused: icloudpd 1.32.3 → 1.36.2
 
 **Goal:** Clear the "iCloud Photos mirror failed" alert (Dec 18 onward).

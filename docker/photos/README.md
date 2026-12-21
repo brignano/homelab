@@ -94,9 +94,13 @@ and reports `homelab_photos_hidden_success` and `homelab_photos_hidden_files`.
 
 ## When Apple asks you to sign in again
 
-Apple ends the session every couple of months. That night's run fails,
-`hl-photos-sync-failed` pages `#alerts` with the command, and Healthchecks
-reports the failure too. On CT 100:
+Apple ends the session every couple of months (the Nov 17 sign-in lasted 30
+days). That night's run fails, and `hl-photos-signin-needed` posts "iCloud
+sign-in needed" to `#alerts` with the command. Healthchecks reports it too.
+That's the only alert that asks you to sign in. Any other failure (Apple still
+indexing, an icloudpd crash, the media drive missing) waits until 3 nights in a
+row and then posts as `hl-photos-sync-failed`, which says not to run `--auth`
+(#500). On CT 100:
 
 ```bash
 cd /root/homelab && ./scripts/photos-sync.sh --auth
