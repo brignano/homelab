@@ -193,6 +193,7 @@ jobs:
           ./scripts/test-deploy-plan.sh
           ./scripts/test-auto-deploy.sh
           ./scripts/test-autoheal.sh
+          ./scripts/test-stack-drift.sh
           ./scripts/test-fleet-map.sh
 
       - name: "scripts: python helpers compile"

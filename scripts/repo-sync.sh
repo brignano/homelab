@@ -617,6 +617,13 @@ homelab_stack_running{$(metric_kv stack "$stack")} 1"
   #                   and measuring the Caddyfile by it could never clear.
   #
   # The stack reports its worst container and that container's basis.
+  #
+  # The number is how long the oldest undeployed change has been WAITING: now
+  # minus when it landed on main. It used to be the newest commit minus the
+  # container's start, which is mostly how long the container had been up. On
+  # 2026-12-20 an AdGuard update merged over a container started Nov 12, and
+  # `hl-stack-drift` said "904h behind" on day one for a change hours old.
+  now=$(date +%s)
   worst=""
   basis=""
   for cid in $cids; do
@@ -644,11 +651,11 @@ homelab_stack_running{$(metric_kv stack "$stack")} 1"
       excl="$excl :(exclude)$rel"
       # Same doc/test excludes as the stack-level lookup: a README inside a
       # mounted directory is in the container but changes nothing it runs.
-      bts=$(git log -1 --format=%ct -- "$rel" \
+      bts=$(waiting_since "$started" "$rel" \
         ":(exclude,glob)$rel/**/*.md" \
-        ":(exclude,glob)$rel/**/tests/**" 2>/dev/null || true)
-      if [ -n "$bts" ] && [ "$bts" -gt "$started" ] && [ $((bts - started)) -gt "$cdrift" ]; then
-        cdrift=$((bts - started))
+        ":(exclude,glob)$rel/**/tests/**")
+      if [ -n "$bts" ] && [ $((now - bts)) -gt "$cdrift" ]; then
+        cdrift=$((now - bts))
       fi
     done
 
@@ -660,9 +667,9 @@ homelab_stack_running{$(metric_kv stack "$stack")} 1"
       want=$(cd "$REPO" && docker compose -f "$compose" config --hash "$svc" 2>/dev/null | awk -v s="$svc" '$1 == s { print $2 }' || true)
     fi
     if [ -z "$want" ] || [ "$want" != "$have" ]; then
-      dts=$(git log -1 --format=%ct -- "$compose" 2>/dev/null || true)
-      if [ -n "$dts" ] && [ "$dts" -gt "$started" ] && [ $((dts - started)) -gt "$cdrift" ]; then
-        cdrift=$((dts - started))
+      dts=$(service_waiting_since "$started" "$compose" "$svc" "$have")
+      if [ -n "$dts" ] && [ $((now - dts)) -gt "$cdrift" ]; then
+        cdrift=$((now - dts))
       fi
     fi
 
@@ -670,14 +677,15 @@ homelab_stack_running{$(metric_kv stack "$stack")} 1"
     # means never pulled from a registry, i.e. built on this box.
     if [ "$(docker image inspect -f '{{len .RepoDigests}}' "$img" 2>/dev/null || echo 1)" = "0" ]; then
       created=$(epoch "$(docker image inspect -f '{{.Created}}' "$img" 2>/dev/null || true)")
+      # An unreadable build time is "cannot tell", so no verdict from it.
       # shellcheck disable=SC2086 # $excl is a list of pathspecs, split on purpose
-      cts=$(git log -1 --format=%ct -- "$dir" \
+      cts=$(waiting_since "${created:-$now}" "$dir" \
         ":(exclude,glob)${dir}**/*.md" \
         ":(exclude,glob)${dir}tests/**" \
         ":(exclude)${dir}.env.example" \
-        ":(exclude)$compose" $excl 2>/dev/null || true)
-      if [ -n "$created" ] && [ -n "$cts" ] && [ "$cts" -gt "$created" ] && [ $((cts - created)) -gt "$cdrift" ]; then
-        cdrift=$((cts - created))
+        ":(exclude)$compose" $excl)
+      if [ -n "$cts" ] && [ $((now - cts)) -gt "$cdrift" ]; then
+        cdrift=$((now - cts))
         cbasis="image"
       fi
     fi
@@ -1053,7 +1061,7 @@ metric_help homelab_stack_running gauge \
   "1 if any container is running for a stack declared in docker/"
 metric_raw "$M_STACK_RUNNING"
 metric_help homelab_stack_deploy_drift_seconds gauge \
-  "Seconds between a stack's newest deployable commit and what is running"
+  "Seconds the oldest change not yet running has been waiting on main, 0 if none"
 metric_raw "$M_STACK_DRIFT"
 metric_help homelab_image_age_seconds gauge \
   "Age in seconds of the image a running container was created from"

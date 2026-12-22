@@ -27,6 +27,20 @@ Chronological record of significant configuration steps, decisions, and issues.
 
 ---
 
+## 2026-12-22 — "proxy is 904h behind" counted the wrong thing
+
+**Goal:** Find out why `hl-stack-drift` kept posting that proxy was 904h behind.
+
+**Issues encountered:**
+- `repo-sync.sh` measured the newest change minus the container's start. An AdGuard bump (v0.107.79 to v0.107.80) merged Dec 20 over a container up since Nov 12, so a change hours old read as 904h, and the 48h grace period never applied.
+- Merging a proxy change does not deploy it (`HL_NO_AUTOHEAL`), so the alert repeats until someone runs `/deploy proxy`.
+
+**Resolution:**
+- Drift is now how long the oldest undeployed change has waited since its merge (`waiting_since` and `service_waiting_since` in `scripts/deploy-common.sh`, tested by `scripts/test-stack-drift.sh`).
+- The alert says what is waiting, for how long, and the command that clears it.
+
+---
+
 ## 2026-12-20 — Photos alert only says "sign in" when it means it (#500)
 
 **Goal:** Stop every failed photos night from looking like "sign in to iCloud again".

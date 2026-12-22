@@ -115,3 +115,51 @@ missing_networks() {
     docker network inspect "$_n" >/dev/null 2>&1 || printf '%s ' "$_n"
   done
 }
+
+# waiting_since <epoch> <pathspec...>: when the oldest change to these paths that
+# landed on main after <epoch> landed. Empty if nothing did. That is how long a
+# container from <epoch> has been waiting for a deploy.
+#
+# --first-parent because it is the merge that puts a change on main. The commit
+# inside the branch can be days older, even older than the container.
+waiting_since() {
+  _ws=$1; shift
+  git log --first-parent --format=%ct -- "$@" 2>/dev/null \
+    | awk -v s="$_ws" '$1 > s { o = $1 } END { if (o != "") print o }' || true
+}
+
+# service_hash_at <commit> <compose> <service>: Compose's config hash for one
+# service as main had it at that commit. Empty if Compose cannot read it.
+service_hash_at() {
+  git show "$1:$2" 2>/dev/null \
+    | docker compose --project-directory "$(dirname "$2")" -f - config --hash "$3" 2>/dev/null \
+    | awk -v s="$3" '$1 == s { print $2 }' || true
+}
+
+# service_waiting_since <epoch> <compose> <service> <hash>: the same question for
+# one service in a compose file, where <hash> is the config-hash label its
+# container was created with. Walks main's versions of the file from the newest
+# back and stops at the first that still matches the container, so an edit to
+# another service in the file does not start this one's clock.
+#
+# "Matches" is the label, or the hash of the version main had when the container
+# started. The label alone is not enough: caddy's never equals what `config
+# --hash` prints for an unchanged file (seen on CT 100, 2026-12-22), so every
+# adguard edit would count against it. A version Compose cannot read counts as
+# different: better to report a change than to miss one.
+service_waiting_since() {
+  _since=""
+  _base=$(git log --first-parent --format=%ct:%H -- "$2" 2>/dev/null \
+    | awk -F: -v s="$1" '$1 <= s { print $2; exit }' || true)
+  if [ -n "$_base" ]; then _base=$(service_hash_at "$_base" "$2" "$3"); fi
+  for _line in $(git log --first-parent --format=%ct:%H -- "$2" 2>/dev/null || true); do
+    _t=${_line%%:*}
+    [ "$_t" -gt "$1" ] || break
+    _h=$(service_hash_at "${_line#*:}" "$2" "$3")
+    if [ -n "$_h" ]; then
+      if [ "$_h" = "$4" ] || [ "$_h" = "$_base" ]; then break; fi
+    fi
+    _since=$_t
+  done
+  printf '%s' "$_since"
+}

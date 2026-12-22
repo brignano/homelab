@@ -1,0 +1,75 @@
+#!/usr/bin/env sh
+#
+# The two functions repo-sync.sh dates an undeployed change with, against a
+# throwaway repo and a fake `docker`. Run by CI and by hand:
+#
+#   ./scripts/test-stack-drift.sh
+#
+# What it pins down: the wait is counted from the merge, not from the container's
+# start or the commit inside the branch, and an edit to one service in a compose
+# file does not count against another.
+set -eu
+
+HERE=$(cd "$(dirname "$0")" && pwd)
+WORK=$(mktemp -d)
+trap 'rm -rf "$WORK"' EXIT INT TERM
+
+# Fake `docker compose ... config --hash <svc>`: the hash is the service's own
+# line in the file read from stdin. A file containing BROKEN does not parse.
+mkdir -p "$WORK/bin" "$WORK/repo/docker/proxy"
+cat > "$WORK/bin/docker" <<'EOS'
+#!/bin/sh
+for svc in "$@"; do :; done
+in=$(cat)
+case "$in" in *BROKEN*) exit 1 ;; esac
+printf '%s\n' "$in" | sed -n "s/^$svc=/$svc /p"
+EOS
+chmod +x "$WORK/bin/docker"
+PATH="$WORK/bin:$PATH"; export PATH
+
+cd "$WORK/repo"
+git init -q -b main .
+git config user.email t@t; git config user.name t; git config commit.gpgsign false
+F=docker/proxy/docker-compose.yml
+at() { GIT_AUTHOR_DATE="@$1 +0000"; GIT_COMMITTER_DATE="@$1 +0000"; export GIT_AUTHOR_DATE GIT_COMMITTER_DATE; }
+T=1700000000
+put() { # <offset> <caddy> <adguard>
+  at $((T + $1)); printf 'caddy=%s\nadguard=%s\n' "$2" "$3" > "$F"; git add .; git commit -qm "$1"
+}
+
+# shellcheck source=scripts/deploy-common.sh
+. "$HERE/deploy-common.sh"
+
+fail=0
+is() { # <name> <offset or empty> <got>
+  _w=${2:+$((T + $2))}
+  if [ "$_w" = "$3" ]; then echo "ok    $1"; else echo "FAIL  $1: want '$_w', got '$3'"; fail=1; fi
+}
+
+put 0 c1 a1
+START=$((T + 100))     # both containers started here, on c1/a1
+is "nothing landed since the start" "" "$(waiting_since "$START" "$F")"
+is "service: nothing landed since the start" "" "$(service_waiting_since "$START" "$F" adguard a1)"
+
+put 1000 c2 a1
+is "another service's edit does not count" "" "$(service_waiting_since "$START" "$F" adguard a1)"
+is "nor when the label never matches Compose's hash" "" "$(service_waiting_since "$START" "$F" adguard odd)"
+is "the edited service's does" 1000 "$(service_waiting_since "$START" "$F" caddy c1)"
+
+# Written on a branch before the container started, merged long after.
+git checkout -q -b bump HEAD~1; at $((T + 50))
+echo doc > docker/proxy/Dockerfile; git add .; git commit -qm branch
+git checkout -q main; at $((T + 2000)); git merge -q --no-ff -m merge bump
+is "a branch counts from its merge" 2000 "$(waiting_since "$START" docker/proxy/Dockerfile)"
+
+put 3000 c2 a2
+put 4000 c3 a2
+is "service: waits since its own change, not the newest" 3000 "$(service_waiting_since "$START" "$F" adguard a1)"
+is "service: the oldest undeployed change wins" 1000 "$(service_waiting_since "$START" "$F" caddy c1)"
+is "paths: the oldest change wins" 1000 "$(waiting_since "$START" "$F")"
+is "a container on the current version is not waiting" "" "$(service_waiting_since "$START" "$F" adguard a2)"
+
+at $((T + 5000)); echo BROKEN >> "$F"; git add .; git commit -qm broken
+is "a version Compose cannot read counts as different" 5000 "$(service_waiting_since "$START" "$F" adguard a2)"
+
+exit $fail
