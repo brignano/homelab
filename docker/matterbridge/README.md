@@ -43,8 +43,16 @@ Alexa's commands stay on the LAN instead of going through a cloud relay.
    sysctl -p /etc/sysctl.d/90-ipv6.conf
    ```
 
-   The `accept_ra` lines keep CT 100 on its link-local address only, and
-   `scripts/ipv6-local-only.sh` does the same as the network starts.
+   The `accept_ra` lines ignore router announcements. To also drop an address
+   already there, now and each time the network starts:
+
+   ```bash
+   install -m 755 scripts/ipv6-local-only.sh /etc/network/if-up.d/ipv6-local-only
+   IFACE=eth0 /etc/network/if-up.d/ipv6-local-only
+   ```
+
+   Undo: `rm /etc/network/if-up.d/ipv6-local-only`, set the two `accept_ra`
+   lines to 1 and run `sysctl -p` on the file.
 
 3. **No Home Assistant Cloud Alexa skill.** If you turned it on earlier,
    turn it off in **Settings → Home Assistant Cloud** and disable the Home

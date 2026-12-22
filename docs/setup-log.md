@@ -40,10 +40,17 @@ Chronological record of significant configuration steps, decisions, and issues.
 **After the merge**, on CT 100:
 
 ```bash
+grep accept_ra /etc/sysctl.d/90-ipv6.conf    # two lines, both 0
 install -m 755 scripts/ipv6-local-only.sh /etc/network/if-up.d/ipv6-local-only
 IFACE=eth0 /etc/network/if-up.d/ipv6-local-only
 ip -6 addr show dev eth0    # only fe80…
 ```
+
+Look at that last line again after the next restart: the hook has not been
+through one yet.
+
+**Undo:** `rm /etc/network/if-up.d/ipv6-local-only`, set both `accept_ra` lines
+to 1 and run `sysctl -p /etc/sysctl.d/90-ipv6.conf`.
 
 ---
 

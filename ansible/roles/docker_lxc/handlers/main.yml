@@ -4,6 +4,12 @@
   ansible.builtin.command: sysctl -p /etc/sysctl.d/90-ipv6.conf
   changed_when: true
 
+- name: Run the IPv6 hook
+  ansible.builtin.command: /etc/network/if-up.d/ipv6-local-only
+  environment:
+    IFACE: eth0
+  changed_when: true
+
 - name: Generate locales
   ansible.builtin.command: locale-gen
   changed_when: true

@@ -54,6 +54,10 @@
     remote_src: true
     dest: /etc/network/if-up.d/ipv6-local-only   # no dot: run-parts skips names with one
     mode: "0755"
+  notify: Run the IPv6 hook
+
+- name: Apply both before anything starts
+  ansible.builtin.meta: flush_handlers
 
 - name: Docker
   ansible.builtin.command: bash {{ hl_repo_dir }}/scripts/bootstrap-docker.sh
