@@ -442,7 +442,7 @@ Trimming what Duet makes redundant is a follow-up issue after the trial.
 - [x] **Probe through Caddy.** Today's HA probe goes to HA through the host,
       so a broken Caddy → HA route (`ha.` answering 502) pages nobody.
       Done 2026-10-10: job `blackbox-ha-caddy` probes the `ha.` site block
-      through its `http://ha.caddy` alias, and `hl-ha-route-down` pages only
+      through its `http://ha.caddy` alias, and `hl-probe-down` pages only
       while HA itself still answers.
 - [ ] **Matter Server**, only once a Matter device is bought. HA's host
       networking is in place, and the Matter Server container also needs host

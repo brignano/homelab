@@ -96,6 +96,9 @@ groups:
                 - evaluator: { type: lt, params: [1] }
 
       # --- Filesystem usage above 85% ---
+      #
+      # Not /mnt/media: filling it is its job and nothing breaks at 85%, so it
+      # has the quiet rule below instead of a mention every 4h.
       - uid: hl-disk-full
         title: Filesystem above 85%
         condition: C
@@ -114,8 +117,39 @@ groups:
               refId: A
               instant: true
               expr: >-
-                100 - (node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs"}
-                / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs"} * 100)
+                100 - (node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs",mountpoint!="/mnt/media"}
+                / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs",mountpoint!="/mnt/media"} * 100)
+          - refId: C
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [85] }
+
+      # --- The media drive above 85% ---
+      - uid: hl-media-full
+        title: Media drive above 85%
+        condition: C
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: warning
+        annotations:
+          summary: "The media drive is {{ printf \"%.0f\" $values.A.Value }}% full. Delete something already watched"
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                100 - (node_filesystem_avail_bytes{mountpoint="/mnt/media"}
+                / node_filesystem_size_bytes{mountpoint="/mnt/media"} * 100)
           - refId: C
             relativeTimeRange: { from: 300, to: 0 }
             datasourceUid: __expr__
@@ -185,6 +219,10 @@ groups:
               # The second half is Home Assistant asked for through Caddy. It
               # stands down while either end fails on its own, so what is left
               # is the route between them (stale Caddy config? recreate caddy).
+              #
+              # The last is the home page by its real name. An expired
+              # certificate fails that probe and takes its expiry date with it,
+              # so hl-cert-expiring alone would go quiet on the day it matters.
               expr: |
                 probe_success{job="blackbox"}
                   unless on(service)
@@ -193,6 +231,8 @@ groups:
                 probe_success{job="blackbox-ha-caddy"}
                   unless on() (probe_success{job="blackbox", service="home-assistant"} == 0)
                   unless on() (probe_success{job="blackbox", instance="http://caddy/health"} == 0)
+                or
+                probe_success{job="blackbox-cert"}
               instant: true
           - refId: C
             relativeTimeRange: { from: 300, to: 0 }
@@ -208,10 +248,11 @@ groups:
       #
       # brignano.io is on Vercel, so this is the one probe that leaves the
       # house, and the house's own internet is a failure it shares with every
-      # other outbound check. `unless` stands it down while the upstream DNS
-      # probe (a lookup through 1.1.1.1) is failing too: that is
-      # hl-dns-down's page, not a site outage. If that guard's series is
-      # missing altogether, `unless` drops nothing and this still fires.
+      # other outbound check. `unless` stands it down only while the upstream
+      # DNS probe (a lookup through 1.1.1.1) AND every public site fail
+      # together: that is the house's internet, not a site outage. The DNS probe
+      # failing alone hides nothing, and if its series is missing altogether,
+      # `unless` drops nothing and this still fires.
       #
       # 5m, not 2m: a Vercel deploy or a blip on the way out of the house can
       # fail a couple of probes, and there is nothing to do here in the first
@@ -234,7 +275,10 @@ groups:
               refId: A
               expr: |
                 probe_success{job="blackbox-public"}
-                  unless on() (probe_success{job="blackbox-dns-upstream"} == 0)
+                  unless on() (
+                    probe_success{job="blackbox-dns-upstream"} == 0
+                    and on() max(probe_success{job="blackbox-public"}) == 0
+                  )
               instant: true
           - refId: C
             relativeTimeRange: { from: 300, to: 0 }
@@ -1183,7 +1227,8 @@ groups:
       # what to look at in `look`.
       #
       # A job that is not set up here writes no timestamp and is left out. The
-      # Postgres dump and the offsite copy have rules of their own.
+      # Postgres dump has a rule of its own. The offsite copy's age is watched by
+      # its Healthchecks check: hl-offsite-failed reads only the last result.
       - uid: hl-job-stale
         title: A job stopped running
         condition: C
@@ -1346,8 +1391,8 @@ groups:
       # writes tens of GB an hour for hours, which a 6h slope reads as "full in
       # a day or two" on a 5 TB drive that is mostly empty. It fired every time
       # a batch was queued after the host exporter started reporting /mnt on
-      # 2026-10-12, and none of those was a leak. Its ceiling is hl-disk-full
-      # at 85%, which still covers it.
+      # 2026-10-12, and none of those was a leak. Its ceiling is hl-media-full
+      # at 85%.
       - uid: hl-disk-filling
         title: Filesystem filling up
         condition: C

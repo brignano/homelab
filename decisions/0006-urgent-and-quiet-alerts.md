@@ -1,15 +1,19 @@
 # 0006: Urgent and quiet alerts
 
-**Status:** accepted, 2026-12-22 · **Issue:** #512
+**Status:** accepted, 2026-12-22 · **Issue:** #512 ·
+**Spec:** [`tsd-quiet-alerts.md`](../docs/design/tsd-quiet-alerts.md)
 
 ## Decision
 
 - **Six alerts are urgent** and go to `#urgent` with a mention: a public site is
   down, a filesystem or the thin pool is filling, the offsite backup failed, the
-  backup drive is gone, a drive has unreadable sectors.
+  backup drive is gone, a drive has unreadable sectors. The mention is
+  `@everyone`, because `@here` skips a phone Discord counts as offline. A full
+  media drive is quiet: filling it is its job.
 - **Every other alert is quiet.** It goes to `#alerts` once a day while it fires.
 - **Four are never sent** (`severity: info`): three that already fixed
   themselves, and "internet down", which cannot be delivered while it is true.
+  A site outage is held back only when every site and the DNS lookup fail together.
 - **Rules that share a cause are one rule.** Nine "job went stale" rules are
   `hl-job-stale`; config drift joined `hl-stack-drift`; the Home Assistant route
   joined `hl-probe-down`.

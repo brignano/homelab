@@ -96,7 +96,9 @@ def alerts():
         d = get(url + "/api/alertmanager/grafana/api/v2/alerts?active=true&silenced=false&inhibited=false", {"Authorization": "Basic " + auth})
     except Exception:
         return None
-    names = sorted({(a.get("labels") or {}).get("alertname", "Alert")[:60] for a in d if isinstance(a, dict)})
+    # info alerts are never sent to Discord (decisions/0006), so not here either
+    labels = [a.get("labels") or {} for a in d if isinstance(a, dict)]
+    names = sorted({l.get("alertname", "Alert")[:60] for l in labels if l.get("severity") != "info"})
     return names[:10]
 
 def mark(name):

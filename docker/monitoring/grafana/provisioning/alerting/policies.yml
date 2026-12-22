@@ -47,7 +47,7 @@ policies:
     #   info      nothing is sent. Visible in Grafana while it fires.
     # A rule with no label falls through to #alerts every 4h.
     #
-    # Warnings repeat once a day, not every 4h. A nearly full disk or an iCloud
+    # Warnings repeat once a day, not every 4h. A pending update or an iCloud
     # sign-in is a job for whenever, and the sixth copy that day only teaches
     # you to skim past the channel a critical arrives in. The first message is
     # just as fast, and a change in the group still re-sends it.

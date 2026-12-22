@@ -33,7 +33,7 @@ Chronological record of significant configuration steps, decisions, and issues.
 
 **Steps:**
 1. Six alerts are `critical` and go to `#urgent`; the rest are daily or muted.
-   46 rules became 37. Why: `decisions/0006`.
+   46 rules became 38. Why: `decisions/0006`.
 2. `repo-sync.sh` reports what waits on a person once, then weekly
    (`/var/lib/homelab/repo-sync-standing` remembers).
 3. Nine public sites are probed, and certificates are watched.

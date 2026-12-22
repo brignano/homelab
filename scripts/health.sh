@@ -147,6 +147,8 @@ else
     firing=$(printf '%s' "$resp" \
       | sed 's/}[[:space:]]*,[[:space:]]*{[[:space:]]*"annotations"/\n{"annotations"/g' \
       | awk '
+          # info alerts are never sent (decisions/0006), so they fail nothing here
+          /"severity"[[:space:]]*:[[:space:]]*"info"/ { next }
           /"labels"/ {
             s = ""
             if (match($0, /"summary"[[:space:]]*:[[:space:]]*"([^"\\]|\\.)*"/)) {
@@ -160,7 +162,7 @@ else
     if [ -n "$firing" ]; then
       printf '%s\n' "$firing" | while read -r line; do printf '  FAIL  %s\n' "$line"; done
       fails=$((fails + $(printf '%s\n' "$firing" | wc -l)))
-      hint "same messages as #alerts; ./scripts/probe-status.sh for a probe that looks wrong"
+      hint "same messages as #urgent and #alerts; ./scripts/probe-status.sh for a probe that looks wrong"
     else
       ok "nothing firing (silenced alerts excluded)"
     fi

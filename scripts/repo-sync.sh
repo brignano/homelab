@@ -374,7 +374,7 @@ for dir in docker/*/; do
   [ -n "$cids" ] || continue
   # A stack that joins an external network nobody has created yet cannot be
   # recreated (Compose will not create it), so a pull could only end in a failed
-  # `up -d`. Left alone here; the drift check below reports it as needing you.
+  # `up -d`. Left alone here; the drift check below logs it.
   if [ -n "$(missing_networks "$stack")" ]; then continue; fi
 
   before=$(tag_ids "$abs")
@@ -1204,6 +1204,10 @@ $STALE_PINNED")
     echo "repo-sync: still waiting, already reported:$MANUAL$STALE$STALE_PINNED"
     MANUAL=""; MANUAL_CMDS=""; STALE=""; STALE_CMDS=""; STALE_PINNED=""
   fi
+else
+  # Nothing waits any more. Forget the list, or the same stack falling behind
+  # again this week would count as already reported.
+  standing_clear "$STANDING_FILE"
 fi
 
 # The headline: what this run did, in one line, before any detail. Written as

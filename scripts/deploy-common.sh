@@ -115,6 +115,10 @@ standing_save() { # <file> <key> <now>
   mkdir -p "$(dirname "$1")" 2>/dev/null || true
   printf '%s %s\n' "$2" "$3" > "$1" 2>/dev/null || true
 }
+# Nothing waits any more, so the next thing that does is news.
+standing_clear() { # <file>
+  rm -f "$1" 2>/dev/null || true
+}
 
 # missing_networks <stack>: external networks the stack joins that do not exist
 # on this box. Compose will not create an external network, so `up -d` would

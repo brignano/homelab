@@ -70,8 +70,8 @@ contactPoints:
 
   # Discord webhook -> #urgent. The compose file falls back to #alerts while
   # DISCORD_URGENT_WEBHOOK is unset, because an empty URL here would stop Grafana
-  # from starting. `@here` on a firing message is what makes a phone buzz with
-  # Discord's default "only mentions" setting; only Anthony can see the channel.
+  # from starting. `@everyone`, not `@here`: `@here` skips anyone Discord
+  # counts as offline, which is every night. Only Anthony can see the channel.
   - orgId: 1
     name: homelab-urgent
     receivers:
@@ -81,5 +81,5 @@ contactPoints:
           url: ${DISCORD_URGENT_WEBHOOK}
           use_discord_username: false
           title: 'All alerts in Grafana →'
-          message: '{{ if eq .Status "firing" }}@here {{ end }}{{ template "homelab.message" . }}'
+          message: '{{ if eq .Status "firing" }}@everyone {{ end }}{{ template "homelab.message" . }}'
         disableResolveMessage: false
