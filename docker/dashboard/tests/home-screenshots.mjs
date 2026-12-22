@@ -34,7 +34,7 @@ const NODES = [
   issue('guidebook', 71, 'Remember the last step', ['agent:working'], spec('Closing the tab loses the step.')),
   pr([70, 71], 'guidebook', 72, 'Pause and resume tours', ['needs:anthony'], 'Closes #70, closes #71', READY),
   issue('sites', 31, 'Choose the photo for the demo site', ['needs:anthony', 'priority:p2'], spec('The demo site still shows a grey box where the photo goes.'), 'Claimed by a thread.'),
-  issue('design', 44, 'Pick the focus colour for dark cards', ['needs:anthony', 'priority:p2'], spec('Hard to see.'), 'Two colours pass the contrast check. I recommend the lime one. More detail below.'),
+  issue('design', 44, 'Pick the focus colour for dark cards', ['needs:anthony', 'priority:p2'], spec('Hard to see.'), 'What it is: The outline that shows which card the keyboard is on.\nWhy it matters: Today’s is hard to see on a dark card.\nWhat happens: Lime matches the buttons. White is plainer.\nAnswers: Lime / White'),
   issue('homelab', 12, 'Record how long the backup takes', ['agent:working'], spec('Nobody knows.')),
   issue('card', 8, 'Show the card in colour on wide terminals', ['agent:working'], spec('It is grey.')),
   issue('driftwood', 61, 'Name every box in the picture', ['agent:working'], spec('Some say "unnamed".')),
@@ -95,11 +95,11 @@ await Promise.all([0, 1].map(async half => {
     await shot('good');
     expect(await text('#verdict') === 'Everything is working.', 'headline: ' + await text('#verdict'));
     expect(/^3 things need you\. Last offsite backup: today|^3 things need you\. Last offsite backup: yesterday/.test(await text('#sub')), 'under the headline: ' + await text('#sub'));
-    const asks = await page.$$eval('#you .ask', l => l.map(x => [x.querySelector('h3').textContent, x.querySelector('p').textContent, [...x.querySelectorAll('button')].map(b => b.textContent).join('/')]));
+    const asks = await page.$$eval('#you .ask', l => l.map(x => [x.querySelector('h3').textContent, x.querySelector('dd, p').textContent, [...x.querySelectorAll('button')].map(b => b.textContent).join('/')]));
     expect(JSON.stringify(asks) === JSON.stringify([
-      ['Pause a tour and pick it up later', 'The tour can be paused and picked up later.', 'Merge it/Not yet'],
-      ['Choose the photo for the demo site', 'The demo site still shows a grey box where the photo goes.', 'Help me decide/Not now'],
-      ['Pick the focus colour for dark cards', 'Two colours pass the contrast check.', 'Help me decide/Not now'],
+      ['Pause a tour and pick it up later', 'The tour can be paused and picked up later.', 'Copy “Merge it”/Explain it to me'],
+      ['Choose the photo for the demo site', 'The demo site still shows a grey box where the photo goes.', 'Explain it to me/Not now'],
+      ['Pick the focus colour for dark cards', 'The outline that shows which card the keyboard is on.', 'Lime/White/Explain it to me'],
     ]), 'asks: ' + JSON.stringify(asks));
     // The mark follows the theme, and on a phone the pages are behind the page's
     // name in the bar, never along the bottom (homelab#533).

@@ -16,6 +16,8 @@ flowchart LR
   B -- "POST /api/graphql" --> C
   C -- "files: docker/work/site, dashboard/assets" --> B
   C -- "POST /graphql + read-only token" --> G[api.github.com]
+  B -- "POST /api/ask/&lt;answer&gt;/&lt;repo&gt;/&lt;number&gt;" --> C
+  C -- "one fixed line + a key that starts one task" --> A[Claude, Build project]
 ```
 
 **There is no container.** Caddy serves `site/` and adds the token to one
@@ -68,20 +70,54 @@ which load it as `/work-data.js`; `site/app.js` draws the page):
 | no `## Decisions` (filed since 2026-11-02), a `Release plan:`, a bot or outsider | On hold | Not decided yet, a release plan, or who suggested it |
 | anything else | Ready | "Do first" for p1, and its size |
 
-Needs you is the home page's cards (`/platform/asks.js`): the question in one
-plain sentence and answers to copy into the Build project. In the other lists a
-row opens in place with what it's about, its number and a link to GitHub. Being
+Needs you is the home page's cards (`/platform/asks.js`): what it is, why it
+matters, what a yes does, and the answers. See "Answering a card" below. In the
+other lists a row opens in place with what it's about, its number and a link to
+GitHub; a ready one also has **Start it**. Being
 built is newest activity first; the rest by priority, then oldest. Anything
 untouched for 30 days says so.
 
-**Copy to start it** copies `build <repo>#N` for the Build project. A real
-one-tap start is #387. **Find** searches every list; a project's name puts that
+**Find** searches every list; a project's name puts that
 project first.
 
 life, people and ideas are never shown: the page drops anything outside
 `board.yml` `repos:` (and anything under `never:`). The token is never
 granted life or people. It does reach the ideas ledger's repo, because the
 Ideas page shares it, so this route can read that repo on the LAN and tailnet.
+
+## Answering a card
+
+**The words** are lines in the item's last comment or its description, written
+by whoever asks (ai-tools `fleet/README.md`, "Asking Anthony"):
+
+```text
+What it is: ...            (a Ready to merge comment's "What you're approving:" also counts)
+Why it matters: ...
+If you say yes: ...        (or "What happens:" when the answers aren't yes and no)
+Answers: Keep it / Count visits     (optional, up to four)
+```
+
+With them the card's buttons are those answers, or "Yes, start it" and "Not
+now". Without them the card shows one sentence and offers no yes, only "Explain
+it to me" and "Not now".
+
+**A press** waits five seconds for an Undo, then goes out, and goes out at once
+if he leaves the page. Caddy turns `POST /api/ask/<answer>/<repo>/<number>` into
+one line, `Pressed: start on brignano/homelab#538`, and starts the scheduled
+task **Answers from the Work page** with it, which opens a thread in the Build
+project (ADR 0011). The browser's own words never leave the box, and it never
+sees the key. The card remembers the press for a day in that browser, until the
+item changes on GitHub.
+
+**Merging is never sent.** "Merge it in Claude" copies the words and opens the
+pull request's own thread, where he pastes them. The task's instructions also
+say a press is never approval to merge, deploy, spend or delete.
+
+**The key** is `CLAUDE_ANSWERS_TOKEN` in `docker/proxy/.env`. It can start that one
+task and read nothing. Make it at claude.ai/code/routines: the task, Edit,
+Trigger, API. Then recreate `caddy`. Without it the same buttons copy the
+answer. Limits: 30 presses an hour, and it's a Claude feature in preview, so it
+may change. `docker/proxy/tests/ask_route.py` tests the route.
 
 ## Setup (once)
 

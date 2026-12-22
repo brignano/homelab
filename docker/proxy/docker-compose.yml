@@ -48,6 +48,12 @@ services:
       # READ_GITHUB_TOKEN is the one read-only token Work and Ideas share;
       # the per-page names still work if set instead.
       WORK_GITHUB_TOKEN: ${READ_GITHUB_TOKEN:-${WORK_GITHUB_TOKEN:-}}
+      # The key that lets an answer pressed on Home or Work reach Claude
+      # (docker/work/README.md, homelab#538). It can start one scheduled task
+      # and nothing else. Optional: empty, the buttons copy the answer instead.
+      # The task's id is no secret: without the key it does nothing.
+      CLAUDE_ANSWERS_TOKEN: ${CLAUDE_ANSWERS_TOKEN:-}
+      CLAUDE_ANSWERS_TASK: ${CLAUDE_ANSWERS_TASK:-trig_01GBEC1o1GhrPBqNX65HEeso}
       # The Ideas page's ledger (docker/ideas/README.md): a fine-grained
       # READ-ONLY token for the ledger's repo alone, that repo (owner/name) and
       # the JSON file's path in it. Optional: unset, the page says what to set.

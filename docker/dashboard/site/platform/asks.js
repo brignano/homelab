@@ -1,33 +1,125 @@
-// What needs Anthony, as cards with an answer to copy (homelab#531, #535), for
-// Home and Work. An answer is copied, never sent: these pages can only read.
+// What needs Anthony, as cards with an answer to press (homelab#531, #535,
+// #538), for Home and Work. A press goes straight to Claude: POST
+// /api/ask/<answer>/<repo>/<number>, where Caddy holds the key and writes the
+// message, so a press can only name an answer and an item. Without the key on
+// the server the same buttons copy the answer instead. Merging is never sent:
+// that button copies the words and opens the PR's own thread.
 // Needs /work-data.js (or Work's data.js) first and a #toast on the page.
-// Every [data-copy] button on the page copies its text.
+// Every [data-copy] on the page copies its text. The page redraws on 'asks'.
 'use strict';
 (function () {
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const ready = it => it.pill[0] === 'Ready to merge';
+  const UNDO_S = 5, SENT = 'asks.sent.v1', DAY = 86400000;
+  const ready = it => !!it.pill && it.pill[0] === 'Ready to merge';
   const link = it => it.askUrl || it.url;
-  const answers = it => ready(it)
-    ? [['Merge it', 'Merge it: ' + link(it)], ['Not yet', 'Don’t merge this yet: ' + link(it) + '. Ask me what should change.']]
-    : [['Help me decide', 'Help me decide this: ' + link(it) + '. Explain it in plain words and recommend one answer.'], ['Not now', 'Not now: pause ' + link(it) + ' and take it off my list.']];
+  const key = it => { const m = link(it).match(/([^/]+)\/(?:issues|pull)\/(\d+)/); return m[1] + '/' + m[2]; };
   // Ready to merge first, then by priority, then the oldest.
   const mine = items => items.filter(d => d.s === 'you').sort((a, b) => ready(b) - ready(a) || a.p - b.p || b.c - a.c);
-  const buttons = it => '<div class="acts">'
-    + answers(it).map(([label, text], i) => '<button type="button" class="btn ' + (i ? 'btn-secondary' : 'btn-primary') + '" data-key="' + esc(it.id + i) + '" data-copy="' + esc(text) + '">' + label + '</button>').join('')
-    + '<a class="btn btn-ghost" data-key="' + esc(it.id) + '" href="' + esc(link(it)) + '" target="_blank" rel="noopener">Look first<span class="visually-hidden"> (opens in a new tab)</span></a></div>';
-  const card = it => '<li class="ask" data-id="' + esc(it.id) + '" tabindex="-1"><small>' + esc(it.repo) + (ready(it) ? ', ready to merge' : '') + '</small><h3>' + esc(it.title) + '</h3><p>' + esc(WorkData.question(it)) + '</p>' + buttons(it) + '</li>';
 
-  document.addEventListener('click', async e => {
-    const c = e.target.closest('[data-copy]');
-    if (!c) return;
+  // ── What was pressed ──────────────────────────────────────────────────────
+  let on = false;               // the server has the key
+  const now = {};               // key → { how, label, step: 'wait' | 'send' | 'fail', why, timer }
+  let sent = {};                // key → { label, at, url }, kept a day in this browser
+  try { sent = JSON.parse(localStorage.getItem(SENT) || '{}') || {}; } catch (_) { /* private window */ }
+  for (const k of Object.keys(sent)) if (!(Date.now() - sent[k].at < DAY)) delete sent[k];
+  const keep = () => { try { localStorage.setItem(SENT, JSON.stringify(sent)); } catch (_) { /* private window */ } };
+  const redraw = () => document.dispatchEvent(new Event('asks'));
+
+  // [what the server is told, the button, the words when it's copied instead]
+  const EXPLAIN = it => ['explain', 'Explain it to me', 'Help me decide this: ' + link(it) + '. Explain it in plain words and recommend one answer.'];
+  const START = it => ['start', 'Start it', 'build ' + it.id];
+  const LATER = it => ['later', 'Not now', 'Not now: pause ' + link(it) + ' and take it off my list.'];
+  function answers(it, why) {
+    if (it.s !== 'you') return [START(it)];
+    if (ready(it)) return [EXPLAIN(it)];
+    if (why.answers.length) return [...why.answers.map((a, i) => ['answer-' + (i + 1), a, 'My answer on ' + link(it) + ' is: ' + a + '.']), EXPLAIN(it)];
+    if (why.yes) return [['start', 'Yes, start it', 'Yes, start it: ' + link(it)], LATER(it), EXPLAIN(it)];
+    return [EXPLAIN(it), LATER(it)];
+  }
+  const btn = (k, [how, label, words], first) => '<button type="button" class="btn ' + (first ? 'btn-primary' : 'btn-secondary') + '" data-key="' + esc(k + how) + '" data-ask="' + esc(k) + '" data-how="' + how + '" data-label="' + esc(label) + '" data-copy="' + esc(words) + '">' + esc(label) + '</button>';
+  const said = (k, head, body, act) => '<div class="after"><p role="status"><b>' + esc(head) + '</b>' + esc(body) + '</p>' + act + '</div>';
+  const small = (k, does, label) => '<button type="button" class="btn btn-secondary" data-key="' + esc(k + 'after') + '" data-ask="' + esc(k) + '" data-does="' + does + '">' + label + '</button>';
+
+  function buttons(it) {
+    const k = key(it), n = now[k], s = sent[k];
+    if (n && n.step === 'wait') return said(k, 'Sending “' + n.label + '”', 'You have ' + UNDO_S + ' seconds to take it back.', small(k, 'undo', 'Undo'));
+    if (n && n.step === 'send') return said(k, 'Sending “' + n.label + '”', '', '');
+    if (n) return said(k, 'Not sent: “' + n.label + '”', n.why, '<div class="acts">' + small(k, 'again', 'Try again') + '<button type="button" class="btn btn-secondary" data-key="' + esc(k + 'copy') + '" data-copy="' + esc(n.words) + '">Copy it instead</button></div>');
+    // Changed on GitHub since the press: whatever it asks now is a new question.
+    if (s && Date.now() - it.uh * 3600000 < s.at + 60000) {
+      return said(k, 'Claude has it: “' + s.label + '”', 'The answer comes back in the Build project.', '<div class="acts">'
+        + (s.url ? '<a class="btn btn-secondary" data-key="' + esc(k + 'after') + '" href="' + esc(s.url) + '" target="_blank" rel="noopener">Open it in Claude<span class="visually-hidden"> (opens in a new tab)</span></a>' : '')
+        + small(k, 'reset', 'Answer again').replace('after"', 'reset"') + '</div>');
+    }
+    const merge = ready(it) && it.s === 'you';
+    const words = 'Merge it: ' + link(it);
+    return '<div class="acts">'
+      + (!merge ? '' : it.thread ? '<a class="btn btn-primary" data-key="' + esc(k + 'merge') + '" data-copy="' + esc(words) + '" href="' + esc(it.thread) + '" target="_blank" rel="noopener">Merge it in Claude<span class="visually-hidden"> (opens in a new tab)</span></a>'
+        : '<button type="button" class="btn btn-primary" data-key="' + esc(k + 'merge') + '" data-copy="' + esc(words) + '">Copy “Merge it”</button>')
+      + answers(it, WorkData.explain(it)).map((a, i) => btn(k, a, !merge && !i)).join('') + '</div>';
+  }
+  const out = it => '<a data-key="' + esc(it.id) + '" href="' + esc(link(it)) + '" target="_blank" rel="noopener">see it on GitHub<span class="visually-hidden"> (opens in a new tab)</span></a>';
+  function card(it) {
+    const w = WorkData.explain(it), line = (t, d) => d ? '<div><dt>' + t + '</dt><dd>' + esc(d) + '</dd></div>' : '';
+    return '<li class="ask" data-id="' + esc(it.id) + '" tabindex="-1"><small>' + esc(it.repo) + (ready(it) ? ', ready to merge' : '') + ' · ' + out(it) + '</small><h3>' + esc(it.title) + '</h3>'
+      + (w.what && (w.why || w.yes) ? '<dl>' + line('What it is', w.what) + line('Why it matters', w.why) + line(w.answers.length ? 'What happens' : 'If you say yes', w.yes) + '</dl>' : '<p>' + esc(WorkData.question(it)) + '</p>')
+      + buttons(it) + '</li>';
+  }
+
+  // ── Sending ───────────────────────────────────────────────────────────────
+  const focus = k => [...document.querySelectorAll('[data-key]')].find(x => x.dataset.key === k)?.focus({ preventScroll: true });
+  async function send(k) {
+    const n = now[k];
+    if (!n || n.step !== 'wait') return;
+    clearTimeout(n.timer);
+    n.step = 'send';
+    redraw();
+    try {
+      // keepalive: a press still goes out when he leaves the page right after it.
+      const r = await fetch('/api/ask/' + n.how + '/' + k, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}', keepalive: true });
+      if (r.ok) {
+        const b = await r.json().catch(() => ({}));
+        const url = String(b.claude_code_session_url || '');
+        sent[k] = { label: n.label, at: Date.now(), url: url.startsWith('https://claude.ai/') ? url : '' };
+        keep();
+        delete now[k];
+      } else {
+        n.step = 'fail';
+        n.why = r.status === 429 ? 'Claude takes 30 presses an hour. Try again later.' : r.status === 401 || r.status === 404 ? 'Claude refused the server’s key.' : 'Claude answered ' + r.status + '.';
+      }
+    } catch (_) {
+      n.step = 'fail';
+      n.why = 'The connection dropped, so it may have arrived. Look in the Build project before you try again.';
+    }
+    redraw();
+  }
+  const waiting = () => Object.keys(now).filter(k => now[k].step === 'wait');
+  document.addEventListener('visibilitychange', () => { if (document.hidden) waiting().forEach(send); });
+  window.addEventListener('pagehide', () => waiting().forEach(send));
+
+  async function copy(text) {
     let ok = true;
-    try { await navigator.clipboard.writeText(c.dataset.copy); } catch (_) { ok = false; }
+    try { await navigator.clipboard.writeText(text); } catch (_) { ok = false; }
     const t = document.getElementById('toast');
-    t.textContent = ok ? 'Copied. Paste it into the Build project.' : 'Couldn’t copy. The text: ' + c.dataset.copy;
+    t.textContent = ok ? 'Copied. Paste it into the Build project.' : 'Couldn’t copy. The text: ' + text;
     t.hidden = false;
     clearTimeout(t.timer);
     t.timer = setTimeout(() => { t.hidden = true; }, ok ? 4000 : 12000);
+  }
+  document.addEventListener('click', e => {
+    const c = e.target.closest('[data-copy], [data-does]');
+    if (!c) return;
+    const k = c.dataset.ask, does = c.dataset.does;
+    if (does === 'undo') { clearTimeout(now[k].timer); const back = now[k].how; delete now[k]; redraw(); focus(k + back); return; }
+    if (does === 'reset') { delete sent[k]; keep(); redraw(); return; }
+    if (does === 'again') { now[k].step = 'wait'; send(k); return; }
+    if (!on || !k) { copy(c.dataset.copy); return; }
+    now[k] = { how: c.dataset.how, label: c.dataset.label, words: c.dataset.copy, step: 'wait', timer: setTimeout(() => send(k), UNDO_S * 1000) };
+    redraw();
+    focus(k + 'after');
   });
+  fetch('/api/ask/ready', { signal: AbortSignal.timeout(10000) }).then(r => { if (r.status === 204) { on = true; redraw(); } }).catch(() => {});
 
-  globalThis.Asks = { mine, card, buttons };
+  const hint = () => on ? 'Your answer goes straight to Claude.' : 'Tap an answer to copy it, then paste it to Claude.';
+  globalThis.Asks = { mine, card, buttons, hint };
 })();

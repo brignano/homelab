@@ -487,6 +487,14 @@ jobs:
             -v "$PWD/docker/proxy/Caddyfile:/etc/caddy/Caddyfile:ro" \
             homelab-caddy caddy adapt --config /etc/caddy/Caddyfile --adapter caddyfile > /dev/null
 
+      - name: "caddy: a press on the Work page can only name an answer and an item"
+        if: ${{ !cancelled() && steps.run.outputs.proxy == 'true' }}
+        run: |
+          cid=$(docker create homelab-caddy)
+          docker cp "$cid:/usr/bin/caddy" "$RUNNER_TEMP/proxy-caddy"
+          docker rm "$cid" > /dev/null
+          python3 docker/proxy/tests/ask_route.py --caddy "$RUNNER_TEMP/proxy-caddy"
+
   architecture:
     # The homelab diagram, redrawn from the compose files. driftwood reads
     # docker/*/docker-compose.yml (no secrets, no network to the lab) and puts

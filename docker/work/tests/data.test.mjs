@@ -30,6 +30,22 @@ test('with two PRs on one issue, the one that waits is the one shown', () => {
   assert.deepEqual(rows([issue(1, 'agent:working'), pr(3, [1], 'SUCCESS', 'needs:anthony'), pr(4, [1], 'SUCCESS', 'needs:anthony')]).map(r => r.slice(0, 2)), [['r#1', 'you'], ['r#4', 'you']]);
 });
 
+const explain = (said, body = '', askBody) => WorkData.explain({ last: said && { author: { login: 'me' }, bodyText: said }, body, askBody });
+test('a card reads its own words from the comment, then the description', () => {
+  const lines = '**What it is:** A page.\r\n\r\n- **Why it matters:** You see `it` first.\n**If you say yes:** It gets built.\n';
+  const want = { what: 'A page.', why: 'You see it first.', yes: 'It gets built.', answers: [] };
+  assert.deepEqual(explain(null, lines), want);
+  assert.deepEqual(explain('Claimed.', '', lines), want);
+  assert.deepEqual(explain('What it is: New.\nWhat happens: Either works.\nAnswers: Keep it / Count and/or show visits', lines), { what: 'New.', why: '', yes: 'Either works.', answers: ['Keep it', 'Count and/or show visits'] });
+  assert.deepEqual(explain(null, 'What it is: only this.'), { what: '', why: '', yes: '', answers: [] });
+});
+test('a PR brings the thread it came from', () => {
+  const list = [issue(1, 'agent:working'), pr(3, [1], 'SUCCESS', 'needs:anthony')];
+  assert.equal(WorkData.classify(list)[0].thread, '');
+  list[1].body = '[project thread](https://claude.ai/code/project/chan_1?thread=cmsg_2)';
+  assert.equal(WorkData.classify(list)[0].thread, 'https://claude.ai/code/project/chan_1?thread=cmsg_2');
+});
+
 const ask = (said, body = '## Problem\n\nThe page is slow to open.', login = 'me') => WorkData.question({ last: said && { author: { login }, bodyText: said }, body });
 test('the question is one plain sentence', () => {
   assert.equal(ask('Reviewer: APPROVE\nReady to merge\nWhat you\'re approving: the new header. More.'), 'The new header. More.');

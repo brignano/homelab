@@ -46,14 +46,23 @@ h3 { margin: 0; font-size: var(--text-lg); line-height: 1.3; }
 .none { margin: 0; padding: 24px 16px; background: var(--card); border: 1px solid var(--line); color: var(--ink-soft); }
 
 /* Something to act on: Home's "Needs you", Status's "What to do". */
-.asks { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.asks { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
 .ask { background: var(--card); border: 1px solid var(--line); padding: 18px 16px; }
 .ask > small { display: block; margin-block-end: 4px; font-size: var(--text-sm); font-weight: var(--weight-semibold); color: var(--ink-soft); }
+.ask > small a { display: inline-block; padding-block: 6px; color: inherit; }
+.ask dl { margin: 12px 0 18px; display: grid; gap: 12px; }
+.ask dt { font-size: var(--text-sm); font-weight: var(--weight-semibold); color: var(--ink-soft); }
+.ask dd { margin: 2px 0 0; max-width: 62ch; line-height: 1.45; }
 .ask.bad { border-color: var(--danger-line); }
 .ask.bad > small { color: var(--danger-ink); }
 .ask > p { margin: 6px 0 14px; color: var(--ink-soft); font-size: var(--text-sm); max-width: 66ch; }
 .acts { display: flex; flex-wrap: wrap; gap: 10px; }
 .acts .btn { min-height: 44px; }
+/* What happened to an answer, in the place of its buttons. */
+.after { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding-block-start: 14px; border-block-start: 1px solid var(--line-soft); }
+.after p { flex: 1 1 15rem; margin: 0; font-size: var(--text-sm); color: var(--ink-soft); }
+.after b { display: block; font-size: var(--text-base); color: var(--ink); }
+.after .btn { min-height: 44px; }
 
 /* An icon with one drawing per theme. */
 .dk { display: none; }
@@ -69,4 +78,8 @@ h3 { margin: 0; font-size: var(--text-lg); line-height: 1.3; }
   .picks button { display: flex; align-items: baseline; gap: 8px; min-height: 48px; font-size: var(--text-base); }
   .picks button b { order: 1; font-size: var(--text-sm); }
   .two { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .ask { padding: 22px; }
+  .ask dl > div { display: grid; grid-template-columns: 9rem minmax(0, 1fr); }
+  .ask dt { padding-block-start: 2px; }
+  .ask dd { margin: 0; }
 }

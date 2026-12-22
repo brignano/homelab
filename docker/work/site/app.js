@@ -3,8 +3,8 @@
 // the only call is POST /api/graphql, which Caddy forwards to api.github.com
 // with a read-only token it holds. The browser never sees the token.
 //
-// The reads and the status rules live in data.js, the cards with an answer to
-// copy in /platform/asks.js. Both load first.
+// The reads and the status rules live in data.js, the cards and the buttons that
+// answer Claude in /platform/asks.js. Both load first.
 'use strict';
 
 const WORK_S = 120;            // one load is about seven GitHub searches
@@ -78,10 +78,8 @@ function row(d, all) {
   if (!on) return '<li>' + btn + '</li>';
   const what = WorkData.question(d.s === 'you' ? d : { last: null, body: d.body }).replace(' Look first.', '');
   return '<li>' + btn + '<div class="inside"><p>' + esc(what) + '</p>'
-    + '<p class="soft">' + esc(d.id) + ', opened ' + esc(new Date(Date.now() - d.c * 86400000).toLocaleDateString([], { month: 'short', day: 'numeric' })) + '</p>'
-    + (d.s === 'you' ? Asks.buttons(d)
-      : '<div class="acts">' + (d.s === 'next' ? '<button type="button" class="btn btn-primary" data-key="go ' + esc(d.id) + '" data-copy="' + esc('build ' + d.id) + '">Copy to start it</button>' : '')
-        + '<a class="btn btn-secondary" data-key="gh ' + esc(d.id) + '" href="' + esc(d.prUrl || d.url) + '" target="_blank" rel="noopener">Open on GitHub' + OUT + '</a></div>')
+    + '<p class="soft">' + esc(d.id) + ', opened ' + esc(new Date(Date.now() - d.c * 86400000).toLocaleDateString([], { month: 'short', day: 'numeric' })) + ' · <a data-key="gh ' + esc(d.id) + '" href="' + esc(d.askUrl || d.prUrl || d.url) + '" target="_blank" rel="noopener">see it on GitHub' + OUT + '</a></p>'
+    + (d.s === 'you' || d.s === 'next' ? Asks.buttons(d) : '')
     + '</div></li>';
 }
 const words = () => st.q.toLowerCase().split(/\s+/).filter(Boolean);
@@ -112,7 +110,7 @@ function render() {
   put('list', list.map(cards ? Asks.card : d => row(d, searching)).join(''));
   $('said').textContent = (missing ? missing + ' isn’t open any more. ' : '')
     + (searching ? (list.length ? list.length + ' found' : 'Nothing matches. Try a project name, like driftwood.')
-    : cards ? (list.length ? 'Tap an answer to copy it, then paste it to Claude.' : fresh() ? 'You’re caught up.' : 'Nothing was waiting at ' + clock(readAt) + '.')
+    : cards ? (list.length ? Asks.hint() : fresh() ? 'You’re caught up.' : 'Nothing was waiting at ' + clock(readAt) + '.')
     : list.length ? '' : 'Nothing here.');
   $('said').hidden = !$('said').textContent;
   if (reveal && (readOk || !seen)) show();
@@ -164,6 +162,7 @@ $('list').addEventListener('click', e => {
 $('q').addEventListener('focus', () => { reveal = null; });
 $('q').addEventListener('input', e => { st.q = e.target.value; missing = false; go(false); });
 $('refresh').addEventListener('click', load);
+document.addEventListener('asks', render);
 window.addEventListener('popstate', () => { readUrl(); render(); });
 
 (function start() {

@@ -120,6 +120,46 @@
 		file_server
 	}
 
+	# An answer pressed on Home or Work, sent to Claude (homelab#538). It starts
+	# one scheduled task in the Build project, with that task's own key
+	# (CLAUDE_ANSWERS_TOKEN), which can do nothing else and read nothing. The
+	# message is written HERE from the address: one of the answers below, a repo
+	# name and a number. What the browser sends as a body is thrown away, so
+	# nobody on the LAN can put words of their own in front of Claude. The Origin
+	# must be this page's, present and exact, which also keeps other sites out.
+	handle /api/ask/ready {
+		@on expression `{env.CLAUDE_ANSWERS_TOKEN} != ""`
+		respond @on 204
+		respond "No key" 404
+	}
+	handle /api/ask/* {
+		@press {
+			method POST
+			header Content-Type application/json*
+			header Origin https://{$HOMELAB_DOMAIN}
+			path_regexp ask ^/api/ask/(answer-[1-4]|start|later|explain)/([a-z0-9][a-z0-9.-]{0,39})/([1-9][0-9]{0,5})$
+		}
+		handle @press {
+			request_body {
+				set `\{"text":"Pressed: {re.ask.1} on brignano/{re.ask.2}#{re.ask.3}"\}`
+			}
+			rewrite * /v1/claude_code/routines/{env.CLAUDE_ANSWERS_TASK}/fire
+			reverse_proxy https://api.anthropic.com {
+				header_up Host api.anthropic.com
+				header_up User-Agent "homelab-work-page"
+				header_up Authorization "Bearer {env.CLAUDE_ANSWERS_TOKEN}"
+				header_up anthropic-version "2023-06-01"
+				header_up anthropic-beta "experimental-cc-routine-2026-04-01"
+				header_up -Cookie
+				header_up -Origin
+				header_up -Referer
+				header_down -Set-Cookie
+				header_down -Access-Control-*
+			}
+		}
+		respond "Not an answer" 400
+	}
+
 	# Ideas' data call: one fixed file, GET only. Caddy adds its own
 	# fine-grained READ-ONLY token (READ_GITHUB_TOKEN in docker/proxy/.env,
 	# shared with Work), and the repo and path come from docker/proxy/.env

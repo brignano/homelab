@@ -48,7 +48,7 @@ function renderYou() {
   $('yousum').hidden = false;
   // An empty list only means something when it was just read.
   $('yousum').textContent = !work ? (workErr ? 'Can’t read GitHub, so this list is missing. ' + workErr : 'Reading GitHub…')
-    : fresh() ? (list.length ? 'Tap an answer to copy it, then paste it to Claude.' : 'You’re caught up.')
+    : fresh() ? (list.length ? Asks.hint() : 'You’re caught up.')
     : (workErr ? 'Can’t read GitHub. ' : 'Reading GitHub… ') + (list.length ? 'This list is from ' + clock(workAt) + '.' : 'Nothing was waiting at ' + clock(workAt) + '.');
   put('you', list.slice(0, ASKS_SHOWN).map(Asks.card).join('') + (list.length > ASKS_SHOWN ? '<li><a class="btn" href="/work/">All ' + list.length + ' in Work</a></li>' : ''));
 }
