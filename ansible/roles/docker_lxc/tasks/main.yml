@@ -50,8 +50,7 @@
   # LXC brings eth0 up before systemd-sysctl runs, so an announcement can land
   # in between. This runs as the network starts and drops what one left behind.
   ansible.builtin.copy:
-    src: "{{ hl_repo_dir }}/scripts/ipv6-local-only.sh"
-    remote_src: true
+    src: "{{ playbook_dir }}/../scripts/ipv6-local-only.sh"
     dest: /etc/network/if-up.d/ipv6-local-only   # no dot: run-parts skips names with one
     mode: "0755"
   notify: Run the IPv6 hook
