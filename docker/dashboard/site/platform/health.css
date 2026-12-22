@@ -2,7 +2,6 @@
    Home and Status. The dark band is the theme's own dark side in both themes.
    Every colour is a token. */
 .hero { color-scheme: dark; background: var(--bg); color: var(--ink); border-block-end: 1px solid var(--line); }
-.in { max-width: 1080px; margin: 0 auto; padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px)); }
 .hero .in { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); padding-block: 28px; }
 .app-main .hero h1 { margin: 0; font-size: clamp(2rem, 9cqi, 3rem); overflow-wrap: anywhere; }
 .hero p { margin: var(--space-3) 0 0; color: var(--ink-soft); max-width: 40ch; }

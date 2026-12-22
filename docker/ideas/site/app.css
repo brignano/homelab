@@ -1,20 +1,29 @@
 /*
-  Ideas — the idea ledger beside Work. Work's app.css (the same
-  origin's /work/app.css) carries the layout, rows, counts, menus and pills; this file adds
-  only what the ledger needs. Every colour is a design token.
+  Ideas — inside the platform shell (homelab#461, #535). The title, find box
+  and lists are platform/page.css; this is only sorting, one idea at a time.
+  Every colour is a token.
 */
+.clip { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 
-.count.go{background:var(--success-surface);border-color:var(--success-line)}
-.count.go b,.count.go span{color:var(--success-ink)}
-.count.go[aria-pressed=true]{border-color:var(--success);box-shadow:0 0 0 1px var(--success)}
-.search{max-width:240px}
-.facts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-top:2px;align-items:center}
-.facts>span{display:inline-flex;align-items:baseline;gap:6px;font-size:var(--text-xs);border-radius:var(--radius-sm);padding:2px 8px}
-.facts .fl{font-size:10px;text-transform:uppercase;letter-spacing:var(--tracking-caps);font-weight:var(--weight-semibold);opacity:.75}
-.proof{background:var(--action-surface);color:var(--action-ink);border:1px solid var(--action-line)}
-.proof.weak{background:transparent;color:var(--ink-soft);border:1px dashed var(--line-strong)}
-.kind{color:var(--ink-soft);border:1px solid var(--line)}
-.repo{font-size:var(--text-xs);color:var(--action-ink);margin-left:4px}
-.verdict{grid-column:1/-1;font-size:var(--text-sm);color:var(--ink-soft)}
-#stagetab tr{cursor:pointer}
-#stagetab tr:focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px}
+.sorting { display: grid; gap: 14px; max-width: 640px; margin-inline: auto; padding-block: 12px 48px; }
+.sorting .soft, .app-main .sorting h1 { margin: 0; }
+.back { justify-self: start; padding-inline: 0; }
+.back svg { width: 18px; height: 18px; }
+.progress { height: 6px; background: var(--line); }
+.progress i { display: block; height: 100%; background: var(--accent); box-shadow: inset 0 0 0 1px var(--action-edge); }
+#sortbody { display: grid; gap: 14px; }
+/* Tall enough for nearly every idea, so the three answers stay put. */
+.one { min-height: 340px; padding: 22px 18px; background: var(--card); border: 1px solid var(--line); }
+.one small { font-size: var(--text-sm); font-weight: var(--weight-semibold); color: var(--ink-soft); }
+.one h2 { margin: 6px 0 0; font-family: var(--sans); font-stretch: 100%; text-transform: none; font-size: 1.625rem; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.one p { margin: 14px 0 0; line-height: 1.45; color: var(--ink-soft); overflow-wrap: anywhere; }
+.one p b { color: var(--ink); }
+.one h2:focus, #sorttitle:focus { outline: 0; }
+.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.three .btn { min-height: 52px; padding-inline: 4px; }
+[data-undo].btn-ghost { justify-self: start; min-height: 44px; }
+.was { display: flex; justify-content: space-between; gap: 12px; padding: 12px 16px; }
+.was b { font-weight: var(--weight-semibold); overflow-wrap: anywhere; }
+.was span { color: var(--ink-soft); }
+
+@container page (min-width: 760px) { .one { min-height: 260px; padding: 26px 24px; } }

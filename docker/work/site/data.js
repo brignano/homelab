@@ -233,7 +233,7 @@ function question(it) {
   // "Merging this one pull request." says nothing: what changed does.
   if (approving && /^merging this (?:one )?(?:pull request|PR)\b/i.test(approving[1])) {
     const changed = said.match(/What changed:\s*([^\n]+)/i);
-    if (changed) return lead(flat(changed[1]));
+    if (changed) return lead(flat(changed[1])).replace(/^./, c => c.toUpperCase());
   } else if (approving) return lead(flat(approving[1])).replace(/^./, c => c.toUpperCase());
   if (said && !/^(Reviewer|Claimed|Head|Merged|Ready to merge)\b/i.test(said)) return lead(flat(said));
   const body = it.body.replace(/\r\n?/g, '\n');

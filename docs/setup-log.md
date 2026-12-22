@@ -27,6 +27,21 @@ Chronological record of significant configuration steps, decisions, and issues.
 
 ---
 
+## 2026-12-22 — Work and Ideas, easy to work through (#535)
+
+**Goal:** Make the two lists something Anthony can work through on a phone, with the look of Home and Status.
+
+**Steps:**
+1. Work has a find box and four lists: Needs you, Being built, Ready and On hold. Needs you is Home's cards, now shared in `/platform/asks.js`. Other rows open in place.
+2. Ideas has a find box and five lists. "Sort new ideas" goes through them one at a time (Keep, Park, Archive, Undo) and ends in one text to paste to Claude.
+3. The two pages' own stylesheet is gone. Lists, rows and the find box are in `/platform/page.css`.
+4. Grouping, sort orders, the repo table, the kind and proof filters, the tidy-up line and "Done this week" are gone.
+
+**Notes / next steps:**
+- Two comments in the Caddyfile still name `/work/app.css`. They go with the next proxy change (#524), because editing that file means a manual deploy.
+
+---
+
 ## 2026-12-22 — No bottom menu, a matching icon, a shorter Status (#533)
 
 **Goal:** Take off three things Anthony didn't want: the menu along the bottom of a phone, the orange icon, and the "How it fits together" picture on Status.

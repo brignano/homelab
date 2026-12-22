@@ -91,7 +91,7 @@ test('page assets resolve under their prefix', () => {
     for (const m of html[url].matchAll(/<(?:script|link)[^>]*(?:src|href)="([^"]+)"/g)) {
       const p = m[1];
       if (/^\/(assets|platform|icons)\/|^\/site\.webmanifest$|^https?:/.test(p)) continue;
-      assert.ok(!p.startsWith('/') || p.startsWith(url) || p === '/work/app.css', `${url}: ${p} is absolute and not under ${url}`);
+      assert.ok(!p.startsWith('/') || p.startsWith(url), `${url}: ${p} is absolute and not under ${url}`);
     }
   }
 });

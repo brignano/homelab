@@ -239,6 +239,7 @@ jobs:
           node --check docker/dashboard/site/app.js
           node --check docker/work/site/data.js
           node --check docker/work/site/app.js
+          node --check docker/dashboard/site/platform/asks.js
           node --check docker/ideas/site/app.js
           node --check docker/dashboard/site/platform/shell.js
           node --check docker/dashboard/site/platform/search.js

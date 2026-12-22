@@ -34,7 +34,7 @@ const ask = (said, body = '## Problem\n\nThe page is slow to open.', login = 'me
 test('the question is one plain sentence', () => {
   assert.equal(ask('Reviewer: APPROVE\nReady to merge\nWhat you\'re approving: the new header. More.'), 'The new header. More.');
   assert.equal(ask('Two colours pass for `a_b` and #419 in <plan.json>. I like one.'), 'Two colours pass for `a_b` and #419 in <plan.json>.');
-  assert.equal(ask('Ready to merge\nWhat you\'re approving: merging this one pull request.\nWhat changed: the map opens full screen.'), 'the map opens full screen.');
+  assert.equal(ask('Ready to merge\nWhat you\'re approving: merging this one pull request.\nWhat changed: the map opens full screen.'), 'The map opens full screen.');
   assert.equal(ask('Ready to merge\nWhat you\'re approving: merging this one pull request.'), 'The page is slow to open.');
   assert.equal(ask('Ready to merge\n\nCI is green.'), 'The page is slow to open.');
   assert.equal(ask('The latest updates on your projects. Learn more.', undefined, 'vercel'), 'The page is slow to open.');

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ideas · Homelab</title>
-<meta name="description" content="Every idea in the ledger, read live from GitHub.">
+<meta name="description" content="Every idea in the ledger, and a way to sort the new ones.">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="/icons/favicon.svg?v=2" type="image/svg+xml">
 <link rel="icon" href="/icons/favicon-32.png?v=2" sizes="32x32" type="image/png">
@@ -23,8 +23,9 @@
 <link rel="stylesheet" href="/assets/platform-shell.css?v=0.20.1">
 <link rel="stylesheet" href="/assets/theme-homelab.css?v=0.20.1">
 <link rel="stylesheet" href="/platform/shell.css">
-<link rel="stylesheet" href="/work/app.css">
+<link rel="stylesheet" href="/platform/page.css">
 <link rel="stylesheet" href="app.css">
+<script src="/platform/asks.js" defer blocking="render"></script>
 <script src="app.js" defer blocking="render"></script>
 <script src="/platform/shell.js" defer blocking="render"></script>
 <script src="/platform/search.js" defer></script>
@@ -73,35 +74,25 @@
       <button type="button" class="btn btn-ghost btn-icon app-sidebar-toggle" aria-controls="app-nav" aria-expanded="true" aria-label="Collapse sidebar"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg><span class="platform-toggle-label" aria-hidden="true">Collapse</span></button>
     </nav>
     <main class="app-main" id="main">
-      <div class="wrap">
-        <header>
-          <div>
-            <h1>Ideas</h1>
-            <div class="sub" id="sub">Reading GitHub…</div>
-          </div>
-          <button type="button" class="btn filterbtn phone-only" id="filterbtn" aria-expanded="false" aria-controls="toolbar"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/></svg>Filter</button>
-        </header>
-
-        <aside class="side" aria-label="Stages">
-          <h2>Stages</h2>
-          <div class="list" style="padding:4px"><table><thead><tr><th>Stage</th><th>Ideas</th><th>Wanted</th><th>Go</th></tr></thead><tbody id="stagetab"></tbody></table></div>
-          <h2 style="margin-top:var(--s4)">Proof</h2>
-          <p class="why">How sure we are that someone wants it, weakest first: <b>Just an idea</b>, <b>Researched</b>, <b>Someone wants it</b>, <b>Someone committed</b>, <b>Proven</b>. Ideas that earn money can't move until someone commits.</p>
-        </aside>
-
-        <div class="main">
-          <div class="counts" id="counts"></div>
-          <div class="toolbar" id="toolbar">
-            <span class="sortwrap"><span class="lbl">Kind</span><button class="sortbtn" type="button" id="kindbtn" aria-haspopup="true" aria-expanded="false"><span id="kindlbl">All kinds</span><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
-              <div class="menu left" id="kindmenu" role="menu" hidden></div></span>
-            <span><span class="lbl">Proof</span><span class="seg" id="proof"><button type="button" data-v="any" aria-pressed="true">Any</button><button type="button" data-v="wanted" aria-pressed="false">Someone wants it</button></span></span>
-            <input type="search" id="q" class="sidesearch search" placeholder="Search ideas" aria-label="Search ideas" autocomplete="off">
-            <span class="filt" id="filt" hidden></span>
-          </div>
-          <div id="lists"><div class="state">Reading the ledger from GitHub…</div></div>
-          <details class="donebox" id="archbox" hidden><summary id="archsum">Archive</summary><div class="list" id="arch"></div></details>
+      <div class="in body" id="browse">
+        <div class="title"><div><h1>Ideas</h1><p id="sub">Reading the ledger…</p></div><button type="button" class="btn btn-primary" id="tosort" hidden></button></div>
+        <div class="found" id="page" hidden>
+          <label class="find"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input type="search" id="q" placeholder="Find an idea" aria-label="Find an idea" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+          <div class="picks" id="picks" role="group" aria-label="Show"></div>
+          <p class="soft" id="said" role="status"></p>
+          <ul class="list" id="list"></ul>
         </div>
       </div>
+      <div class="in" id="sort" hidden>
+        <div class="sorting">
+          <button type="button" class="btn btn-ghost back" id="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>Ideas</button>
+          <h1 id="sorttitle" tabindex="-1"></h1>
+          <p class="soft" id="sortsum" role="status"></p>
+          <div class="progress" id="sortbar" aria-hidden="true"><i></i></div>
+          <div id="sortbody"></div>
+        </div>
+      </div>
+      <div class="toast" id="toast" role="status" hidden></div>
     </main>
   </div>
 </div>
