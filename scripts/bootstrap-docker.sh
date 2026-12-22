@@ -43,7 +43,7 @@ echo "==> Capping container log growth"
 # /var/lib/docker/containers/<id>/<id>-json.log forever. That is the one disk
 # consumer here with no ceiling of any kind: Prometheus keeps 30d, Loki keeps
 # 30d, images are pruned nightly by repo-sync.sh, and container logs just grow.
-# A chatty container — Caddy's access log, AdGuard's per-query log — is GB/week.
+# A chatty container — Caddy's access log — is GB/week.
 #
 # Shipping logs to Loki does not help. Alloy reads them through the Docker API
 # (loki.source.docker), which does not truncate what it reads, so the copy in

@@ -25,8 +25,8 @@ docker compose -f docker/homeassistant/docker-compose.yml up -d
 docker compose -f docker/proxy/docker-compose.yml up -d --force-recreate caddy   # picks up the ha. route
 ```
 
-Recreating `caddy` alone leaves AdGuard, and so the house's DNS, untouched.
-`/deploy` works out the rest.
+Every page is down for a few seconds while `caddy` comes back. `/deploy` works
+out the rest.
 
 **Deploy it soon after merging.** `heartbeat.sh` counts every `container_name`
 in `docker/*/docker-compose.yml` as must-be-running, so an undeployed

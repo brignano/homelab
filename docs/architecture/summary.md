@@ -1,10 +1,10 @@
 ## homelab
 
-43 services and 32 other resources · 75 links · from 16 Compose files, 2 wrangler
+42 services and 30 other resources · 72 links · from 16 Compose files, 2 wrangler
 
 **Reachable from the Internet:** `claude-relay`, `phone-status`
 
-**Reachable from the host network:** `adguard`, `caddy`, `grafana`, `portainer`, `prometheus`
+**Reachable from the host network:** `caddy`, `grafana`, `portainer`, `prometheus`
 
 <details><summary>18 inputs</summary>
 
@@ -24,7 +24,7 @@
 | `docker/mcp-calendar/docker-compose.yml` | 2 | 1 |
 | `docker/monitoring/docker-compose.yml` | 16 | 19 |
 | `docker/photos/docker-compose.yml` | 4 | 3 |
-| `docker/proxy/docker-compose.yml` | 9 | 8 |
+| `docker/proxy/docker-compose.yml` | 6 | 5 |
 | `docker/tunnel/docker-compose.yml` | 3 | 2 |
 | `workers/claude-relay/wrangler.jsonc` | 2 | 1 |
 | `workers/phone-status/wrangler.jsonc` | 2 | 1 |

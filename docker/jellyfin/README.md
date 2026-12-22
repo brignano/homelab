@@ -16,8 +16,7 @@ pct set 100 -dev0 /dev/dri/renderD128,gid=<that gid>
 ```
 
 `pct reboot 100` applies it. **That restarts every stack, including `proxy`, so
-the house's DNS is down for about a minute.** Pick a quiet moment, then check DNS
-twice (`.claude/commands/deploy.md`).
+every page is down for about a minute.** Pick a quiet moment.
 
 Prove it inside CT 100 before Jellyfin exists:
 
@@ -58,8 +57,7 @@ Then make the rest of the lab pick up what this change added. `/deploy`, or
 `./scripts/deploy-plan.sh`, works this out for you. By hand it is:
 
 ```bash
-# New jellyfin. route. The Caddyfile is a single-file mount, so RECREATE, and
-# recreate caddy alone: the rest of proxy is AdGuard, the house's DNS.
+# New jellyfin. route. The Caddyfile is a single-file mount, so RECREATE.
 docker compose -f docker/proxy/docker-compose.yml up -d --force-recreate caddy
 # New probe target. prometheus.yml is a single-file mount too: recreate.
 docker compose -f docker/monitoring/docker-compose.yml up -d --force-recreate prometheus
@@ -71,7 +69,7 @@ docker compose -f docker/monitoring/docker-compose.yml restart grafana
 docker compose -f docker/dashboard/docker-compose.yml up -d --force-recreate
 ```
 
-Check DNS twice after touching `caddy` (`.claude/commands/deploy.md`).
+Check Caddy is back after touching it (`.claude/commands/deploy.md`).
 
 Then in the web UI: create the admin user, add the libraries (`/media/movies`,
 `/media/shows`, …), and under *Dashboard → Playback → Transcoding* choose

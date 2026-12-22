@@ -27,6 +27,34 @@ Chronological record of significant configuration steps, decisions, and issues.
 
 ---
 
+## 2026-12-22 — AdGuard and the old `.home` names removed (#510)
+
+**Goal:** Stop running a DNS server no device uses.
+
+**Steps:**
+1. Checked AdGuard's own query log for 7 days: only the server's own lookups,
+   nearly all health checks. Tailscale sent it `.home` names and nothing else.
+2. Removed the service, its `dns.` page, tile, icon, probe, Renovate rules and
+   offsite backup line, and Caddy's `*.home` redirects.
+3. Pointed the upstream DNS probe at `1.1.1.1`. It is still what keeps
+   `hl-site-down` quiet when the house's own internet is out.
+4. The `hl-*` commands open the real names; `hl-dns` is gone.
+
+**After the merge:**
+- Tailscale admin console, DNS: delete the `home` nameserver (`10.0.0.201`).
+- Once `monitoring` has deployed, deploy `proxy` by hand. A plain recreate leaves
+  AdGuard running, so remove the orphan too:
+
+  ```bash
+  docker compose -f docker/proxy/docker-compose.yml up -d --force-recreate --remove-orphans caddy
+  docker ps -a --filter name=adguard    # must be empty
+  docker volume rm proxy_adguard_work proxy_adguard_conf   # permanent
+  ./scripts/repo-sync.sh                # clears the drift metrics now
+  ```
+- `proxy` still never deploys unattended. Caddy fronts every page.
+
+---
+
 ## 2026-12-22 — Discord digest retired, warnings repeat daily, one look-only script (#506)
 
 **Goal:** Fewer reports to read and fewer permission prompts to answer.

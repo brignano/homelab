@@ -76,7 +76,6 @@ PHOTOS_BUDGET_GB="${HL_OFFSITE_PHOTOS_MONTHLY_BUDGET_GB:-300}"
 # <docker volume> <comma-separated excludes, relative to the volume root>.
 # Volumes that do not exist on this box (yet) are skipped, not failed.
 VOLUMES="${HL_OFFSITE_VOLUMES:-monitoring_grafana_data plugins,png,csv
-proxy_adguard_conf -
 homeassistant_homeassistant_config tts,backups
 desktops_kali_config .cache,.local/share/Trash
 core_portainer_data -

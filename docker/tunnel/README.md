@@ -87,7 +87,7 @@ Set it per application:
 | Service | Suggested session | Why |
 | --- | --- | --- |
 | dashboard, `chat`, `stats`, `alerts` | 1 month | Read-mostly, used daily |
-| `apps` (Portainer), `dns` (AdGuard) | 24 hours | Can change the state of the box |
+| `apps` (Portainer) | 24 hours | Can change the state of the box |
 | `kali` | Short | Already gated behind a Sablier cold boot |
 
 Also turn on **Apply instant authentication** where a single identity provider

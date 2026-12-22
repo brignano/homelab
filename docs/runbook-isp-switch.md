@@ -47,8 +47,7 @@ one. On an eero these live under *Settings → Network settings*.
       path. Without it remote access still works, but through the slow relay
       that wedged in June (setup log, "*.home goes flaky").
 - [ ] **Wi-Fi:** the same name and password as the Xfinity network.
-- [ ] Leave the router's DNS at its default for now. Pointing DHCP DNS at
-      AdGuard is a later step (see After).
+- [ ] Leave the router's DNS at its default.
 
 ## Cutover
 
@@ -72,7 +71,6 @@ network):
 - [ ] `tailscale status | grep m5` — reads **direct**, not `relay`. If it says
       relay, check the UDP 41641 forward. `systemctl restart tailscaled` is the
       known fix for a stuck session.
-- [ ] `dig @10.0.0.201 google.com +short` — AdGuard answers.
 
 In CT 100 (`pct enter 100`, or `ssh root@10.0.0.201`):
 
@@ -100,10 +98,6 @@ and you can try again another day.
 - [ ] Add a `docs/setup-log.md` entry: the new router model, the settings
       above, and the new public IP. Tailscale picks the IP up by itself, so
       it's for the record only.
-- [ ] *(Optional, now possible)* Set the router's DHCP DNS to AdGuard
-      (`10.0.0.201`). Ad blocking and `*.home` names then work for every device
-      at home, not just tailnet ones. This has been pending since June. Do it a
-      week later, separately: if CT 100 is ever down, the whole house loses DNS.
 - [ ] Start the iCloud mirror's first download.
 
 ---
@@ -113,7 +107,7 @@ and you can try again another day.
 Don't improvise. The `10.0.0.x` addresses are hardcoded in about 20 files and
 80 places: the Proxmox host's static IP, CT 100's static IP, Tailscale's
 advertised route, the Cloudflare wildcard DNS record, Prometheus, Home
-Assistant, Caddy, AdGuard rewrites, the shell aliases, and the `ai-tools`
+Assistant, Caddy, the shell aliases, and the `ai-tools`
 installers. Changing the subnet is one coordinated PR plus host-side edits,
 made **before** the cutover.
 

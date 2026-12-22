@@ -131,13 +131,8 @@ scrape_configs:
         labels:
           service: cleanuparr
       # The home page's tiles read their Up/Down from these probes (homelab#395),
-      # so every tile with a page behind it has one. AdGuard's UI redirects to
-      # its login page, which http_2xx follows; the review page answers / with
-      # no login.
-      - targets:
-          - http://adguard:80/
-        labels:
-          service: adguard
+      # so every tile with a page behind it has one. The review page answers /
+      # with no login.
       - targets:
           - http://clipreview:8000/
         labels:
@@ -212,38 +207,17 @@ scrape_configs:
       - target_label: __address__
         replacement: blackbox-exporter:9115
 
-  # DNS probing via blackbox-exporter. Separate job rather than another target
-  # in `blackbox`, because the module differs per target and `params` is set per
-  # job — and because these two want their own alert wording: "the house has no
-  # DNS" is not the same page as "an admin UI is 404ing".
-  #
-  # Targets are DNS *servers*; the name being looked up lives in the module (see
-  # blackbox/blackbox.yml). The `probe` label is what tells the two apart on a
-  # dashboard, since both share the same instance.
-  - job_name: blackbox-dns-home
-    metrics_path: /probe
-    params:
-      module: [dns_home]
-    static_configs:
-      - targets:
-          - adguard:53
-        labels:
-          probe: home-zone
-    relabel_configs:
-      - source_labels: [__address__]
-        target_label: __param_target
-      - source_labels: [__param_target]
-        target_label: instance
-      - target_label: __address__
-        replacement: blackbox-exporter:9115
-
+  # Can the box look up a public name? Asks a public resolver, so it answers
+  # "is the house's internet up", and hl-site-down stands down when it is not.
+  # The target is the DNS *server*; the name looked up lives in the module (see
+  # blackbox/blackbox.yml).
   - job_name: blackbox-dns-upstream
     metrics_path: /probe
     params:
       module: [dns_upstream]
     static_configs:
       - targets:
-          - adguard:53
+          - 1.1.1.1:53
         labels:
           probe: upstream
     relabel_configs:

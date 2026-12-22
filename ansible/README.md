@@ -27,7 +27,7 @@ ansible-playbook site.yml                  # make it so
 **Always `--check --diff` first.** Read-only probes still run in check mode,
 so the drift report and the "say how to…" messages appear in both.
 
-What a plain run does **not** do, on purpose. The house's DNS lives in CT 100,
+What a plain run does **not** do, on purpose. Every service lives in CT 100,
 so nothing that restarts it happens unless you ask:
 
 | It never… | Unless you pass |

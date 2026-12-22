@@ -3,6 +3,8 @@
 **Status:** ✅ approved / shipped
 **Date:** 2026-08-23
 **Owner:** Anthony
+**Superseded in part (2026-12-22, #510):** AdGuard and the `*.home` redirects
+are removed. The real names and certificates below are unchanged.
 
 ## Problem
 

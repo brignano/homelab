@@ -68,7 +68,7 @@ URL=$HC_VALUE
 REQUIRED="grafana prometheus"
 
 # Containers this repo declares but does not expect to be running. `kali-linux`
-# is scaled to zero by Sablier until someone opens kali.home — that is the
+# is scaled to zero by Sablier until someone opens Kali — that is the
 # feature, not a fault — and `cloudflared` has never been deployed. Anything
 # else missing is worth an alert.
 OPTIONAL_CONTAINERS="${HL_OPTIONAL_CONTAINERS:-kali-linux cloudflared}"

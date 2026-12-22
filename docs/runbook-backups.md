@@ -84,7 +84,7 @@ Then the dead man's switch and the first run:
    above) lists one snapshot with host `homelab`.
 
 What goes up: every `docker/*/.env`, the newest Postgres dump, and the volumes
-for Open WebUI, Grafana, AdGuard, Home Assistant, Kali, Portainer, Jellyfin's
+for Open WebUI, Grafana, Home Assistant, Kali, Portainer, Jellyfin's
 config, Matterbridge, and the Sonarr, Radarr, Prowlarr, qBittorrent and Cleanuparr configs,
 without caches. SQLite databases are copied with
 `sqlite3 .backup` first, so they restore consistent. The list is `VOLUMES` at
@@ -293,7 +293,7 @@ library onto the 2 TB drive:
 ```bash
 pct set 100 -mp0 /mnt/media,mp=/media,backup=0
 pct config 100 | grep mp0                         # must show backup=0
-pct reboot 100                                    # ~1 minute; DNS too
+pct reboot 100                                    # ~1 minute; every page is down
 ```
 
 Then Jellyfin: [`docker/jellyfin/README.md`](../docker/jellyfin/README.md)
@@ -377,7 +377,7 @@ The layout inside a snapshot:
 ### All of CT 100, from the image: the quarterly drill (tier C)
 
 Restore as **CT 999 with no network**. A copy that boots with CT 100's network
-answers as 10.0.0.201 and runs a second AdGuard, and the house's DNS breaks.
+answers as 10.0.0.201 too, and the two copies fight over the address.
 Restore onto the backup drive, **never `local-lvm`**: a second full copy can
 fill the thin pool and take the lab down.
 

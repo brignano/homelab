@@ -95,7 +95,7 @@ plan_for() {
 
   human "--- stacks to bring up ---"
   for s in $(printf '%s\n' "$paths" | sed -n 's#^docker/\([^/]*\)/.*#\1#p' | sort -u); do
-    # proxy is DNS and the reverse proxy for everything. Never unattended —
+    # proxy is the reverse proxy for everything. Never unattended —
     # see /deploy "Safety". Reported at the bottom instead.
     if [ "$s" = "proxy" ]; then continue; fi
     [ -f "docker/$s/docker-compose.yml" ] || continue
@@ -130,9 +130,8 @@ plan_for() {
   human "--- needs you, not the runbook ---"
   quiet=1
   if printf '%s\n' "$paths" | grep -qE '^docker/proxy/'; then
-    human "docker/proxy changed — AdGuard (the household's DNS) and Caddy."
-    human "    Prove something is broken first:  dig +short stats.home @10.0.0.201"
-    human "    If it answers, a recreate can only make things worse. See /deploy Safety."
+    human "docker/proxy changed — Caddy, which fronts every page."
+    human "    Run it while someone is watching. See /deploy Safety."
     act "manual proxy"
     quiet=0
   fi
@@ -253,8 +252,8 @@ for c in $(docker ps --format '{{.Names}}'); do
   # weeks, so it dragged in every file under that directory changed since it
   # started — Grafana's dashboards included, which it has never read. The same
   # arithmetic reported `docker/proxy changed` on a pull that did not touch
-  # it, which is a false alarm pointed at the household's DNS. A tool that
-  # cries wolf about the resolver is worse than no tool: see the 2026-09-19
+  # it, which is a false alarm pointed at what fronts every page. A tool
+  # that cries wolf is worse than no tool: see the 2026-09-19
   # entry in docs/setup-log.md for what acting on bad DNS evidence costs.
   #
   # For a file mount, mtime is only a proxy for the question, and a poor one:
@@ -332,8 +331,8 @@ $(printf '%s\n' "$watched" | grep -v '^$' | while read -r p; do
   # `build:` key, not on the stack having a Dockerfile: a pulled image
   # (grafana, loki) carries an upstream build date from months ago, and
   # comparing repo files against that would flag the whole lab forever. The
-  # stack-level gate did exactly that to AdGuard, a pulled image that shares
-  # docker/proxy with Caddy's Dockerfile, and called the resolver stale.
+  # stack-level gate did exactly that to AdGuard (since removed), a pulled image
+  # that shared docker/proxy with Caddy's Dockerfile, and called it stale.
   img=""
   built=""
   svc=$(docker inspect -f '{{index .Config.Labels "com.docker.compose.service"}}' "$c" 2>/dev/null || true)

@@ -150,7 +150,7 @@ One issue and one PR per endpoint, every line ticked. No new design work.
 1. **Is public needed at all?** LAN or tailnet, or the `life` Remote Control
    session for cloud Claude, wins whenever it works. If it does, stop.
 2. **Not on the denylist**: Actual Budget and its MCP, Portainer, Grafana,
-   Prometheus, Proxmox, AdGuard, Jellyfin, qBittorrent and the *arr apps,
+   Prometheus, Proxmox, Jellyfin, qBittorrent and the *arr apps,
    Matterbridge, Kali, Home Assistant's UI. CI enforces it.
 3. **Name the caller.** A person (your login), or a machine: one new service
    token per caller, never shared, 1-year expiry.

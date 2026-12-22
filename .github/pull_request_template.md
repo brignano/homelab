@@ -9,7 +9,7 @@
 ## Deploy
 
 - [ ] Stacks affected:
-- [ ] Touches `proxy` (AdGuard/Caddy)? If yes, the deploy waits for Anthony's confirm
+- [ ] Touches `proxy` (Caddy)? If yes, the deploy waits for Anthony's confirm
 - [ ] Anything `/deploy` needs beyond `git pull` (invariants-reviewer output)
 
 ## Validation

@@ -67,16 +67,13 @@ For each step the planner prints, in order:
 4. **Log the step** — note which stack came up and at what time.
 5. Proceed to the next step.
 
-### `proxy` takes the household's DNS with it
+### `proxy` takes every page with it
 
-`proxy` runs AdGuard Home, the resolver for the LAN and the tailnet. Bringing it
-up from nothing is fine, but on a box where it is **already running**, an
-`up -d` that recreates it (changed compose file, new image) drops DNS for every
-device in the house for a few seconds. `proxy` is on `HL_NO_AUTOHEAL` for that
-reason. If it is already up and the step would recreate it, say so and ask
-before running it. Afterwards, verify DNS with the retry loop in
-`.claude/commands/deploy.md` — a single `dig` fired while AdGuard is still
-binding `:53` answers `connection refused` and looks exactly like an outage.
+`proxy` runs Caddy, which fronts every page. Bringing it up from nothing is
+fine, but where it is **already running**, an `up -d` that recreates it (changed
+compose file, new image) drops every page for a few seconds. If the step would
+recreate it, say so and ask first, then verify with the retry loop in
+`.claude/commands/deploy.md`.
 
 ## Logging
 

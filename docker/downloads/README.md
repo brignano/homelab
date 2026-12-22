@@ -26,7 +26,7 @@ This repo ships no indexers.
 ```bash
 pct set 100 -dev1 /dev/net/tun
 pct config 100 | grep dev           # dev0 (GPU) and dev1: /dev/net/tun
-pct reboot 100                      # ~1 minute; DNS too. Check DNS twice after.
+pct reboot 100                      # ~1 minute; every page is down until it is back
 ```
 
 On docker: `ls -l /dev/net/tun` lists a `c` (character) device.
@@ -64,7 +64,7 @@ curl -s https://ipinfo.io/ip; echo                             # your home IP: m
 
 Then make the rest of the lab pick up the new routes, probes and tiles:
 `/deploy`, or `./scripts/deploy-plan.sh`. By hand it is a recreate of `caddy`
-alone (check DNS twice after), of `prometheus`, and of `dashboard` (new icon
+alone (check it came back), of `prometheus`, and of `dashboard` (new icon
 files).
 
 ## 4. qBittorrent

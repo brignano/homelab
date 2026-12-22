@@ -102,8 +102,8 @@
       -e hl_restore_offsite=true.
 
 - name: Bring the stacks up, in dependency order
-  # Only on request: on the live box an `up` can recreate `proxy`, and the
-  # house's DNS with it. The order comes from bootstrap-plan.py, which reads it
+  # Only on request: on the live box an `up` can recreate `proxy`, and
+  # every page with it. The order comes from bootstrap-plan.py, which reads it
   # from the compose files' networks: blocks (.claude/commands/bootstrap-stack.md).
   ansible.builtin.shell: |
     set -euo pipefail

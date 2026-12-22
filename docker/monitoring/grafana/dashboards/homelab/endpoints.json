@@ -15,7 +15,7 @@
       }
     ]
   },
-  "description": "What the blackbox prober can reach, including the DNS checks against AdGuard. Replaces the community dashboard 7587, whose panels were all Angular and stopped rendering when Grafana removed Angular support.",
+  "description": "What the blackbox prober can reach, including a public DNS lookup. Replaces the community dashboard 7587, whose panels were all Angular and stopped rendering when Grafana removed Angular support.",
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 1,
@@ -134,91 +134,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
+        "w": 8,
         "x": 4,
-        "y": 0
-      },
-      "id": 2,
-      "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "orientation": "auto",
-        "percentChangeColorMode": "standard",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "showPercentChange": false,
-        "textMode": "auto",
-        "wideLayout": true
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "editorMode": "code",
-          "expr": "probe_success{job=\"blackbox-dns-home\"}",
-          "instant": true,
-          "range": false,
-          "refId": "A"
-        }
-      ],
-      "title": "DNS \u2014 home zone",
-      "type": "stat"
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "mappings": [
-            {
-              "options": {
-                "0": {
-                  "color": "red",
-                  "index": 1,
-                  "text": "DOWN"
-                },
-                "1": {
-                  "color": "green",
-                  "index": 0,
-                  "text": "OK"
-                }
-              },
-              "type": "value"
-            }
-          ],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "red",
-                "value": null
-              },
-              {
-                "color": "green",
-                "value": 1
-              }
-            ]
-          }
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 4,
-        "x": 8,
         "y": 0
       },
       "id": 3,
@@ -252,8 +169,9 @@
           "refId": "A"
         }
       ],
-      "title": "DNS \u2014 upstream",
-      "type": "stat"
+      "title": "Internet and DNS",
+      "type": "stat",
+      "description": "Whether the server can look up a public name through 1.1.1.1. DOWN usually means the house's internet is out."
     },
     {
       "datasource": {
@@ -318,7 +236,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "probe_duration_seconds{job=\"blackbox-dns-home\"}",
+          "expr": "probe_duration_seconds{job=\"blackbox-dns-upstream\"}",
           "instant": true,
           "range": false,
           "refId": "A"

@@ -36,7 +36,7 @@
 #       creation date is a vendor release date that says nothing about this box.
 #
 # Per container and not per stack, which is what this originally did: `proxy`
-# mixes the two (caddy is built, adguard is pinned upstream), and measuring
+# once mixed the two (caddy built, adguard pinned upstream), and measuring
 # adguard by AdGuard's release date pinned the stack permanently stale. See the
 # staleness loop.
 #
@@ -87,11 +87,10 @@
 # without checking is not self-healing, it is auto-breaking faster.
 #
 # HL_NO_AUTOHEAL lists stacks that are only ever reported, never restarted.
-# `proxy` is there by default and should stay: it contains AdGuard, which is the
-# household's DNS. A 4am restart that does not come back takes the network down
-# until someone notices, and every tool you would reach for to diagnose it
-# resolves names through the thing that is down. CI validating the Caddyfile
-# reduces that risk; it cannot know whether AdGuard comes back.
+# `proxy` is there by default and should stay: it is Caddy, which fronts
+# every page. A 4am restart that does not come back takes every service's name
+# down until someone notices. CI validating the Caddyfile reduces that risk; it
+# cannot know whether Caddy comes back.
 #
 # `matterbridge` is there too. It builds its own image, so a 4am heal is a
 # rebuild with whatever Renovate last bumped, and a Matterbridge release the
@@ -263,7 +262,7 @@ human() {
 # HL_NO_AUTOPULL is the same judgement as HL_NO_AUTOHEAL, applied to versions
 # rather than restarts, and it starts wider than the TSD first proposed:
 #
-#   proxy       AdGuard is the household's resolver and Caddy holds every
+#   proxy       Caddy fronts every page and holds every
 #               certificate. Already never auto-restarted; it is not going to be
 #               auto-upgraded either. Renovate opens PRs for it instead
 #               (renovate.json5) and a person runs the rebuild.
@@ -563,7 +562,8 @@ homelab_stack_running{$(metric_kv stack "$stack")} 1"
   # made `proxy` permanently stale.
   #
   # `proxy` is a mixed stack: `caddy` is built here from the Dockerfile, and
-  # `adguard` is a pinned upstream image. Deciding the basis per STACK meant one
+  # `adguard` (removed 2026-12-22) was a pinned upstream image.
+  # Deciding the basis per STACK meant one
   # `build:` key put every container in it on image-creation time — so adguard
   # was measured by when AdGuard's maintainers built v0.107.79. That is a vendor
   # release date. It is not a fact about this lab at all, nothing done on this
@@ -864,8 +864,8 @@ fi
 #
 # REPORT ONLY, and that is a boundary rather than an unfinished edge. Restarting
 # a stale stack is safe — the image is on disk and CI gated the config. Pulling
-# a new one is a version change nobody reviewed, landing at 4am on the box that
-# serves the household's DNS. That decision belongs in a PR.
+# a new one is a version change nobody reviewed, landing at 4am on the box the
+# house relies on. That decision belongs in a PR.
 # See docs/design/tsd-dependency-updates.md.
 MAX_IMAGE_AGE_DAYS="${HL_MAX_IMAGE_AGE_DAYS:-90}"
 STALE=""

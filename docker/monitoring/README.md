@@ -37,7 +37,7 @@ something went wrong without it. Provisioned from `grafana/dashboards/homelab/`.
 | **Deployment & Drift** | Is the lab running what git says? Tree behind GitHub, stack running old code, container serving a replaced config file. |
 | **Scheduled Jobs & Backups** | Did the scheduled work happen, and is what it produced any good? Cron entries, dump age, dump size. |
 | **Capacity & Headroom** | How much room is left — on the physical host *and* on CT 100, which is the one that actually fills up. |
-| **Endpoints & DNS** | What the prober can reach, including whether AdGuard is still resolving names. |
+| **Endpoints & DNS** | What the prober can reach, including whether the server can look up a public name. |
 | **PostgreSQL** | The handful of Postgres numbers worth having for a shared homelab database. |
 | **Logs** | Container logs and the host journal, filtered by container. |
 | **Claude Code sessions** | Which Claude Code sessions are working, waiting on me or stalled (2+ days idle), what they cost, which tools they run. See "Claude Code sessions" below. |
