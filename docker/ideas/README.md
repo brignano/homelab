@@ -3,7 +3,7 @@
 `https://$HOMELAB_DOMAIN/ideas/` (the old `ideas.` and `work.<domain>/ideas/`
 addresses redirect there): every idea in the ledger on one page, grouped
 by stage (Building, Proposals, Inbox, with the archive folded away), with the
-ones ready to move counted first. It is one of five first-party pages on the
+ones ready to move counted first. It is one of four first-party pages on the
 home origin, inside the design system's platform shell (homelab#461): top bar,
 left rail of the pages, Refresh in the bar. The shell markup is static in
 `site/index.html` and the same on every page (`docker/dashboard/tests/`);

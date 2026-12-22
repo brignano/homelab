@@ -298,6 +298,8 @@ function toggleMenu(m, b, focus) {
 
 document.addEventListener('click', e => {
   const t = e.target;
+  // The tidy-up links sit under the list they change: start at its top.
+  if (t.closest('#tidy button')) document.querySelector('.app-main').scrollTop = 0;
   const start = t.closest('.start');
   if (start) {
     const ref = start.dataset.ref, cmd = 'build ' + ref, repo = ref.split('#')[0];

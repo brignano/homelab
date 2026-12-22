@@ -1,85 +1,13 @@
 <!doctype html>
-<html lang="en" data-product="homelab">
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Architecture · Homelab</title>
-<meta name="description" content="Every repo's design, redrawn nightly by Driftwood.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Architecture has moved</title>
+<!-- The page is gone (homelab#528): the public site shows the same pictures,
+     and Status has the homelab's own. Old links and /map land here. -->
+<meta http-equiv="refresh" content="0; url=https://architecture.brignano.io/">
 <meta name="color-scheme" content="light dark">
-<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
-<link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png">
-<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
-<link rel="manifest" href="/site.webmanifest">
-<!-- The platform shell (homelab#461): the design system's tokens, components,
-     app shell and platform shell, vendored at /assets by
-     scripts/update-design-tokens.sh, then the local glue and the page's own
-     styles. The header, rail and Apps popover below are the same on all five
-     pages (tests/shell.test.mjs); platform/shell.js brings them to life. -->
-<link rel="preload" href="/assets/design-tokens.css?v=0.20.1" as="style">
-<link rel="preload" href="/assets/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/design-tokens.css?v=0.20.1">
-<link rel="stylesheet" href="/assets/components.css?v=0.20.1">
-<link rel="stylesheet" href="/assets/app-shell.css?v=0.20.1">
-<link rel="stylesheet" href="/assets/platform-shell.css?v=0.20.1">
-<link rel="stylesheet" href="/assets/theme-homelab.css?v=0.20.1">
-<link rel="stylesheet" href="/platform/shell.css">
-<link rel="stylesheet" href="/architecture/app.css">
-<script src="/platform/shell.js" defer blocking="render"></script>
-<script src="/platform/search.js" defer></script>
 </head>
-<body>
-<div class="app-shell platform-shell" data-sidebar="expanded">
-  <div class="app-shell-grid">
-    <header class="site-header">
-      <div class="site-header-inner">
-        <a class="site-brand" href="/"><img src="/icons/favicon.svg" alt="" width="24" height="24"><span class="platform-name">Homelab</span></a>
-        <span class="platform-crumb">Architecture</span>
-        <button type="button" class="platform-search-button" id="platform-find" aria-haspopup="dialog" aria-keyshortcuts="/"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span>Search<span class="platform-search-more"> work, ideas and apps</span></span><kbd aria-hidden="true">/</kbd></button>
-        <div class="site-actions">
-          <button type="button" class="btn btn-ghost btn-icon platform-theme-button" popovertarget="platform-theme" aria-haspopup="menu" aria-expanded="false" aria-label="Theme: System" title="Theme: System"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-theme-icon="light" hidden><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-theme-icon="dark" hidden><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-theme-icon="system"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg></button>
-          <button type="button" class="btn btn-ghost btn-icon" popovertarget="platform-apps" aria-label="Apps"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg></button>
-        </div>
-      </div>
-    </header>
-    <div class="popover platform-apps" id="platform-apps" popover>
-      <p class="platform-apps-title" id="apps-title">Apps</p>
-      <ul aria-labelledby="apps-title"></ul>
-    </div>
-    <div class="popover platform-theme" id="platform-theme" popover>
-      <div class="menu" role="menu" aria-label="Theme">
-        <button type="button" class="menu-item" role="menuitemradio" aria-checked="false" tabindex="-1" data-theme-choice="light"><span class="menu-item-text">Light</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></button>
-        <button type="button" class="menu-item" role="menuitemradio" aria-checked="false" tabindex="-1" data-theme-choice="dark"><span class="menu-item-text">Dark</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button>
-        <button type="button" class="menu-item" role="menuitemradio" aria-checked="true" tabindex="-1" data-theme-choice="system"><span class="menu-item-text">System<small>Matches your device</small></span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg></button>
-      </div>
-    </div>
-    <dialog class="platform-search" id="platform-search" aria-label="Search">
-      <div class="platform-search-bar"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input type="search" id="platform-q" role="combobox" aria-expanded="true" aria-controls="platform-hits" aria-autocomplete="list" aria-label="Search work, ideas and apps" placeholder="Search work, ideas and apps" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"><button type="button" class="btn btn-ghost btn-sm" id="platform-search-close">Close</button></div>
-      <div class="platform-hits" id="platform-hits" role="listbox" aria-label="Results"></div>
-      <p class="visually-hidden" id="platform-search-said" role="status"></p>
-    </dialog>
-    <nav class="app-sidebar" id="app-nav" popover aria-label="Pages">
-      <div class="app-sidebar-section">
-        <ul>
-          <li><a href="/"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span class="app-sidebar-label">Home</span><span class="platform-hint">How the box is doing</span></a></li>
-          <li><a href="/work/"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><rect x="3" y="4" width="6" height="6" rx="1"/></svg><span class="app-sidebar-label">Work</span><span class="platform-hint">Issues and PRs across repos</span></a></li>
-          <li><a href="/ideas/"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg><span class="app-sidebar-label">Ideas</span><span class="platform-hint">The ideas ledger, scored</span></a></li>
-          <li><a href="/architecture/"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/></svg><span class="app-sidebar-label">Architecture</span><span class="platform-hint">Every repo, redrawn nightly</span></a></li>
-          <li><a href="/status/"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg><span class="app-sidebar-label">Status</span><span class="platform-hint">Every service, up or down</span></a></li>
-        </ul>
-      </div>
-      <button type="button" class="btn btn-ghost btn-icon app-sidebar-toggle" aria-controls="app-nav" aria-expanded="true" aria-label="Collapse sidebar"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg><span class="platform-toggle-label" aria-hidden="true">Collapse</span></button>
-    </nav>
-    <main class="app-main" id="main">
-      <div class="platform-frame-wrap">
-        <iframe class="platform-frame" id="map" title="Architecture: every repo's design, drawn by Driftwood" hidden></iframe>
-        <div class="arch-empty" id="empty" hidden>
-          <h1>No map yet</h1>
-          <p>It's drawn nightly. Check back tomorrow morning.</p>
-        </div>
-      </div>
-      <script src="/architecture/app.js" defer></script>
-    </main>
-  </div>
-</div>
-</body>
+<body><p>Architecture is at <a href="https://architecture.brignano.io/">architecture.brignano.io</a>. How the homelab fits together is on <a href="/status/#map">Status</a>.</p></body>
 </html>

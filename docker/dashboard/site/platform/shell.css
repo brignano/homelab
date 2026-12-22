@@ -43,11 +43,11 @@ body { font-family: var(--sans); -webkit-font-smoothing: antialiased; }
 /* Pages size themselves from this box (@container page), not from the viewport. */
 .app-main { container: page / inline-size; }
 
-/* A page that is only a frame around another (Architecture): the frame takes
-   the whole main area. */
-.platform-frame { display: block; width: 100%; height: 100%; border: 0; background: var(--bg); }
-.app-main:has(> .platform-frame-wrap) { overflow: hidden; }
-.platform-frame-wrap { position: relative; width: 100%; height: 100%; }
+/* The scroller must also hold its own absolute children. Without this, the
+   screen-reader text in a long page is placed against the shell, the document
+   grows taller than the screen, and the whole page slides behind its frame.
+   Belongs in the design system's app shell: remove once it ships there. */
+.app-main { position: relative; }
 
 /* Fourteen apps are taller than a laptop screen: the popover scrolls. */
 .platform-apps { max-height: calc(100dvh - 72px); overflow-y: auto; }
@@ -62,7 +62,7 @@ body { font-family: var(--sans); -webkit-font-smoothing: antialiased; }
 /* The page you're on is filled in, on a phone's tabs and on the rail. */
 .platform-shell .app-sidebar a[aria-current="page"] { background-color: var(--action); color: var(--on-action); }
 
-/* Phone: the same <nav> is five tabs along the bottom, always there
+/* Phone: the same <nav> is four tabs along the bottom, always there
    (homelab#523), instead of a list behind the page's name. */
 @container app-shell (width < 48rem) {
   .platform-shell .app-shell-grid {
@@ -79,7 +79,7 @@ body { font-family: var(--sans); -webkit-font-smoothing: antialiased; }
     border-block-start: 1px solid var(--line);
     background-color: var(--card);
   }
-  .platform-shell .app-sidebar ul { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; }
+  .platform-shell .app-sidebar ul { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; }
   .platform-shell .app-sidebar a {
     flex-direction: column;
     justify-content: center;

@@ -13,7 +13,7 @@
 <!-- The platform shell (homelab#461): the design system's tokens, components,
      app shell and platform shell, vendored at /assets by
      scripts/update-design-tokens.sh, then the local glue and the page's own
-     styles. The header, rail and Apps popover below are the same on all five
+     styles. The header, rail and Apps popover below are the same on all four
      pages (tests/shell.test.mjs); platform/shell.js brings them to life. -->
 <link rel="preload" href="/assets/design-tokens.css?v=0.20.1" as="style">
 <link rel="preload" href="/assets/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -66,7 +66,6 @@
           <li><a href="/"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span class="app-sidebar-label">Home</span><span class="platform-hint">How the box is doing</span></a></li>
           <li><a href="/work/"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><rect x="3" y="4" width="6" height="6" rx="1"/></svg><span class="app-sidebar-label">Work</span><span class="platform-hint">Issues and PRs across repos</span></a></li>
           <li><a href="/ideas/"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg><span class="app-sidebar-label">Ideas</span><span class="platform-hint">The ideas ledger, scored</span></a></li>
-          <li><a href="/architecture/"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/></svg><span class="app-sidebar-label">Architecture</span><span class="platform-hint">Every repo, redrawn nightly</span></a></li>
           <li><a href="/status/"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg><span class="app-sidebar-label">Status</span><span class="platform-hint">Every service, up or down</span></a></li>
         </ul>
       </div>

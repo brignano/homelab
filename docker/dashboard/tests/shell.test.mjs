@@ -1,4 +1,4 @@
-// The five first-party pages share one platform shell (homelab#461). It is
+// The four first-party pages share one platform shell (homelab#461). It is
 // static markup in each page, so nothing but this test notices when one page's
 // copy drifts from the others.
 //
@@ -16,13 +16,12 @@ const PAGES = {
   '/': 'dashboard/site/index.html',
   '/work/': 'work/site/index.html',
   '/ideas/': 'ideas/site/index.html',
-  '/architecture/': 'dashboard/site/architecture/index.html',
   '/status/': 'dashboard/site/status/index.html',
 };
 const html = Object.fromEntries(Object.entries(PAGES).map(([url, f]) => [url, readFileSync(join(D, f), 'utf8')]));
 const block = (s, re) => { const m = s.match(re); assert.ok(m, 'block not found: ' + re); return m[0]; };
 
-test('the rail is identical on all five pages and lists all five', () => {
+test('the rail is identical on all four pages and lists all four', () => {
   const navs = Object.entries(html).map(([url, s]) => [url, block(s, /<nav class="app-sidebar"[\s\S]*?<\/nav>/)]);
   for (const [url, nav] of navs) assert.equal(nav, navs[0][1], `${url}: the rail differs from Home's`);
   const hrefs = [...navs[0][1].matchAll(/<li><a href="([^"]+)"/g)].map(m => m[1]);
@@ -31,7 +30,7 @@ test('the rail is identical on all five pages and lists all five', () => {
   assert.ok(!/aria-current/.test(navs[0][1]));
 });
 
-test('the Apps popover and the brand are identical on all five pages', () => {
+test('the Apps popover and the brand are identical on all four pages', () => {
   for (const re of [/<div class="popover platform-apps"[\s\S]*?<\/div>/, /<a class="site-brand"[\s\S]*?<\/a>/]) {
     const first = block(html['/'], re);
     for (const [url, s] of Object.entries(html)) assert.equal(block(s, re), first, `${url}: ${re} differs from Home's`);
@@ -39,7 +38,7 @@ test('the Apps popover and the brand are identical on all five pages', () => {
 });
 
 // homelab#486: one theme menu in the bar on every page, wired by shell.js.
-test('the theme button and its menu are identical on all five pages', () => {
+test('the theme button and its menu are identical on all four pages', () => {
   for (const re of [/<button type="button" class="btn btn-ghost btn-icon platform-theme-button"[\s\S]*?<\/button>/, /<div class="popover platform-theme"[\s\S]*?<\/div>\s*<\/div>/]) {
     const first = block(html['/'], re);
     for (const [url, s] of Object.entries(html)) assert.equal(block(s, re), first, `${url}: ${re} differs from Home's`);
@@ -52,7 +51,7 @@ test('the theme button and its menu are identical on all five pages', () => {
 });
 
 // homelab#523: one search box on every page, wired by platform/search.js.
-test('the search button and box are identical on all five pages', () => {
+test('the search button and box are identical on all four pages', () => {
   for (const re of [/<button type="button" class="platform-search-button"[\s\S]*?<\/button>/, /<dialog class="platform-search"[\s\S]*?<\/dialog>/]) {
     const first = block(html['/'], re);
     for (const [url, s] of Object.entries(html)) assert.equal(block(s, re), first, `${url}: ${re} differs from Home's`);
@@ -73,7 +72,7 @@ test('every page loads the shell stylesheets and script', () => {
 });
 
 test('each page names itself in the bar; every page ships the rail open', () => {
-  const NAME = { '/': 'Home', '/work/': 'Work', '/ideas/': 'Ideas', '/architecture/': 'Architecture', '/status/': 'Status' };
+  const NAME = { '/': 'Home', '/work/': 'Work', '/ideas/': 'Ideas', '/status/': 'Status' };
   for (const [url, s] of Object.entries(html)) {
     assert.ok(s.includes(`<span class="platform-crumb">${NAME[url]}</span>`), `${url}: crumb`);
     // On a phone the rail is the tabs at the bottom (homelab#523), so there is
@@ -108,4 +107,10 @@ test('design CSS links carry the vendored version', () => {
     assert.ok(links.length >= 4, name + ' links the design CSS');
     for (const [, q] of links) assert.equal(q, '?v=' + v, name + ': stale or missing ?v= on a design link');
   }
+});
+
+// Without this the document outgrows the screen and slides behind its frame.
+test('the scrolling area holds its own absolute children', () => {
+  const css = readFileSync(join(D, 'dashboard', 'site', 'platform', 'shell.css'), 'utf8');
+  assert.match(css, /\.app-main \{ position: relative; \}/);
 });

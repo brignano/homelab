@@ -61,7 +61,6 @@ JOBS="*/5 * * * *|heartbeat.sh|dead man's switch -> Healthchecks
 15 7 * * *|photos-previews.sh|JPEG previews of the mirror's HEIC photos for Jellyfin (no-op until /media/photos/icloud-previews exists)
 */5 * * * *|gateway-watch.sh|report requests the secure gateway refused (no-op until docker/gateway/.env exists)
 */5 * * * *|access-log-poll.sh|keep 90 days of Cloudflare Access logs, alert on odd sign-ins (no-op until docker/gateway/.env exists)
-40 5 * * *|fleet-map.sh|redraw all ten repos as one Driftwood map at <domain>/architecture/ (#442)
 */5 * * * *|phone-status.sh|status summary for the iPhone widgets (no-op until PHONE_STATUS_URL is set, #457)
 * * * * *|claude-relay-pull.sh|cloud Claude Code sessions from the claude-relay Worker into Alloy (no-op until CLAUDE_RELAY_URL is set, #466)"
 
@@ -83,8 +82,8 @@ else
   echo "created  $TEXTFILE_DIR"
 fi
 
-# Where the fleet map publishes (scripts/fleet-map.sh), bind-mounted read-only
-# into Caddy. Created here for the same reason as the metrics directory: Docker
+# The retired fleet map's folder (#528) is still bind-mounted read-only into
+# Caddy until the next proxy change drops the mount (#524). Created here for the same reason as the metrics directory: Docker
 # would otherwise create the missing path root-owned at the next proxy start.
 FLEET_MAP_DIR="${HL_FLEET_MAP_DIR:-/var/lib/homelab/fleet-map}"
 if [ -d "$FLEET_MAP_DIR/www" ]; then

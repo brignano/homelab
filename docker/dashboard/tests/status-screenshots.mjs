@@ -25,9 +25,9 @@ function answer(q) {
   const now = Date.now() / 1000, row = (metric, v) => ({ metric, value: [now, String(v)] });
   const probes = f => [...SITES.map((s, i) => row({ job: 'blackbox-public', instance: `https://${s}/`, service: s }, f(s, i))), ...APPS.map(([instance, service], i) => row({ job: 'blackbox', instance, ...(service && { service }) }, f(instance, i))), row({ job: 'blackbox-dns-upstream', instance: '1.1.1.1:53', probe: 'upstream' }, f('dns', 0))];
   const job = (n, ago) => row({ __name__: 'homelab_' + n }, ago);
-  if (q === 'probe_success') return probes(s => mode === 'offline' ? +!(SITES.includes(s) || s === 'dns') : mode === 'trouble' && /driftwood/.test(s) ? 0 : 1);
+  if (q === 'probe_success') return probes(s => mode === 'offline' ? +!(SITES.includes(s) || s === 'dns') : mode === 'trouble' && /driftwood/.test(s) || mode === 'apps' && /sonarr|caddy/.test(s) ? 0 : 1);
   if (q === 'probe_duration_seconds') return probes((s, i) => /guidebook/.test(s) ? 1.4 : 0.012 + i * 0.017);
-  if (q.startsWith('{__name__')) return [job('auto_deploy_timestamp_seconds', now - 200), job('offsite_timestamp_seconds', now - 3 * 3600), job('offsite_success', 1), job('photos_timestamp_seconds', now - 6 * 3600), job('photos_success', 1), job('repo_sync_timestamp_seconds', now - (mode === 'trouble' ? 30 : 3) * 3600), job('repo_sync_success', 1), job('fleet_map_timestamp_seconds', now - 2 * 3600), job('fleet_map_success', 1), job('epg_guide_timestamp_seconds', now - 5 * 3600), job('epg_playlist_timestamp_seconds', now - 5 * 3600), job('smart_check_timestamp_seconds', now - 5 * 3600), job('drive_temp_check_timestamp_seconds', now - 900), job('drive_watchdog_timestamp_seconds', now - 120), job('disk_guard_timestamp_seconds', now - 400)];
+  if (q.startsWith('{__name__')) return [job('auto_deploy_timestamp_seconds', now - 200), job('offsite_timestamp_seconds', now - 3 * 3600), job('offsite_success', 1), job('photos_timestamp_seconds', now - 6 * 3600), job('photos_success', 1), job('repo_sync_timestamp_seconds', now - (mode === 'trouble' ? 30 : 3) * 3600), job('repo_sync_success', 1), job('epg_guide_timestamp_seconds', now - 5 * 3600), job('epg_playlist_timestamp_seconds', now - 5 * 3600), job('smart_check_timestamp_seconds', now - 5 * 3600), job('drive_temp_check_timestamp_seconds', now - 900), job('drive_watchdog_timestamp_seconds', now - 120), job('disk_guard_timestamp_seconds', now - 400)];
   if (/^time\(\) - max by/.test(q)) return [row({ instance: 'https://driftwood.brignano.io/' }, 7 * 60)];
   if (/filesystem_size/.test(q)) return [row({ mountpoint: '/' }, 200 * G), row({ mountpoint: '/mnt/media' }, 4000 * G)];
   if (/deriv/.test(q)) return [row({ mountpoint: '/' }, 0), row({ mountpoint: '/mnt/media' }, 90000)];
@@ -61,6 +61,7 @@ for (const [width, height, scheme] of ctxs) {
       const result = p.endsWith('query_range') ? [{ metric: {}, values: Array.from({ length: 30 }, (_, i) => [now, String(10 + 6 * Math.sin(i / 3))]) }] : answer(url.searchParams.get('query'));
       return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ status: 'success', data: { result } }) });
     }
+    if (p === '/services.json' && mode === 'nolist') return route.fulfill({ status: 404, body: '' });
     if (p === '/api/home.json') return route.fulfill({ contentType: 'application/json', body: '{"healthchecks":"demo"}' });
     const file = p.startsWith('/assets/') || p.startsWith('/icons/') ? join(DASH, p) : join(DASH, 'site', p.endsWith('/') ? p + 'index.html' : p);
     if (!existsSync(file)) return route.fulfill({ status: 404, body: '' });
@@ -86,9 +87,28 @@ for (const [width, height, scheme] of ctxs) {
   await page.waitForTimeout(200);
   expect(await page.isVisible('#g-jobs .inside'), 'a refresh closed an open group');
   await page.click('[data-open=net]'); expect(await page.isHidden('#detail'), 'card did not close');
+  // The picture is drawn from services.json: every app at home is in it once.
+  const chips = await page.locator('#fit .chip').allTextContents();
+  expect(chips.filter(c => /^Jellyfin/.test(c)).length === 1 && chips.some(c => /^Kali, asleep/.test(c)), 'picture: ' + chips.join(' | '));
+  await page.locator('#map').screenshot({ path: join(OUT, `status-map-${width}-${scheme}.png`) });
   await go('good', '#jobs');
   expect(await page.isVisible('#g-jobs .inside'), '#jobs did not open Jobs');
 
+  // Only the middle may scroll: a taller document slides the page behind its frame.
+  await go('good');
+  expect(await page.evaluate(() => { scrollTo(0, 9999); return scrollY === 0; }), 'the whole page scrolls behind its frame');
+  // A panel opened from the bottom edge ends up on screen, with its row.
+  for (const id of ['apps', 'media', 'cpu', 'net']) {
+    const q = '#body [data-open=' + id + ']';
+    await page.evaluate(q => { const m = document.querySelector('.app-main'); m.scrollTop += document.querySelector(q).getBoundingClientRect().bottom - m.getBoundingClientRect().bottom + 4; }, q);
+    await page.click(q);
+    await page.waitForTimeout(700);
+    const at = await page.evaluate(q => {
+      const m = document.querySelector('.app-main').getBoundingClientRect(), row = document.querySelector(q), p = (row.closest('li')?.querySelector('.inside') || document.getElementById('detail')).getBoundingClientRect(), t = row.getBoundingClientRect();
+      return { row: t.top >= m.top && t.bottom <= m.bottom, panel: p.bottom <= m.bottom || t.top - m.top < 20 };
+    }, q);
+    expect(at.row && at.panel, id + ' opens out of sight ' + JSON.stringify(at));
+  }
   await go('trouble');
   await page.waitForTimeout(200);
   expect(await h1() === 'driftwood is down.', 'headline: ' + await h1());
@@ -96,6 +116,11 @@ for (const [width, height, scheme] of ctxs) {
   await shot('trouble'); await tall('trouble-full'); await fits();
   await page.click('[data-copy]');
   expect(await page.isVisible('#toast'), 'no note after copying');
+  await go('apps');
+  expect(await h1() === '2 things are down.', 'headline: ' + await h1());
+  expect(/Sonarr, down/.test(await page.textContent('#fit')) && /Front door, down/.test(await page.textContent('#fit')), 'picture does not say what is down');
+  await go('nolist');
+  expect(await page.isHidden('#map') && await page.isVisible('#running'), 'picture shown without the app list');
   await go('offline');
   expect(await h1() === 'The internet is down.' && await page.locator('.ask').count() === 1, 'offline: ' + await h1());
   await go('dead');

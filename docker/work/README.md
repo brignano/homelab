@@ -30,11 +30,11 @@ browser ask first, and that preflight gets a 405), refuses a browser `Origin`
 other than `https://<domain>` (the home origin) with a 403, and strips GitHub's
 `Access-Control-*` headers. Keep all three if you touch the block.
 
-**Where it lives (homelab#461).** Work is `https://<domain>/work/`, one of five
-first-party pages on the home origin (Home, Work, Ideas, Architecture, Status)
+**Where it lives (homelab#461).** Work is `https://<domain>/work/`, one of four
+first-party pages on the home origin (Home, Work, Ideas, Status)
 inside the design system's platform shell: a thin top bar, a left rail of the
 pages (tabs along the bottom on a phone), one search box for every page, and the app-grid button for third-party
-apps. The shell is static markup in `site/index.html` (identical on all five
+apps. The shell is static markup in `site/index.html` (identical on all four
 pages, checked by `docker/dashboard/tests/shell.test.mjs`) and
 `/platform/shell.js` (in `docker/dashboard/site/platform/`) brings it to life.
 Refresh sits in the bar's page-actions slot. `work.<domain>` is a 308 to
