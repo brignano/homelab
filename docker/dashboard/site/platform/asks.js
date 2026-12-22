@@ -121,39 +121,45 @@
     .catch(() => {}).finally(() => { asking = null; });
 
   // Send it, with the seconds to take it back unless he pressed Try again.
-  function go(k, n, straight) {
+  function go(k, n, at, straight) {
     note(k, null);
-    now[k] = { how: n.how, label: n.label, words: n.words, step: 'wait' };
-    if (straight) { send(k); return; }
+    now[k] = { how: n.how, label: n.label, words: n.words, at, step: 'wait' };
+    // Gone to another app while it checked: nothing to undo from, so it goes out.
+    if (straight || document.hidden) { send(k); return; }
     now[k].timer = setTimeout(() => send(k), UNDO_S * 1000);
     redraw();
     focus(k + 'after');
   }
   const find = k => (Asks.items() || []).find(it => key(it) === k);
+  // The same button could mean another answer by now: the card has to be as it
+  // was when he pressed.
+  const same = (k, n, at) => { const it = find(k); return !!it && it.at === at && answers(it, WorkData.explain(it)).some(a => a[0] === n.how && a[1] === n.label); };
+  const stamp = k => { const r = read()[k]; return r ? r.at + r.step : ''; };
   async function press(k, n, straight) {
-    if (on && Asks.fresh()) { go(k, n, straight); return; }
-    const at = find(k)?.at;
-    const mine = now[k] = { how: n.how, label: n.label, words: n.words, step: 'check' };
-    redraw();
-    focus(k + 'after');
-    await Promise.race([Promise.all([on || check(), Asks.fresh() || Asks.read()]), new Promise(r => setTimeout(r, 20000))]);
-    if (now[k] !== mine) return;      // taken back
-    const no = !on ? 'The server can’t send answers right now.' : !Asks.fresh() ? 'GitHub can’t be read, so this card may be out of date.' : '';
-    if (no) {
-      mine.step = 'no'; mine.why = no;
-      if (read()[k]) { delete now[k]; tell(no, 4000); }
+    const at = n.at || find(k)?.at, was = stamp(k);
+    if (!on || !Asks.fresh()) {
+      const mine = now[k] = { how: n.how, label: n.label, words: n.words, at, step: 'check' };
       redraw();
-      return;
+      focus(k + 'after');
+      await Promise.race([Promise.all([on || check(), Asks.fresh() || Asks.read()]), new Promise(r => setTimeout(r, 20000))]);
+      if (now[k] !== mine) return;      // taken back
+      // Another tab answered it in the meantime.
+      if (stamp(k) !== was) { delete now[k]; redraw(); return; }
+      const no = !on ? 'The server can’t send answers right now.' : !Asks.fresh() ? 'GitHub can’t be read, so this card may be out of date.' : '';
+      if (no) {
+        mine.step = 'no'; mine.why = no;
+        if (was) { delete now[k]; tell(no, 4000); }
+        redraw();
+        return;
+      }
     }
-    // The same button could mean another answer by now.
-    const it = find(k);
-    if (!it || it.at !== at || !answers(it, WorkData.explain(it)).some(a => a[0] === n.how && a[1] === n.label)) {
+    if (!same(k, n, at)) {
       delete now[k];
       redraw();
       tell('This changed since you last looked, so nothing was sent. Read it again first.', 8000);
       return;
     }
-    go(k, n, straight);
+    go(k, n, at, straight);
   }
 
   function tell(text, ms) {
@@ -177,7 +183,7 @@
     if (does === 'again') {
       const mine = now[k], rec = read()[k], r = mine || rec;
       if (!r || (mine && rec) || (rec && rec.step === 'in')) { delete now[k]; redraw(); return; }
-      press(k, r, true);
+      press(k, { ...r, at: mine && mine.at }, true);
       return;
     }
     if (!k || on === false) { copy(c.dataset.copy); if (k) check(); return; }

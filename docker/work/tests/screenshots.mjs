@@ -255,7 +255,33 @@ await Promise.all([[320, 'light'], [390, 'light'], [390, 'dark'], [1280, 'light'
   await cardOf(58).locator('button:text-is("Try again")').click();
   await cardOf(58).locator('text=Claude has it').waitFor();
   expect(sent.join() === 'POST later/driftwood/58', 'Try again after a failed read: ' + sent);
-  sent.length = 0;
+  // Try again after the question changed: the answer was for the old one.
+  await page.evaluate(() => localStorage.clear());
+  await old(); sent.length = 0; fail = true;
+  await cardOf(58).locator('button:text-is("Not now")').click();
+  await cardOf(58).locator('text=GitHub can’t be read').waitFor();
+  fail = false;
+  await page.evaluate(async () => { await load(); items.find(d => d.id.endsWith('#58')).at += 5000; render(); });
+  await cardOf(58).locator('button:text-is("Try again")').click();
+  await page.waitForFunction(() => /changed since you last looked/.test(document.getElementById('toast').textContent));
+  expect(!sent.length, 'Try again sent an answer to an older question: ' + sent);
+  // Another tab sends it while this one is still checking: once is enough.
+  await page.evaluate(() => load());
+  await old(); slow = 500;
+  await cardOf(58).locator('button:text-is("Not now")').click();
+  await page.evaluate(() => localStorage.setItem('asks.sent.v1', JSON.stringify({ 'driftwood/58': { how: 'later', label: 'Not now', words: 'demo', at: Date.now(), step: 'in', url: '' } })));
+  await page.waitForFunction(() => fresh());
+  await page.clock.runFor(9000);
+  expect(!sent.length && /Claude has it/.test(await cardOf(58).textContent()), 'sent by two tabs: ' + sent);
+  // He goes to the Claude app while it checks: it goes out as soon as it can.
+  await page.evaluate(() => { localStorage.clear(); render(); });
+  await old();
+  await cardOf(58).locator('button:text-is("Not now")').click();
+  await page.evaluate(() => Object.defineProperty(document, 'hidden', { value: true, configurable: true }));
+  await cardOf(58).locator('text=Claude has it').waitFor({ timeout: 4000 }).catch(() => expect(false, 'left while checking: not sent'));
+  expect(sent.join() === 'POST later/driftwood/58', 'left while checking: ' + sent);
+  await page.evaluate(() => { delete document.hidden; });
+  slow = 0; sent.length = 0;
   // "Try again" sends nothing at all once another tab got through.
   const put58 = step => page.evaluate(s => { localStorage.setItem('asks.sent.v1', JSON.stringify({ 'driftwood/58': { how: 'start', label: 'Yes, start it', words: 'Yes, start it: demo', at: Date.now(), step: s, url: '' } })); render(); }, step);
   await page.evaluate(() => { localStorage.clear(); render(); });
