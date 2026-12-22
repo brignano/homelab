@@ -1,0 +1,26 @@
+/* The verdict and the rows of blocks (platform/health.js, homelab#526), for
+   Home and Status. The dark band is the theme's own dark side in both themes.
+   Every colour is a token. */
+.hero { color-scheme: dark; background: var(--bg); color: var(--ink); border-block-end: 1px solid var(--line); }
+.in { max-width: 1080px; margin: 0 auto; padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px)); }
+.hero .in { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); padding-block: 28px; }
+.app-main .hero h1 { margin: 0; font-size: clamp(2rem, 9cqi, 3rem); overflow-wrap: anywhere; }
+.hero p { margin: var(--space-3) 0 0; color: var(--ink-soft); max-width: 40ch; }
+.rack { display: grid; gap: 14px; }
+.unit { display: block; color: inherit; text-decoration: none; }
+.unit > span:first-child { display: flex; justify-content: space-between; gap: 12px; margin-block-end: 7px; font-size: var(--text-sm); }
+.unit > span:first-child b { font-weight: var(--weight-semibold); }
+.unit > span:first-child span { font-family: var(--mono); font-size: var(--text-xs); color: var(--ink-soft); }
+.unit > span:first-child .bad { color: var(--danger-ink); }
+.blocks { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; height: 36px; }
+.blocks i { background: var(--accent); }
+/* State is never colour alone: down is hollow, late is half height, asleep dim. */
+.blocks .nap { background: color-mix(in srgb, var(--accent) 30%, transparent); }
+.blocks .down { background: none; box-shadow: inset 0 0 0 2px var(--danger-ink); }
+.blocks .late { background: linear-gradient(to top, var(--attention) 50%, var(--line) 50%); }
+.blocks .slow { background: linear-gradient(to top, var(--accent) 65%, var(--line) 65%); }
+.blocks .unknown { background: var(--line); }
+@media (hover: hover) { .unit:hover b { text-decoration: underline; text-underline-offset: 3px; } }
+@container page (min-width: 760px) {
+  .hero .in { grid-template-columns: 1.05fr 1fr; align-items: center; gap: 56px; padding: 40px 32px; }
+}

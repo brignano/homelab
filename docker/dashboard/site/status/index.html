@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Status · Homelab</title>
-<meta name="description" content="Every service the box checks: up, slow or down.">
+<meta name="description" content="What works, what broke, and whether the backups ran.">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png">
@@ -23,7 +23,9 @@
 <link rel="stylesheet" href="/assets/platform-shell.css?v=0.20.1">
 <link rel="stylesheet" href="/assets/theme-homelab.css?v=0.20.1">
 <link rel="stylesheet" href="/platform/shell.css">
+<link rel="stylesheet" href="/platform/health.css">
 <link rel="stylesheet" href="/status/app.css">
+<script src="/platform/health.js" defer></script>
 <script src="/status/app.js" defer></script>
 <script src="/platform/shell.js" defer blocking="render"></script>
 <script src="/platform/search.js" defer></script>
@@ -72,16 +74,24 @@
       <button type="button" class="btn btn-ghost btn-icon app-sidebar-toggle" aria-controls="app-nav" aria-expanded="true" aria-label="Collapse sidebar"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg><span class="platform-toggle-label" aria-hidden="true">Collapse</span></button>
     </nav>
     <main class="app-main" id="main">
-      <div class="wrap">
-        <header>
-          <div>
-            <h1>Status</h1>
-            <div class="sub" id="sub">Asking Prometheus…</div>
-          </div>
-        </header>
-        <div class="counts" id="counts"></div>
-        <div class="table-wrap" id="table"><div class="state">Reading the uptime checks…</div></div>
-        <p class="why" id="why">Up is a good answer; slow is a good answer that took more than a second; down is no good answer.</p>
+      <header class="hero"><div class="in">
+        <div>
+          <h1 id="verdict" aria-live="polite">Checking…</h1>
+          <p id="sub">Reading the checks on the server.</p>
+        </div>
+        <div class="rack" id="rack"></div>
+      </div></header>
+      <div class="in body" id="body" hidden>
+        <section aria-labelledby="t-h" id="trouble" hidden><h2 id="t-h">What to do</h2><ul class="asks" id="troublelist"></ul></section>
+        <section aria-labelledby="r-h"><h2 id="r-h">What’s running</h2><ul class="list" id="running"></ul></section>
+        <div class="two">
+          <section aria-labelledby="b-h"><h2 id="b-h">Backups</h2><ul class="list" id="backups"></ul></section>
+          <section aria-labelledby="s-h"><h2 id="s-h">Space left</h2><ul class="list" id="space"></ul></section>
+        </div>
+        <section aria-labelledby="x-h"><h2 id="x-h">The server right now</h2><div class="stats" id="stats"></div><div class="detail" id="detail" hidden></div></section>
+        <section aria-labelledby="c-h"><h2 id="c-h">Claude sessions</h2><p class="soft" id="claudesum"></p><ul class="list" id="sess" hidden></ul></section>
+        <section aria-labelledby="l-h"><h2 id="l-h">Look closer</h2><div class="acts" id="links"></div></section>
+        <div class="toast" id="toast" role="status" hidden></div>
       </div>
     </main>
   </div>

@@ -24,8 +24,12 @@ same-origin pages on hover. `site/platform/search.js` is the search on every
 page (homelab#523): work, ideas, apps and pages, opened from the bar or with
 `/`, reading GitHub only once it is opened. A new first-party page goes in the rail on every
 page and in that test. Architecture frames the nightly Driftwood map from
-`/architecture/view/`; Status lists every blackbox probe (up, slow above 1 s,
-down).
+`/architecture/view/`. Status (homelab#526) opens with one sentence, everything is
+working or what's down, over three rows of blocks: public sites, apps at home and
+regular jobs. Under it: what to do when something is wrong, what's running,
+backups, space left, the server's numbers and Claude sessions. The reading and
+its words are `site/platform/health.js`, tested by `tests/health.test.mjs`; a new
+job with a timestamp metric goes in its `JOBS` list.
 
 **No container.** Caddy serves these files and the read-only routes
 (`docker/proxy/Caddyfile`, the bare-domain block). It replaced Homepage, whose

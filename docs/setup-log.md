@@ -54,6 +54,21 @@ to 1 and run `sysctl -p /etc/sysctl.d/90-ipv6.conf`.
 
 ---
 
+## 2026-12-22 — New Status page
+
+**Goal:** Status says in one line whether everything works, and what to do when it doesn't (#526).
+
+**Steps:**
+1. `platform/health.js` turns the probes and the jobs' timestamps into one headline and three rows of blocks. A job's limit is the one its alert uses, and a test keeps the two equal.
+2. Status shows what to do first when something is wrong, then what's running, backups, space left, the server's numbers and Claude sessions.
+3. `tests/status-screenshots.mjs` renders it with demo data: all good, trouble, no internet, no Prometheus.
+
+**Notes / next steps:**
+- The full-server backup says its result isn't recorded yet (#515).
+- Home moves to the same reading in its own pull request.
+
+---
+
 ## 2026-12-22 — Homelab theme, bottom tabs and search on every page
 
 **Goal:** the pages look like the Homelab theme in the design system, and moving around and finding things is easy (#521, #523).
