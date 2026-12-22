@@ -10,11 +10,9 @@
   Archivo and Martian Mono, square corners, lime for what's current or next.
 - Moving between pages is always visible: a rail on the left on a computer,
   five tabs along the bottom on a phone. Both are the same `<nav>`.
-- Home and Status read the checks through one file, `platform/health.js`, so
-  they never disagree. Its job limits match the "A job stopped running" alert.
 - One search on every page finds work, ideas, apps and pages.
 - The page layouts follow in their own pull requests, from the same wireframe:
-  Status first (Anthony's ask), then Home, then Work and Ideas.
+  Home, then Work and Ideas, then Status.
 
 ## Why
 

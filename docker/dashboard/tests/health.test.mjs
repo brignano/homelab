@@ -57,15 +57,47 @@ test('one block per thing, and names from Prometheus are escaped', () => {
   assert.ok(!rack(h).includes('<img'));
   assert.equal((rack(read()).match(/<i /g) || []).length, 2 + 2 + 1);
 });
-// The limits here repeat the alert's: two lists that must not drift apart.
-test('job limits match the "A job stopped running" alert', () => {
+test('a failure is told with the last time it worked, even when it never has', () => {
+  const m = (n, v) => ({ m: { __name__: 'homelab_' + n }, v });
+  const never = read({ jobs: [m('fleet_map_success', 0), m('offsite_success', 0)] });
+  assert.equal(headline(never), '2 jobs need a look.');
+  assert.equal(never.offsite.note, 'Failed, hasn’t worked yet');
+  const before = read({ jobs: [m('offsite_success', 0), m('offsite_timestamp_seconds', NOW - 4 * 86400)] });
+  assert.match(before.offsite.note, /^Failed, last worked [A-Z]/);
+});
+test('Home Assistant down counts once', () => {
+  const h = read({ ok: [...raw().ok, probe('blackbox', 'http://ha:8123/', 'home-assistant', 0), probe('blackbox-ha-caddy', 'http://caddy/manifest.json', 'home-assistant via caddy', 0)] });
+  assert.equal(globalThis.Health.bad(h).length, 1);
+  const caddy = read({ ok: [...raw().ok, probe('blackbox', 'http://ha:8123/', 'home-assistant'), probe('blackbox-ha-caddy', 'http://caddy/manifest.json', 'home-assistant via caddy', 0)] });
+  assert.equal(globalThis.Health.bad(caddy).length, 1);
+});
+test('a query that fails is an error, never an all-clear', async () => {
+  const real = globalThis.fetch;
+  const answer = lost => async url => {
+    if (url === '/services.json') return { ok: true, json: async () => SERVICES };
+    const q = decodeURIComponent(url.split('query=')[1]);
+    if (q.includes(lost)) return { ok: false, status: 503 };
+    const rows = q === 'probe_success' ? raw().ok : [];
+    return { ok: true, json: async () => ({ data: { result: rows.map(r => ({ metric: r.m, value: [NOW, String(r.v)] })) } }) };
+  };
+  try {
+    for (const lost of ['probe_success', '__name__', 'container_running', 'container_last_seen']) {
+      globalThis.fetch = answer(lost);
+      await assert.rejects(globalThis.Health.read(), /503/, lost);
+    }
+    globalThis.fetch = answer('probe_duration');
+    assert.equal(headline(await globalThis.Health.read()), 'Everything is working.');
+  } finally { globalThis.fetch = real; }
+});
+// Two lists that must not drift apart, checked from the alert's side.
+test('every job the "A job stopped running" alert watches is here, with its limit', () => {
   const rules = readFileSync(join(here, '..', '..', 'monitoring', 'grafana', 'provisioning', 'alerting', 'rules.yml'), 'utf8').replace(/\s+/g, ' ');
-  let checked = 0;
-  for (const [name, metric, max] of globalThis.Health.JOBS) {
-    const m = rules.match(new RegExp('time\\(\\) - ' + metric + '\\) / \\(([\\d *]+)\\)'));
-    if (!m) continue;
-    checked++;
-    assert.equal(max, m[1].split('*').reduce((a, n) => a * +n, 1), name);
+  const rule = rules.slice(rules.indexOf('uid: hl-job-stale'));
+  const watched = [...rule.slice(0, rule.indexOf('- uid:')).matchAll(/time\(\) - (homelab_\w+)\) \/ \(([\d *]+)\)/g)];
+  assert.ok(watched.length >= 9, 'only ' + watched.length + ' jobs found in the rule');
+  for (const [, metric, limit] of watched) {
+    const job = globalThis.Health.JOBS.find(j => j[1] === metric);
+    assert.ok(job, metric + ' is alerted on but missing from JOBS');
+    assert.equal(job[2], limit.split('*').reduce((a, n) => a * +n, 1), metric);
   }
-  assert.ok(checked >= 7, 'only ' + checked + ' limits found in rules.yml');
 });

@@ -59,7 +59,7 @@ to 1 and run `sysctl -p /etc/sysctl.d/90-ipv6.conf`.
 **Goal:** Status says in one line whether everything works, and what to do when it doesn't (#526).
 
 **Steps:**
-1. `platform/health.js` turns the probes and the jobs' timestamps into one headline and three rows of blocks. A job's limit is the one its alert uses, and a test keeps the two equal.
+1. `platform/health.js` turns the probes and the jobs' timestamps into one headline and three rows of blocks. Every job the "A job stopped running" alert watches is on it with the alert's limit, and a test keeps the two equal. If a query fails it says it can't read the checks, never that all is well.
 2. Status shows what to do first when something is wrong, then what's running, backups, space left, the server's numbers and Claude sessions.
 3. `tests/status-screenshots.mjs` renders it with demo data: all good, trouble, no internet, no Prometheus.
 

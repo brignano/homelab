@@ -14,8 +14,11 @@
 globalThis.Health = (() => {
   const SLOW_S = 1;    // answers, but takes longer than this: slow
   const H = 3600, D = 24 * H;
-  // The jobs that leave a timestamp, and how old it may get. The limits are
-  // the ones "A job stopped running" alerts on (rules.yml); keep them equal.
+  // The jobs that leave a timestamp: name, metric, how old it may get, and for
+  // some a success metric. Every job "A job stopped running" alerts on
+  // (rules.yml, hl-job-stale) is here with the alert's own limit; the tests
+  // keep the two equal. Offsite backup, Photo sync and Architecture map have
+  // alerts of their own, or none, so their limits are set here.
   const JOBS = [
     ['Auto-deploy', 'homelab_auto_deploy_timestamp_seconds', H / 2],
     ['Offsite backup', 'homelab_offsite_timestamp_seconds', 30 * H, 'homelab_offsite_success'],
@@ -24,11 +27,15 @@ globalThis.Health = (() => {
     ['Repo sync', 'homelab_repo_sync_timestamp_seconds', 26 * H, 'homelab_repo_sync_success'],
     ['Architecture map', 'homelab_fleet_map_timestamp_seconds', 30 * H, 'homelab_fleet_map_success'],
     ['TV guide', 'homelab_epg_guide_timestamp_seconds', 30 * H],
+    ['TV channel list', 'homelab_epg_playlist_timestamp_seconds', 30 * H],
     ['Drive health', 'homelab_smart_check_timestamp_seconds', 36 * H],
     ['Drive temperature', 'homelab_drive_temp_check_timestamp_seconds', H],
     ['Drive watchdog', 'homelab_drive_watchdog_timestamp_seconds', H / 2],
     ['Disk guard', 'homelab_disk_guard_timestamp_seconds', 45 * 60],
   ];
+  // Repo sync stamps every run. The others with a success metric stamp only a
+  // run that worked, so after a failure their time is the last good one.
+  const STAMPS_FAILURES = new Set(['Repo sync']);
   // Probes that are not a tile on the home page.
   const NAMES = {
     'http://prometheus:9090/-/healthy': 'Prometheus', 'http://loki:3100/ready': 'Logs', 'http://caddy/health': 'Front door',
@@ -78,7 +85,10 @@ globalThis.Health = (() => {
     const byName = (a, b) => a.name.localeCompare(b.name);
     const dns = raw.ok.filter((r) => /dns/.test(r.m.job));
     const sites = raw.ok.filter((r) => r.m.job === 'blackbox-public').map(item).map((x) => ({ ...x, href: x.probe })).sort(byName);
-    const apps = raw.ok.filter((r) => r.m.job !== 'blackbox-public' && !/dns/.test(r.m.job)).map(item);
+    // Home Assistant down is one thing down, not two: its probe through Caddy
+    // can only fail with it. The alert drops it the same way.
+    const haDown = raw.ok.some((r) => r.m.job === 'blackbox' && r.m.service === 'home-assistant' && r.v !== 1);
+    const apps = raw.ok.filter((r) => r.m.job !== 'blackbox-public' && !/dns/.test(r.m.job) && !(haDown && r.m.job === 'blackbox-ha-caddy')).map(item);
     // Desktops that wake when opened have no probe: asleep is their normal.
     for (const t of tiles.filter((x) => x.container)) {
       const run = raw.running.some((r) => r.m.name === t.container);
@@ -86,11 +96,12 @@ globalThis.Health = (() => {
     }
     apps.sort(byName);
     const metric = Object.fromEntries(raw.jobs.map((r) => [r.m.__name__, r.v]));
-    // A job with no metric is not set up here (Photo sync, Offsite backup), so
-    // it is left out rather than called late.
-    const jobs = JOBS.filter(([, ts]) => metric[ts] > 0).map(([name, ts, max, ok]) => {
-      const failed = ok && metric[ok] === 0, late = now - metric[ts] > max;
-      return { name, state: failed ? 'down' : late ? 'late' : 'up', at: metric[ts], note: (failed ? 'Failed, ' : late ? 'Late, last ran ' : '') + when(metric[ts], now) };
+    // A job with no metric at all is not set up here, so it is left out rather
+    // than called late. One that failed before it ever worked has no time.
+    const jobs = JOBS.filter(([, ts, , ok]) => metric[ts] > 0 || (ok && metric[ok] === 0)).map(([name, ts, max, ok]) => {
+      const at = metric[ts] > 0 ? metric[ts] : null, failed = ok && metric[ok] === 0, late = !failed && now - at > max;
+      const note = failed ? (!at ? 'Failed, hasn’t worked yet' : STAMPS_FAILURES.has(name) ? 'Failed ' + when(at, now) : 'Failed, last worked ' + when(at, now)) : (late ? 'Late, last ran ' : '') + when(at, now);
+      return { name, state: failed ? 'down' : late ? 'late' : 'up', at, note };
     });
     return { sites, apps, jobs, offsite: jobs.find((j) => j.name === 'Offsite backup') || null, internet: !dns.length || dns.some((r) => r.v === 1), at: now };
   }
@@ -100,8 +111,10 @@ globalThis.Health = (() => {
     const keys = Object.keys(QUERY);
     const [svc, ...res] = await Promise.allSettled([services || fetch('/services.json').then((r) => r.json()), ...keys.map((k) => prom(QUERY[k]))]);
     if (svc.status === 'fulfilled') services = svc.value;
-    // Without the probes there is nothing to say; the rest only adds detail.
-    if (res[0].status === 'rejected') throw res[0].reason;
+    // Response times only add detail. Without any of the others the page could
+    // say all is well when it isn't, or call a sleeping app down.
+    const lost = res.find((r, i) => r.status === 'rejected' && keys[i] !== 'secs');
+    if (lost) throw lost.reason;
     if (!res[0].value.length) throw new Error('Prometheus has no checks yet');
     return shape(Object.fromEntries(keys.map((k, i) => [k, res[i].value || []])), services);
   }

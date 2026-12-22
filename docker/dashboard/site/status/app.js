@@ -225,7 +225,7 @@ function renderRunning() {
 function renderBackups() {
   const o = health.offsite;
   const rows = [
-    ['Offsite copy', o ? say(Health.when(o.at)) : 'Not set up yet', o ? { up: 'Good', late: 'Late', down: 'Failed' }[o.state] : 'Off', o && o.state !== 'up'],
+    ['Offsite copy', o ? say(o.state === 'up' ? Health.when(o.at) : o.note) : 'Not set up yet', o ? { up: 'Good', late: 'Late', down: 'Failed' }[o.state] : 'Off', o && o.state !== 'up'],
     ['Full server', 'Every night. The result isn’t recorded here yet.', '', false],
   ];
   put('backups', rows.map(([t, sub, word, bad]) => '<li class="kv2"><b>' + t + '</b><small>' + esc(sub) + '</small>' + (word ? '<em' + (bad ? ' class="bad"' : '') + '>' + word + '</em>' : '') + '</li>').join(''));
