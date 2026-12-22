@@ -1,7 +1,7 @@
 // Renders the Ideas page against a stubbed /api/ledger.json with demo ideas and
 // writes phone (390) and desktop (1280) screenshots in light and dark, plus
-// checks that counts, sections, the kind menu, filters and the error states
-// work. No token, no network.
+// checks that the lists, Find, links, sorting one at a time and the error
+// states work. No token, no network.
 //
 //   node docker/ideas/tests/screenshots.mjs [outdir]
 //
@@ -48,9 +48,10 @@ await Promise.all([[320, 'light'], [390, 'light'], [390, 'dark'], [1280, 'light'
   const page = await ctx.newPage(), errors = [];
   page.on('pageerror', e => { if (!/Transition was/.test(e.message)) errors.push(e.message); });
   const expect = (ok, msg) => { if (!ok) { failed++; console.error(`FAIL ${width}/${scheme}: ${msg}`); } };
-  let status = 200, ledger = LEDGER;
-  await page.route('http://home.test/**', route => {
+  let status = 200, ledger = LEDGER, slow = 0;
+  await page.route('http://home.test/**', async route => {
     const p = new URL(route.request().url()).pathname;
+    if (p === '/api/ledger.json' && slow) await new Promise(r => setTimeout(r, slow));
     if (p === '/api/ledger.json') return route.fulfill({ status, contentType: 'application/json', body: status === 200 ? JSON.stringify(ledger) : '{}' });
     const file = p.startsWith('/assets/') || p.startsWith('/icons/') ? join(DASH, p)
       : p.startsWith('/platform/') || p === '/services.json' ? join(DASH, 'site', p)
@@ -111,6 +112,17 @@ await Promise.all([[320, 'light'], [390, 'light'], [390, 'dark'], [1280, 'light'
     if (n) expect(await page.evaluate(n => { const a = document.activeElement, r = a.getBoundingClientRect(); return a.dataset.open === String(n) && a.ariaExpanded === 'true' && r.top >= 57 && r.bottom <= innerHeight; }, n), at + ' is not open and in view');
   }
 
+  // A saved copy with other ideas in those places: the link waits for the read.
+  const saved = list => page.evaluate(l => localStorage.setItem('ideas.cache.v1', JSON.stringify({ at: Date.now() - 60000, data: l })), list);
+  for (const [old, n, want, title] of [[LEDGER.slice(1), 4, 'proposals', 'Paid writing helper'], [LEDGER.slice(0, 5), 12, 'archive', 'Trip planner agent']]) {
+    await saved(old); slow = 300;
+    await open('?open=' + n);
+    slow = 0;
+    expect(await page.getAttribute(`[data-tab=${want}]`, 'aria-pressed') === 'true' && await page.locator('#list .inside').count() === 1 && await page.evaluate(() => document.activeElement.querySelector('b')?.textContent) === title, 'a link past an old copy opened: ' + await titles());
+  }
+  await open('?open=99');
+  expect(/isn’t in the ledger any more/.test(await text('#said')) && (await titles()).length === 7, 'an idea that is gone: ' + await text('#said'));
+
   // Sort the new ones, one at a time.
   await open();
   await page.click('#tosort');
@@ -155,6 +167,11 @@ await Promise.all([[320, 'light'], [390, 'light'], [390, 'dark'], [1280, 'light'
   await page.evaluate(() => { const c = JSON.parse(localStorage.getItem('ideas.cache.v1')); c.at -= 3 * 86400000; localStorage.setItem('ideas.cache.v1', JSON.stringify(c)); });
   await open('?a');
   expect(/Can’t read the ledger, so this is from [A-Z][a-z]{2} \d/.test(await text('#sub')) && (await titles()).length === 2, 'old copy: ' + await text('#sub'));
+  await open('?sort=1');
+  expect(/this is from [A-Z][a-z]{2} \d/.test(await text('#sortsum')), 'sorting an old copy does not say so: ' + await text('#sortsum'));
+  await page.evaluate(() => { const c = JSON.parse(localStorage.getItem('ideas.cache.v1')); c.data = c.data.filter(d => d.stage !== 'inbox'); localStorage.setItem('ideas.cache.v1', JSON.stringify(c)); });
+  await open('?sort=1');
+  expect(await text('#sorttitle') === 'Nothing was new then.' && /this is from/.test(await text('#sortsum')), 'an old empty copy: ' + await text('#sort'));
   expect(await page.locator('select').count() === 0, 'a native <select> is on the page');
   expect(!errors.length, 'page errors: ' + errors.join('; '));
   await ctx.close();

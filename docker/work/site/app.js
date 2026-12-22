@@ -17,8 +17,10 @@ const OUT = '<span class="visually-hidden"> (opens in a new tab)</span>';
 
 let items = null, readAt = 0, err = null, readOk = false, loading = false;
 const opened = new Set();
-// An item named in the address (search, Home, a bookmark) is shown once.
-let reveal = null, missing = false;
+// An item named in the address (search, Home, a bookmark). It is shown at once
+// from the saved copy (seen), then again from the first good read, because it can
+// have moved to another list since. A tap in between calls that off.
+let reveal = null, seen = false, missing = false;
 
 // ── The address ─────────────────────────────────────────────────────────────
 // ?status=&q=&open= hold the view, so refresh, Back and bookmarks land on it.
@@ -30,7 +32,7 @@ function readUrl() {
   st.tab = TABS.some(t => t[0] === tab) ? tab : 'you';
   st.q = p.get('q') || p.get('repo') || (h.startsWith('repo=') ? h.slice(5) : '');
   $('q').value = st.q;
-  reveal = p.get('open');
+  reveal = p.get('open'); seen = false;
   if (reveal) opened.add(reveal);
 }
 function go(push) {
@@ -113,20 +115,20 @@ function render() {
     : cards ? (list.length ? 'Tap an answer to copy it, then paste it to Claude.' : fresh() ? 'You’re caught up.' : 'Nothing was waiting at ' + clock(readAt) + '.')
     : list.length ? '' : 'Nothing here.');
   $('said').hidden = !$('said').textContent;
-  if (reveal) show();
+  if (reveal && (readOk || !seen)) show();
 }
-// Brings the item named in the address into view, once.
+// Brings the item named in the address into view.
 function show() {
   const d = items.find(x => x.id === reveal);
   if (!d) { if (fresh()) { missing = reveal; reveal = null; render(); } return; }
-  const id = reveal;
-  reveal = null;
+  const id = reveal, again = seen;
+  if (readOk) reveal = null; else seen = true;
   if (st.q) { st.q = ''; $('q').value = ''; }
   st.tab = d.s;
   go(false);
   const el = [...document.querySelectorAll('#list [data-open], #list .ask')].find(x => (x.dataset.open || x.dataset.id) === id);
   if (!el) return;
-  el.scrollIntoView({ block: 'center' });
+  el.scrollIntoView({ block: again ? 'nearest' : 'center' });
   el.focus({ preventScroll: true });
 }
 
@@ -141,7 +143,7 @@ async function load() {
     apply(c);
     err = null; readOk = true;
     try { localStorage.setItem(CACHE, JSON.stringify(c)); } catch (_) { /* no room: the next visit starts empty */ }
-  } catch (e) { err = e.message; readOk = false; }
+  } catch (e) { err = e.message; readOk = false; if (seen) reveal = null; }
   loading = false;
   render();
 }
@@ -149,16 +151,17 @@ async function load() {
 // ── Taps ────────────────────────────────────────────────────────────────────
 $('picks').addEventListener('click', e => {
   const b = e.target.closest('[data-tab]');
-  if (b) { st.tab = b.dataset.tab; missing = false; go(true); }
+  if (b) { st.tab = b.dataset.tab; missing = false; reveal = null; go(true); }
 });
 $('list').addEventListener('click', e => {
   const b = e.target.closest('[data-open]');
   if (!b) return;
   const id = b.dataset.open;
+  reveal = null;
   if (opened.has(id)) opened.delete(id); else opened.add(id);
   render();
 });
-$('q').addEventListener('input', e => { st.q = e.target.value; missing = false; go(false); });
+$('q').addEventListener('input', e => { st.q = e.target.value; missing = false; reveal = null; go(false); });
 $('refresh').addEventListener('click', load);
 window.addEventListener('popstate', () => { readUrl(); render(); });
 

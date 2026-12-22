@@ -17,7 +17,9 @@ const OUT = '<span class="visually-hidden"> (opens in a new tab)</span>';
 
 let ideas = null, readAt = 0, err = null, readOk = false, loading = false;
 const opened = new Set();
-let reveal = null;              // an idea named in the address, shown once
+// An idea named in the address, by its place in the file. A saved copy can have
+// something else in that place, so it waits for the read, or for it to fail.
+let reveal = null, missing = false;
 
 // ── The address ─────────────────────────────────────────────────────────────
 // ?stage=&q=&open=&sort= hold the view. Older links used ?count=.
@@ -29,7 +31,6 @@ function readUrl() {
   st.sort = p.get('sort') === '1';
   $('q').value = st.q;
   reveal = p.get('open') === null ? null : Number(p.get('open'));
-  if (reveal !== null) opened.add(reveal);
 }
 function go(push) {
   const p = new URLSearchParams();
@@ -94,10 +95,10 @@ function row(d) {
     + (d.url || d.repo ? '<div class="acts">' + (d.repo ? '<a class="btn btn-secondary" data-key="work ' + d.id + '" href="/work/?q=' + encodeURIComponent(d.repo) + '">See its work</a>' : '')
       + (d.url ? '<a class="btn btn-secondary" data-key="gh ' + d.id + '" href="' + esc(d.url) + '" target="_blank" rel="noopener">Open on GitHub' + OUT + '</a>' : '') + '</div>' : '') + '</div></li>';
 }
-function renderSort() {
+function renderSort(from) {
   const list = inTab('inbox'), left = list.filter(d => !pickOf(d)), done = list.length - left.length, d = left[0];
-  $('sorttitle').textContent = d ? 'Sort new ideas' : list.length ? 'All sorted.' : 'Nothing new to sort.';
-  $('sortsum').textContent = d ? done + 1 + ' of ' + list.length : list.length ? 'Copy this and paste it to Claude, who files them.' : '';
+  $('sorttitle').textContent = d ? 'Sort new ideas' : list.length ? 'All sorted.' : from ? 'Nothing was new then.' : 'Nothing new to sort.';
+  $('sortsum').textContent = (d ? done + 1 + ' of ' + list.length + (from ? '.' : '') : list.length ? 'Copy this and paste it to Claude, who files them.' : '') + from;
   $('sortbar').hidden = !d;
   $('sortbar').firstElementChild.style.width = done / list.length * 100 + '%';
   if (d) {
@@ -121,7 +122,7 @@ function render() {
   $('page').hidden = !ideas;
   $('tosort').hidden = !ideas || !inTab('inbox').length;
   if (!ideas) return;
-  if (st.sort) { renderSort(); return; }
+  if (st.sort) { renderSort(from); return; }
   const all = inTab('inbox'), left = all.filter(d => !pickOf(d)).length;
   $('tosort').textContent = !left ? 'See what you picked' : left < all.length ? 'Keep sorting, ' + left + ' left' : 'Sort ' + left + (left === 1 ? ' new idea' : ' new ideas');
   const w = st.q.toLowerCase().split(/\s+/).filter(Boolean);
@@ -133,15 +134,16 @@ function render() {
       .sort((a, b) => (a.stage === 'archive') - (b.stage === 'archive') || title(b) - title(a));
   $('list').hidden = !list.length;
   put('list', list.map(row).join(''));
-  $('said').textContent = w.length ? (list.length ? list.length + ' found, archive included' : 'No idea matches that.') : list.length ? '' : 'Nothing here.';
+  $('said').textContent = (missing ? 'That idea isn’t in the ledger any more. ' : '') + (w.length ? (list.length ? list.length + ' found, archive included' : 'No idea matches that.') : list.length ? '' : 'Nothing here.');
   $('said').hidden = !$('said').textContent;
-  if (reveal !== null) show();
+  if (reveal !== null && (readOk || err)) show();
 }
 // Brings the idea named in the address into view, once.
 function show() {
   const id = reveal, d = ideas[id];
   reveal = null;
-  if (!d) return;
+  if (!d) { missing = true; render(); return; }
+  opened.add(id);
   st.q = ''; $('q').value = '';
   if (!(st.tab === 'go' && d.go)) st.tab = d.stage;
   go(false);
@@ -178,18 +180,19 @@ async function load() {
 const top0 = () => { document.querySelector('.app-main').scrollTop = 0; };
 $('picks').addEventListener('click', e => {
   const b = e.target.closest('[data-tab]');
-  if (b) { st.tab = b.dataset.tab; go(true); }
+  if (b) { st.tab = b.dataset.tab; missing = false; reveal = null; go(true); }
 });
 $('list').addEventListener('click', e => {
   const b = e.target.closest('[data-open]');
   if (!b) return;
   const id = Number(b.dataset.open);
+  reveal = null;
   if (opened.has(id)) opened.delete(id); else opened.add(id);
   render();
 });
-$('q').addEventListener('input', e => { st.q = e.target.value; go(false); });
+$('q').addEventListener('input', e => { st.q = e.target.value; missing = false; reveal = null; go(false); });
 $('refresh').addEventListener('click', load);
-$('tosort').addEventListener('click', () => { st.sort = true; go(true); top0(); $('sorttitle').focus({ preventScroll: true }); });
+$('tosort').addEventListener('click', () => { st.sort = true; missing = false; reveal = null; go(true); top0(); $('sorttitle').focus({ preventScroll: true }); });
 $('back').addEventListener('click', () => { st.sort = false; go(true); top0(); $('tosort').focus({ preventScroll: true }); });
 $('sortbody').addEventListener('click', e => {
   const b = e.target.closest('[data-pick], [data-undo], [data-restart]');

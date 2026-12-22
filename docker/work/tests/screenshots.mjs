@@ -188,6 +188,20 @@ await Promise.all([[320, 'light'], [390, 'light'], [390, 'dark'], [1280, 'light'
   await open('?open=homelab%231');
   expect(/homelab#1 isn’t open any more/.test(await text('#said')), 'a closed item: ' + await text('#said'));
 
+  // A link to something that moved since the saved copy: shown where it was,
+  // then where it is now, unless he has tapped something in between.
+  const older = () => page.evaluate(() => { const c = JSON.parse(localStorage.getItem('work.cache.v1')), l = c.nodes.find(n => n.number === 41).labels; l.nodes = l.nodes.filter(x => x.name !== 'agent:working'); localStorage.setItem('work.cache.v1', JSON.stringify(c)); });
+  for (const tap of [false, true]) {
+    await open(); await older(); slow = 300;
+    await page.goto('http://home.test/work/?open=design%2341');
+    await page.waitForFunction(() => document.querySelector('[data-tab=next][aria-pressed=true]') && document.querySelector('#list .inside'));
+    if (tap) await page.click('#picks [data-tab=held]');
+    await page.waitForFunction(() => !/Reading GitHub/.test(document.getElementById('sub').textContent));
+    const at = await page.evaluate(() => { const r = document.activeElement.getBoundingClientRect(); return { tab: document.querySelector('#picks [aria-pressed=true]').dataset.tab, open: document.activeElement.dataset.open, seen: r.top >= 57 && r.bottom <= innerHeight }; });
+    expect(tap ? at.tab === 'held' : at.tab === 'doing' && at.open === 'design#41' && at.seen, 'a link to an item that moved, tapped ' + tap + ': ' + JSON.stringify(at));
+    slow = 0;
+  }
+
   // The last copy is drawn at once, and never passes for new.
   slow = 1500;
   await page.goto('http://home.test/work/?a');
