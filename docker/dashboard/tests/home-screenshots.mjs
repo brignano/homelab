@@ -101,6 +101,27 @@ await Promise.all([0, 1].map(async half => {
       ['Choose the photo for the demo site', 'The demo site still shows a grey box where the photo goes.', 'Help me decide/Not now'],
       ['Pick the focus colour for dark cards', 'Two colours pass the contrast check.', 'Help me decide/Not now'],
     ]), 'asks: ' + JSON.stringify(asks));
+    // The mark follows the theme, and on a phone the pages are behind the page's
+    // name in the bar, never along the bottom (homelab#533).
+    const mark = await page.$eval('.platform-mark', m => getComputedStyle(m).color);
+    expect(mark === (scheme === 'dark' ? 'rgb(242, 242, 242)' : 'rgb(15, 15, 17)'), 'the mark is ' + mark);
+    if (phone) {
+      const nav = () => page.isVisible('.app-sidebar');
+      expect(await page.evaluate(() => document.querySelector('.app-main').getBoundingClientRect().bottom === innerHeight), 'something sits under the page');
+      expect(!await nav(), 'the page list shows before it is asked for');
+      for (const close of [() => page.tap('.platform-page-button'), () => page.keyboard.press('Escape'), () => page.touchscreen.tap(width / 2, height - 40)]) {
+        await page.tap('.platform-page-button');
+        await page.waitForTimeout(200);
+        expect(await nav(), 'tapping the page name shows no pages');
+        const at = await page.evaluate(() => [document.querySelector('.app-sidebar').getBoundingClientRect().top, document.querySelector('.site-header').getBoundingClientRect().bottom, [...document.querySelectorAll('.app-sidebar a')].map(a => a.getAttribute('href') + (a.ariaCurrent || '')).join(' ')]);
+        expect(at[0] === at[1] && at[2] === '/page /work/ /ideas/ /status/', 'page list: ' + at);
+        if (close.toString().includes('Escape')) await shot('pages');
+        await close();
+        await page.waitForTimeout(200);
+        expect(!await nav(), 'the page list did not close: ' + close);
+      }
+      expect(/home\.test\/$/.test(page.url()), 'closing the list went to ' + page.url());
+    }
     await page.click('#you .ask button');
     expect(await page.evaluate(() => window.copied) === 'Merge it: https://github.com/demo/guidebook/pull/72', 'copied the wrong text');
     expect(await page.isVisible('#toast'), 'no word that it copied');

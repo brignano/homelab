@@ -45,13 +45,18 @@ the two halves of it are worth stating:
 **The SVG has no ground.** A filled tile dies against a tab strip that happens
 to match it — homelab's first mark was an amber figure on a near-black square,
 which is the exact thing `life` had already replaced for reading as nothing in
-dark mode. An open amber figure carries on white and on near-black alike, and
-the light/dark pair mirrors the `mark` token's own two steps.
+dark mode. An open figure whose ink steps with the browser's scheme carries on
+both.
+
+**The colours are the Homelab theme's** (homelab#533): two units in ink, the
+short one in lime. It was the family amber until the site got its own theme. In
+the pages' top bar the same figure is inline (`.platform-mark`), so it follows
+the theme menu, which an `<img>` can't.
 
 **The rasters do take one.** They land where a transparent figure cannot be
 trusted: Safari's Favorites tiles and an iOS home screen put the icon on a
-surface the file does not control, and a thin amber bar on an unknown
-background is a coin toss. Ink ground, `n-900`.
+surface the file does not control, and a thin lime bar on an unknown
+background is a coin toss. The theme's ink as the ground, `#0f0f11`.
 
 **The figure is three rack units**, rectilinear and horizontal — a family with
 `life`'s three ascending steps and the trips range, tellable apart from both at

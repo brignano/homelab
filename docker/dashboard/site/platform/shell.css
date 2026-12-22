@@ -4,7 +4,7 @@
   platform-shell.css: scripts/update-design-tokens.sh), and so is the look:
   theme-homelab.css, switched on by data-product="homelab" on <html>
   (homelab#521). This file is only what every first-party page needs around
-  them: the theme's fonts, a bare page, headlines, the phone's tabs, search,
+  them: the theme's fonts, a bare page, headlines, the phone's page list, search,
   and the main area as a container so a page's layout follows the room it has
   next to the rail, not the screen's width.
 */
@@ -59,40 +59,42 @@ body { font-family: var(--sans); -webkit-font-smoothing: antialiased; }
 
 /* shell.js keeps --platform-bar-h in step with the bar's real height. */
 
-/* The page you're on is filled in, on a phone's tabs and on the rail. */
+/* The page you're on is filled in, on the rail and in the phone's list. */
 .platform-shell .app-sidebar a[aria-current="page"] { background-color: var(--action); color: var(--on-action); }
 
-/* Phone: the same <nav> is four tabs along the bottom, always there
-   (homelab#523), instead of a list behind the page's name. */
+/* The mark (homelab#533): inline, so its ink follows the theme menu. */
+.platform-shell .site-brand > .platform-mark { flex: none; display: block; color: var(--ink); }
+
+/* Phone: the same <nav> drops down from the bar when the page's name is
+   tapped (homelab#533). Its place comes from the bar's measured height, with
+   anchor positioning off, for the same Safari reason as the pop-outs below. */
 @container app-shell (width < 48rem) {
-  .platform-shell .app-shell-grid {
-    grid-template-rows: auto minmax(0, 1fr) auto;
-    grid-template-areas: "head" "main" "side";
+  .platform-shell .site-header-inner { gap: var(--space-2); }
+  .platform-shell .site-actions { gap: 0; }
+  .platform-shell .site-actions .btn:has(> .platform-action-label) { border-color: transparent; background-color: transparent; }
+  .platform-shell .platform-page-button {
+    flex: none;
+    margin: 0;
+    padding: 0 var(--space-1);
+    font-size: var(--text-base);
+    font-weight: var(--weight-semibold);
   }
-  /* What a page's own fixed bits (Work's "Copied" note) must clear. */
-  .platform-shell .app-main { --tabs-height: 57px; }
-  .platform-shell .app-sidebar[popover] {
-    display: block;
-    padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
-    overflow: visible;
-    border: 0;
-    border-block-start: 1px solid var(--line);
+  .platform-shell .platform-page-button > svg { width: 18px; height: 18px; color: var(--ink); }
+  .platform-shell .app-sidebar[popover]:popover-open {
+    position-anchor: none;
+    inset: var(--platform-bar-h, 57px) 0 auto 0;
+    max-height: calc(100dvh - var(--platform-bar-h, 57px));
+    padding: var(--space-2) max(var(--space-2), env(safe-area-inset-right, 0px)) var(--space-2) max(var(--space-2), env(safe-area-inset-left, 0px));
     background-color: var(--card);
   }
-  .platform-shell .app-sidebar ul { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; }
-  .platform-shell .app-sidebar a {
-    flex-direction: column;
-    justify-content: center;
-    gap: 3px;
-    min-height: 56px;
-    padding: 6px 0;
-    border-radius: 0;
-    font-size: clamp(0.625rem, 2.95cqi, 0.75rem);
-    line-height: 1.2;
-  }
-  .platform-shell .app-sidebar a > svg { width: 22px; height: 22px; }
-  .platform-shell .app-sidebar .app-sidebar-label { overflow: visible; }
-  .platform-shell .site-actions { gap: 0; }
+  .platform-shell .app-sidebar[popover]::backdrop { position-anchor: none; inset: var(--platform-bar-h, 57px) 0 0; }
+  .platform-shell .app-sidebar:popover-open a { min-height: 52px; font-size: var(--text-base); }
+}
+
+/* The narrowest phones: search is its icon alone (its name is still read out). */
+@container app-shell (width < 22rem) {
+  .platform-shell .platform-search-button { justify-content: center; padding: 0; }
+  .platform-shell .platform-search-button > span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
 }
 
 /* Search: a field-shaped button in the bar, then a dialog (homelab#523). */

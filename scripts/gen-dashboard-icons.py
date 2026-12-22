@@ -12,7 +12,7 @@ scripts/gen-icons.mjs, and it follows the same two rules:
 
   THE RASTERS TAKE AN INK GROUND, because they land where a transparent
   figure does not: Safari's Favorites tiles and an iOS home screen put the
-  icon on a surface this file does not control, and a 4px amber bar on
+  icon on a surface this file does not control, and a 4px lime bar on
   whatever that surface happens to be is a coin toss. A solid tile is not.
 
 Everything written here is committed. Nothing on the box runs a build, so an
@@ -41,7 +41,7 @@ from PIL import Image
 
 ICONS = Path(__file__).resolve().parent.parent / "docker" / "dashboard" / "icons"
 SOURCE = ICONS / "icon-source.svg"
-INK = (17, 17, 20, 255)  # the design system's n-900, light value (#111114)
+INK = (15, 15, 17, 255)  # the Homelab theme's ink (#0f0f11)
 
 
 def tile(size: int, pad: int = 0) -> Image.Image:

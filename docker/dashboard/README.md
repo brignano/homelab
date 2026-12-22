@@ -12,8 +12,8 @@ first-party pages live on this origin, in the design system's platform shell
 (`templates/platform-shell.css`): Home `/`, Work `/work/`, Ideas `/ideas/`
 and Status `/status/`. `work.` and `ideas.` redirect here. `/architecture/` and
 `/map` go to the public https://architecture.brignano.io (homelab#528). The look is the design system's Homelab theme
-(`data-product="homelab"` on every page, homelab#521). On a phone the rail is
-four tabs along the bottom. The header, rail, search box and Apps popover are static markup,
+(`data-product="homelab"` on every page, homelab#521). On a phone
+the page's name in the bar opens the same list (homelab#533). The header, rail, search box and Apps popover are static markup,
 the same in each page's HTML (`tests/shell.test.mjs` fails CI if one drifts),
 and `site/platform/shell.js` does the rest: marks the current page, remembers
 the rail's open or closed choice (one choice for all four pages, so moving
@@ -25,8 +25,7 @@ page (homelab#523): work, ideas, apps and pages, opened from the bar or with
 page and in that test. Status (homelab#526) opens with one sentence, everything is
 working or what's down, over three rows of blocks: public sites, apps at home and
 regular jobs. Under it: what to do when something is wrong, what's running,
-backups, space left, the server's numbers, a picture of how it fits together
-(drawn from `services.json` and the checks, homelab#528) and Claude sessions. The reading and
+backups, space left, the server's numbers and Claude sessions. The reading and
 its words are `site/platform/health.js`, tested by `tests/health.test.mjs`; a new
 job with a timestamp metric goes in its `JOBS` list.
 

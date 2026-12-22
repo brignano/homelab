@@ -13,4 +13,5 @@ reasoning and the rejected alternatives live in the linked TSD in
 | [0005](0005-fewer-reports.md) | Fewer reports: no daily digest, warnings repeat daily, one script that runs without asking | in the ADR | #506 |
 | [0006](0006-urgent-and-quiet-alerts.md) | Six urgent alerts in their own channel, the rest quiet, fewer rules | [spec](../docs/design/tsd-quiet-alerts.md) | #512 |
 | [0007](0007-one-homelab-site.md) | One homelab site: the Homelab theme, five pages as tabs or a rail, one search on every page | [wireframe](https://claude.ai/artifact/JnHDn8Es4khxocPtdv8b3E) | #521, #523 |
-| [0008](0008-no-architecture-page.md) | No Architecture page here: the public site has the drawings, Status has one picture of the homelab | in the ADR | #528 |
+| [0008](0008-no-architecture-page.md) | No Architecture page here: the public site has the drawings, Status has one picture of the homelab (no longer: 0009) | in the ADR | #528 |
+| [0009](0009-no-bottom-menu.md) | No bottom menu on phones, no homelab picture on Status, the icon wears the theme | in the ADR | #533 |

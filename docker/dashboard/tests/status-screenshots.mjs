@@ -61,10 +61,6 @@ for (const [width, height, scheme] of ctxs) {
   await page.waitForTimeout(200);
   expect(await page.isVisible('#g-jobs .inside'), 'a refresh closed an open group');
   await page.click('[data-open=net]'); expect(await page.isHidden('#detail'), 'card did not close');
-  // The picture is drawn from services.json: every app at home is in it once.
-  const chips = await page.locator('#fit .chip').allTextContents();
-  expect(chips.filter(c => /^Jellyfin/.test(c)).length === 1 && chips.some(c => /^Kali, asleep/.test(c)), 'picture: ' + chips.join(' | '));
-  await page.locator('#map').screenshot({ path: join(OUT, `status-map-${width}-${scheme}.png`) });
   await go('good', '#jobs');
   expect(await page.isVisible('#g-jobs .inside'), '#jobs did not open Jobs');
 
@@ -92,9 +88,9 @@ for (const [width, height, scheme] of ctxs) {
   expect(await page.isVisible('#toast'), 'no note after copying');
   await go('apps');
   expect(await h1() === '2 things are down.', 'headline: ' + await h1());
-  expect(/Sonarr, down/.test(await page.textContent('#fit')) && /Front door, down/.test(await page.textContent('#fit')), 'picture does not say what is down');
+  expect(!/fits together/i.test(await page.textContent('main')), 'the picture is back');
   await go('nolist');
-  expect(await page.isHidden('#map') && await page.isVisible('#running'), 'picture shown without the app list');
+  expect(await page.isVisible('#running') && /Grafana/.test(await page.textContent('#links')), 'the page needs the app list');
   await go('offline');
   expect(await h1() === 'The internet is down.' && await page.locator('.ask').count() === 1, 'offline: ' + await h1());
   await go('good');
