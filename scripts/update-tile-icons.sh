@@ -31,7 +31,9 @@ SOURCE_FILE="$ICONS/SOURCE"
 
 # Drawn in this repo, not fetched from anywhere. If one of these goes missing
 # it is a deleted file, not a missing download.
-LOCAL="favicon icon-source brignano"
+# A name with a theme pair (`sift-on-dark.svg`, `sift-on-light.svg`) has no
+# single file; both halves are checked instead.
+LOCAL="favicon icon-source brignano sift"
 
 # Marks whose default drawing is inked for a light background and vanishes on
 # this dashboard's dark card — Portainer's black P is invisible there today.
@@ -87,7 +89,7 @@ for file in $refs; do
   done
 
   if [ -n "$drawn_here" ]; then
-    if [ -f "$dest" ]; then
+    if [ -f "$dest" ] || { [ -f "$ICONS/$name-on-dark.$ext" ] && [ -f "$ICONS/$name-on-light.$ext" ]; }; then
       echo "ok       $file (drawn in this repo)"
     else
       echo "MISSING  $file is drawn in this repo and is gone — restore it from git" >&2

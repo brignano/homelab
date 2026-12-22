@@ -3,6 +3,7 @@ export only lists files present in the mirror, and video is served by id only.""
 import csv
 import json
 import os
+import re
 import sys
 import tempfile
 import threading
@@ -24,7 +25,7 @@ os.environ["DATA_DIR"] = str(tmp / "data")
 (tmp / "assets/design-tokens.css").write_text(":root{--bg:#fff}")
 (tmp / "assets/components.css").write_text(".select-menu{}")
 (tmp / "assets/theme-homelab.css").write_text("[data-product=homelab]{}")
-(tmp / "assets/fonts/geist.woff2").write_bytes(b"wOF2")
+(tmp / "assets/fonts/archivo.woff2").write_bytes(b"wOF2")
 os.environ["ASSETS_DIR"] = str(tmp / "assets")
 # videos with no climb verdict: a pair of identical copies, a lone one, a Live Photo half
 (tmp / "photos/2026/09").mkdir(parents=True)
@@ -170,7 +171,7 @@ for bad in (lambda: post({"id": vid["id"], "label": "send"}),       # climb labe
     except urllib.error.HTTPError as e:
         assert e.code == 400, e.code
 assert get("/assets/design-tokens.css").read() == b":root{--bg:#fff}"
-assert get("/assets/fonts/geist.woff2").read() == b"wOF2"
+assert get("/assets/fonts/archivo.woff2").read() == b"wOF2"
 for bad in ("/assets/../server.py", "/assets/fonts/..%2f..%2fdesign-tokens.css", "/assets/fonts/x.txt"):
     try:
         get(bad)
@@ -298,6 +299,12 @@ for bad in (lambda: jpost("/api/dupes/decide", {"set": "abc00001", "keep": "not-
     except urllib.error.HTTPError as e:
         assert e.code in (400, 403, 404), e.code
 assert b"Duplicates" in get("/dupes").read()
+# Every control a page's script asks for by name is on that page (#537): the
+# Accept buttons once read a menu that was gone, so a press did nothing.
+for path in ("/", "/dupes", "/meta"):
+    html = get(path).read().decode()
+    gone = {i for i in re.findall(r"""\$\(["']([\w-]+)["']\)""", html) if not re.search(rf"""id=["']?{i}["'\s>]""", html)}
+    assert not gone, (path, gone)
 assert get("/assets/components.css").read() == b".select-menu{}"
 assert get("/assets/theme-homelab.css").read() == b"[data-product=homelab]{}"
 # --- branding ------------------------------------------------------------------

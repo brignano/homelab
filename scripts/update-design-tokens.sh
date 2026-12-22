@@ -27,9 +27,9 @@
 #      diffs it.
 #
 # The fonts are vendored too, from fontsource: Archivo (its width axis, which
-# the theme's headlines use) and Martian Mono for the first-party pages, Geist
-# for the review page, which has no theme. No one has them installed, so
-# without the files the pages silently fall back to the system face.
+# the theme's headlines use) and Martian Mono, for the first-party pages and
+# Sift. No one has them installed, so without the files the pages silently
+# fall back to the system face.
 #
 # Usage:
 #   ./scripts/update-design-tokens.sh            # refresh at the pinned versions
@@ -43,8 +43,7 @@ set -eu
 
 PKG="@brignano/design"
 # <package> <file in it> <name for the licence and the version file>
-FONTS="@fontsource-variable/geist:geist-latin-wght-normal.woff2:geist
-@fontsource-variable/archivo:archivo-latin-wdth-normal.woff2:archivo
+FONTS="@fontsource-variable/archivo:archivo-latin-wdth-normal.woff2:archivo
 @fontsource-variable/martian-mono:martian-mono-latin-wght-normal.woff2:martian-mono"
 
 REPO=$(cd "$(dirname "$0")/.." && pwd)
@@ -108,8 +107,7 @@ if [ "$mode" = update ]; then
     font_version=$(resolve "$pkg" "$([ -f "$vf" ] && cat "$vf" || echo latest)")
     echo "fetching $pkg@$font_version"
     fetch "$pkg" "$font_version" "files/$file" "$ASSETS/fonts/$file"
-    licence=$name; [ "$name" = geist ] && licence=Geist
-    fetch "$pkg" "$font_version" "LICENSE" "$ASSETS/fonts/LICENSE-$licence.txt"
+    fetch "$pkg" "$font_version" "LICENSE" "$ASSETS/fonts/LICENSE-$name.txt"
     printf '%s\n' "$font_version" > "$vf"
     echo "vendored $ASSETS/fonts/$file"
   done
