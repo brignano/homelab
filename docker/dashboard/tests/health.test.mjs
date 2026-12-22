@@ -57,11 +57,11 @@ test('one block per thing, and names from Prometheus are escaped', () => {
   assert.ok(!rack(h).includes('<img'));
   assert.equal((rack(read()).match(/<i /g) || []).length, 2 + 2 + 1);
 });
-test('a failure is told with the last time it worked, even when it never has', () => {
+test('a failure is told with the last time it worked, or none when nothing recorded it', () => {
   const m = (n, v) => ({ m: { __name__: 'homelab_' + n }, v });
   const never = read({ jobs: [m('fleet_map_success', 0), m('offsite_success', 0)] });
   assert.equal(headline(never), '2 jobs need a look.');
-  assert.equal(never.offsite.note, 'Failed, hasn’t worked yet');
+  assert.equal(never.offsite.note, 'Failed, no record of a good run');
   const before = read({ jobs: [m('offsite_success', 0), m('offsite_timestamp_seconds', NOW - 4 * 86400)] });
   assert.match(before.offsite.note, /^Failed, last worked [A-Z]/);
 });

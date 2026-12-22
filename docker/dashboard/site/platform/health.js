@@ -33,8 +33,8 @@ globalThis.Health = (() => {
     ['Drive watchdog', 'homelab_drive_watchdog_timestamp_seconds', H / 2],
     ['Disk guard', 'homelab_disk_guard_timestamp_seconds', 45 * 60],
   ];
-  // Repo sync stamps every run. The others with a success metric stamp only a
-  // run that worked, so after a failure their time is the last good one.
+  // Repo sync stamps every run. Offsite and the photo jobs keep the time of the
+  // last run that worked. A failed map run leaves no time at all.
   const STAMPS_FAILURES = new Set(['Repo sync']);
   // Probes that are not a tile on the home page.
   const NAMES = {
@@ -97,10 +97,10 @@ globalThis.Health = (() => {
     apps.sort(byName);
     const metric = Object.fromEntries(raw.jobs.map((r) => [r.m.__name__, r.v]));
     // A job with no metric at all is not set up here, so it is left out rather
-    // than called late. One that failed before it ever worked has no time.
+    // than called late. A failed one may have no time (see above).
     const jobs = JOBS.filter(([, ts, , ok]) => metric[ts] > 0 || (ok && metric[ok] === 0)).map(([name, ts, max, ok]) => {
       const at = metric[ts] > 0 ? metric[ts] : null, failed = ok && metric[ok] === 0, late = !failed && now - at > max;
-      const note = failed ? (!at ? 'Failed, hasn’t worked yet' : STAMPS_FAILURES.has(name) ? 'Failed ' + when(at, now) : 'Failed, last worked ' + when(at, now)) : (late ? 'Late, last ran ' : '') + when(at, now);
+      const note = failed ? (!at ? 'Failed, no record of a good run' : STAMPS_FAILURES.has(name) ? 'Failed ' + when(at, now) : 'Failed, last worked ' + when(at, now)) : (late ? 'Late, last ran ' : '') + when(at, now);
       return { name, state: failed ? 'down' : late ? 'late' : 'up', at, note };
     });
     return { sites, apps, jobs, offsite: jobs.find((j) => j.name === 'Offsite backup') || null, internet: !dns.length || dns.some((r) => r.v === 1), at: now };
