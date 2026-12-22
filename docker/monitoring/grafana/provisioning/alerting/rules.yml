@@ -1644,7 +1644,7 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "{{ $labels.stack }} has a merged change that has waited {{ printf \"%.0f\" $values.A.Value }}h to be deployed. Run /deploy {{ $labels.stack }}"
+          summary: "{{ $labels.stack }} has a merged change that has waited {{ printf \"%.0f\" $values.A.Value }}h to be deployed. Run /deploy {{ $labels.stack }}, then ./scripts/repo-sync.sh, whose report says if another stack has to start first"
         data:
           - refId: A
             relativeTimeRange: { from: 3600, to: 0 }

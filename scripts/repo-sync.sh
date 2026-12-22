@@ -600,13 +600,15 @@ homelab_stack_running{$(metric_kv stack "$stack")} 1"
   #
   # So each container is measured against what it actually consumes:
   #
-  #   bind mounts     every source inside this stack's directory -> newest
-  #                   non-doc commit touching it, against the container START
+  #   bind mounts     every source inside this stack's directory -> oldest
+  #                   non-doc change since the container's START
   #                   (mounts are read at boot).
   #   its service     Compose's own answer: the config-hash label the container
   #                   was created with vs `config --hash` for the file as it is
-  #                   now. Different -> the compose file's newest commit counts,
-  #                   against START. Same -> edits to OTHER services in the file
+  #                   now. Different -> the oldest change to THIS service since the
+  #                   container was CREATED counts (a restart or a reboot keeps
+  #                   the old image and settings, so START would hide it).
+  #                   Same -> edits to OTHER services in the file
   #                   are not this container's problem. A hash that cannot be
   #                   computed counts as different, the conservative direction.
   #   its build       built here only: the stack directory minus the compose
@@ -667,7 +669,8 @@ homelab_stack_running{$(metric_kv stack "$stack")} 1"
       want=$(cd "$REPO" && docker compose -f "$compose" config --hash "$svc" 2>/dev/null | awk -v s="$svc" '$1 == s { print $2 }' || true)
     fi
     if [ -z "$want" ] || [ "$want" != "$have" ]; then
-      dts=$(service_waiting_since "$started" "$compose" "$svc" "$have")
+      made=$(epoch "$(docker inspect -f '{{.Created}}' "$cid" 2>/dev/null || true)")
+      dts=$(service_waiting_since "${made:-$started}" "$compose" "$svc" "$have")
       if [ -n "$dts" ] && [ $((now - dts)) -gt "$cdrift" ]; then
         cdrift=$((now - dts))
       fi

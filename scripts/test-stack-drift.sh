@@ -47,7 +47,7 @@ is() { # <name> <offset or empty> <got>
 }
 
 put 0 c1 a1
-START=$((T + 100))     # both containers started here, on c1/a1
+START=$((T + 100))     # both containers created here, on c1/a1
 is "nothing landed since the start" "" "$(waiting_since "$START" "$F")"
 is "service: nothing landed since the start" "" "$(service_waiting_since "$START" "$F" adguard a1)"
 
@@ -67,6 +67,7 @@ put 4000 c3 a2
 is "service: waits since its own change, not the newest" 3000 "$(service_waiting_since "$START" "$F" adguard a1)"
 is "service: the oldest undeployed change wins" 1000 "$(service_waiting_since "$START" "$F" caddy c1)"
 is "paths: the oldest change wins" 1000 "$(waiting_since "$START" "$F")"
+is "a caddy edit after the bump does not hide or restart adguard's wait" 3000 "$(service_waiting_since "$START" "$F" adguard odd)"
 is "a container on the current version is not waiting" "" "$(service_waiting_since "$START" "$F" adguard a2)"
 
 at $((T + 5000)); echo BROKEN >> "$F"; git add .; git commit -qm broken

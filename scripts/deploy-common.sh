@@ -137,13 +137,14 @@ service_hash_at() {
 }
 
 # service_waiting_since <epoch> <compose> <service> <hash>: the same question for
-# one service in a compose file, where <hash> is the config-hash label its
-# container was created with. Walks main's versions of the file from the newest
+# one service in a compose file, where <epoch> is when its container was CREATED
+# (not started: a reboot restarts it on its old settings) and <hash> is the
+# config-hash label it was created with. Walks main's versions of the file from the newest
 # back and stops at the first that still matches the container, so an edit to
 # another service in the file does not start this one's clock.
 #
 # "Matches" is the label, or the hash of the version main had when the container
-# started. The label alone is not enough: caddy's never equals what `config
+# was created. The label alone is not enough: caddy's never equals what `config
 # --hash` prints for an unchanged file (seen on CT 100, 2026-12-22), so every
 # adguard edit would count against it. A version Compose cannot read counts as
 # different: better to report a change than to miss one.

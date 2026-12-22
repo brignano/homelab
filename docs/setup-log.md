@@ -37,7 +37,7 @@ Chronological record of significant configuration steps, decisions, and issues.
 
 **Resolution:**
 - Drift is now how long the oldest undeployed change has waited since its merge (`waiting_since` and `service_waiting_since` in `scripts/deploy-common.sh`, tested by `scripts/test-stack-drift.sh`).
-- The alert says what is waiting, for how long, and the command that clears it.
+- The alert says what is waiting, for how long, and the commands that clear it. A restart or reboot does not reset the wait, because the container keeps its old image.
 
 ---
 
