@@ -16,7 +16,7 @@ and deploys what changed, using the same rules as `/deploy`
 - Verify fails on a missing, restarting or `unhealthy` container. A failed
   commit alerts once and is not retried. A revert PR is the rollback.
 - Paused by `/var/lib/homelab/auto-deploy.pause` or `HL_AUTOHEAL=no`.
-- A Healthchecks ping plus the `hl-job-stale` alert catch a stalled timer.
+- A Healthchecks ping plus the `hl-auto-deploy-stale` alert catch a stalled timer.
 
 ## Why
 
