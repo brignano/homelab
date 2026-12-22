@@ -48,6 +48,7 @@ function go(push) {
 const clock = t => new Date(t).toLocaleString([], new Date(t).toDateString() === new Date().toDateString() ? { hour: 'numeric', minute: '2-digit' } : { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 // Trusted only while it is recent: a phone reopened hours later starts from old.
 const fresh = () => readOk && Date.now() - readAt < 5 * WORK_S * 1000;
+Asks.fresh = fresh;
 const state = d => d.s === 'next' ? 'Ready' : d.pill[0];
 function stands(d) {
   const by = (d.meta.find(m => /^(by|from) /.test(m)) || '').replace('[bot]', '');

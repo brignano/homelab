@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 await import('../site/data.js');
 
 const at = new Date().toISOString();
-const base = (number, labels) => ({ number, title: 'T' + number, url: 'https://github.com/demo/r/' + number, body: '## Decisions\n- x', createdAt: at, updatedAt: at, author: { login: 'me' }, authorAssociation: 'OWNER', repository: { name: 'r' }, labels: { nodes: labels.map(name => ({ name })) }, comments: { nodes: [{ bodyText: 'Comment on ' + number + ' goes here.' }] } });
+const base = (number, labels) => ({ number, title: 'T' + number, url: 'https://github.com/demo/r/' + number, body: '## Decisions\n- x', createdAt: at, updatedAt: at, author: { login: 'me' }, authorAssociation: 'OWNER', repository: { name: 'r' }, labels: { nodes: labels.map(name => ({ name })) }, comments: { nodes: [{ authorAssociation: 'OWNER', bodyText: 'Comment on ' + number + ' goes here.' }] } });
 const issue = (n, ...l) => ({ __typename: 'Issue', ...base(n, l), closedByPullRequestsReferences: { nodes: [] } });
 const pr = (n, closes, state, ...l) => ({ __typename: 'PullRequest', ...base(n, l), isDraft: false, reviewDecision: null, commits: { nodes: [{ commit: { statusCheckRollup: { state } } }] }, closingIssuesReferences: { nodes: closes.map(number => ({ number, repository: { name: 'r' } })) } });
 const rows = nodes => WorkData.classify(nodes).map(d => [d.id, d.s, d.pill && d.pill[0]]);
@@ -30,7 +30,7 @@ test('with two PRs on one issue, the one that waits is the one shown', () => {
   assert.deepEqual(rows([issue(1, 'agent:working'), pr(3, [1], 'SUCCESS', 'needs:anthony'), pr(4, [1], 'SUCCESS', 'needs:anthony')]).map(r => r.slice(0, 2)), [['r#1', 'you'], ['r#4', 'you']]);
 });
 
-const explain = (said, body = '', askBody) => WorkData.explain({ last: said && { author: { login: 'me' }, bodyText: said }, body, askBody });
+const explain = (said, body = '', askBody) => WorkData.explain({ last: said && { author: { login: 'me' }, bodyText: said }, body, askBody, ours: true });
 test('a card reads its own words from the comment, then the description', () => {
   const lines = '**What it is:** A page.\r\n\r\n- **Why it matters:** You see `it` first.\n**If you say yes:** It gets built.\n';
   const want = { what: 'A page.', why: 'You see it first.', yes: 'It gets built.', answers: [] };
@@ -38,6 +38,14 @@ test('a card reads its own words from the comment, then the description', () => 
   assert.deepEqual(explain('Claimed.', '', lines), want);
   assert.deepEqual(explain('What it is: New.\nWhat happens: Either works.\nAnswers: Keep it / Count and/or show visits', lines), { what: 'New.', why: '', yes: 'Either works.', answers: ['Keep it', 'Count and/or show visits'] });
   assert.deepEqual(explain(null, 'What it is: only this.'), { what: '', why: '', yes: '', answers: [] });
+});
+test('a stranger cannot fill in a card or its buttons', () => {
+  const lines = 'What it is: X.\nIf you say yes: Y.\nAnswers: Run it / Later';
+  const [it] = (n => WorkData.classify([n]))({ ...issue(1, 'needs:anthony'), comments: { nodes: [{ author: { login: 'who' }, authorAssociation: 'NONE', bodyText: lines }] } });
+  assert.equal(it.last, null);
+  assert.deepEqual(WorkData.explain(it).answers, []);
+  const [theirs] = WorkData.classify([{ ...issue(1, 'needs:anthony'), comments: { nodes: [] }, authorAssociation: 'NONE', body: lines + '\nhttps://claude.ai/code/project/a?thread=b' }]);
+  assert.deepEqual([WorkData.explain(theirs).what, theirs.thread], ['', '']);
 });
 test('a PR brings the thread it came from', () => {
   const list = [issue(1, 'agent:working'), pr(3, [1], 'SUCCESS', 'needs:anthony')];

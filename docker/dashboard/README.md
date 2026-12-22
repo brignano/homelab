@@ -29,14 +29,15 @@ backups, space left, the server's numbers and Claude sessions. The reading and
 its words are `site/platform/health.js`, tested by `tests/health.test.mjs`; a new
 job with a timestamp metric goes in its `JOBS` list.
 
-**No container.** Caddy serves these files and the read-only routes
-(`docker/proxy/Caddyfile`, the bare-domain block). It replaced Homepage, whose
+**No container.** Caddy serves these files, the read-only routes and `/api/ask`,
+which sends Claude an answer pressed on Home or Work (homelab#538;
+`docker/proxy/Caddyfile`, the bare-domain block). It replaced Homepage, whose
 look could only be changed by overriding its markup, which broke on its updates.
 
 | Path | What it is | Served at |
 |---|---|---|
 | `site/index.html`, `app.css`, `app.js` | The page. | `/` |
-| `site/platform/` | The shell's glue (`shell.js`, `shell.css`, `search.js`), the checks (`health.js`, `health.css`) and the cards with answers to copy (`asks.js`, Home and Work) and the sections, lists and find box all four pages share (`page.css`). | `/platform/...` |
+| `site/platform/` | The shell's glue (`shell.js`, `shell.css`, `search.js`), the checks (`health.js`, `health.css`) and the cards with answers to press (`asks.js`, Home and Work) and the sections, lists and find box all four pages share (`page.css`). | `/platform/...` |
 | `site/status/`, `site/architecture/` | The Status page and a redirect from the old Architecture address. | `/status/`, `/architecture/` |
 | `tests/home-screenshots.mjs`, `tests/status-screenshots.mjs` | Draw each page with demo data and use its controls (needs Playwright). | |
 | `tests/shell.test.mjs` | The shell is identical on all four pages (`node --test docker/dashboard/tests/shell.test.mjs`). | CI |

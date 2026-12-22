@@ -18,11 +18,21 @@
 
   // ── What was pressed ──────────────────────────────────────────────────────
   let on = false;               // the server has the key
-  const now = {};               // key → { how, label, step: 'wait' | 'send' | 'fail', why, timer }
-  let sent = {};                // key → { label, at, url }, kept a day in this browser
-  try { sent = JSON.parse(localStorage.getItem(SENT) || '{}') || {}; } catch (_) { /* private window */ }
-  for (const k of Object.keys(sent)) if (!(Date.now() - sent[k].at < DAY)) delete sent[k];
-  const keep = () => { try { localStorage.setItem(SENT, JSON.stringify(sent)); } catch (_) { /* private window */ } };
+  const now = {};               // key → { how, label, words, step: 'wait' | 'send' | 'no', why, timer }
+  // What went out, kept a day in this browser and shared by every open tab:
+  // key → { how, label, words, at, step: 'out' | 'in', url }. It's written before
+  // the send, so a page that closes mid-send never offers the same yes again.
+  let book = {};
+  const read = () => {
+    try { book = JSON.parse(localStorage.getItem(SENT) || '{}') || {}; } catch (_) { /* private window: this page's own memory */ }
+    for (const k of Object.keys(book)) if (!(Date.now() - book[k].at < DAY)) delete book[k];
+    return book;
+  };
+  const note = (k, rec) => {
+    read();
+    if (rec) book[k] = rec; else delete book[k];
+    try { localStorage.setItem(SENT, JSON.stringify(book)); } catch (_) { /* private window */ }
+  };
   const redraw = () => document.dispatchEvent(new Event('asks'));
 
   // [what the server is told, the button, the words when it's copied instead]
@@ -32,8 +42,10 @@
   function answers(it, why) {
     if (it.s !== 'you') return [START(it)];
     if (ready(it)) return [EXPLAIN(it)];
+    // A yes to a pull request is a merge, so it is never offered here.
+    const pr = /\/pull\//.test(link(it));
     if (why.answers.length) return [...why.answers.map((a, i) => ['answer-' + (i + 1), a, 'My answer on ' + link(it) + ' is: ' + a + '.']), EXPLAIN(it)];
-    if (why.yes) return [['start', 'Yes, start it', 'Yes, start it: ' + link(it)], LATER(it), EXPLAIN(it)];
+    if (why.yes && !pr) return [['start', 'Yes, start it', 'Yes, start it: ' + link(it)], LATER(it), EXPLAIN(it)];
     return [EXPLAIN(it), LATER(it)];
   }
   const btn = (k, [how, label, words], first) => '<button type="button" class="btn ' + (first ? 'btn-primary' : 'btn-secondary') + '" data-key="' + esc(k + how) + '" data-ask="' + esc(k) + '" data-how="' + how + '" data-label="' + esc(label) + '" data-copy="' + esc(words) + '">' + esc(label) + '</button>';
@@ -41,12 +53,13 @@
   const small = (k, does, label) => '<button type="button" class="btn btn-secondary" data-key="' + esc(k + 'after') + '" data-ask="' + esc(k) + '" data-does="' + does + '">' + label + '</button>';
 
   function buttons(it) {
-    const k = key(it), n = now[k], s = sent[k];
+    const k = key(it), n = now[k], s = read()[k];
     if (n && n.step === 'wait') return said(k, 'Sending “' + n.label + '”', 'You have ' + UNDO_S + ' seconds to take it back.', small(k, 'undo', 'Undo'));
     if (n && n.step === 'send') return said(k, 'Sending “' + n.label + '”', '', '');
     if (n) return said(k, 'Not sent: “' + n.label + '”', n.why, '<div class="acts">' + small(k, 'again', 'Try again') + '<button type="button" class="btn btn-secondary" data-key="' + esc(k + 'copy') + '" data-copy="' + esc(n.words) + '">Copy it instead</button></div>');
     // Changed on GitHub since the press: whatever it asks now is a new question.
-    if (s && Date.now() - it.uh * 3600000 < s.at + 60000) {
+    if (s && it.at < s.at + 60000) {
+      if (s.step !== 'in') return said(k, 'Probably sent: “' + s.label + '”', 'No reply came back. Look in the Build project before you try again.', '<div class="acts">' + small(k, 'again', 'Try again') + small(k, 'reset', 'Answer again').replace('after"', 'reset"') + '</div>');
       return said(k, 'Claude has it: “' + s.label + '”', 'The answer comes back in the Build project.', '<div class="acts">'
         + (s.url ? '<a class="btn btn-secondary" data-key="' + esc(k + 'after') + '" href="' + esc(s.url) + '" target="_blank" rel="noopener">Open it in Claude<span class="visually-hidden"> (opens in a new tab)</span></a>' : '')
         + small(k, 'reset', 'Answer again').replace('after"', 'reset"') + '</div>');
@@ -72,25 +85,25 @@
     const n = now[k];
     if (!n || n.step !== 'wait') return;
     clearTimeout(n.timer);
+    // Another tab answered this one in the meantime.
+    if (read()[k]) { delete now[k]; redraw(); return; }
     n.step = 'send';
+    const rec = { how: n.how, label: n.label, words: n.words, at: Date.now(), step: 'out', url: '' };
+    note(k, rec);
     redraw();
     try {
       // keepalive: a press still goes out when he leaves the page right after it.
-      const r = await fetch('/api/ask/' + n.how + '/' + k, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}', keepalive: true });
+      const r = await fetch('/api/ask/' + n.how + '/' + k, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}', keepalive: true, signal: AbortSignal.timeout(30000) });
       if (r.ok) {
-        const b = await r.json().catch(() => ({}));
-        const url = String(b.claude_code_session_url || '');
-        sent[k] = { label: n.label, at: Date.now(), url: url.startsWith('https://claude.ai/') ? url : '' };
-        keep();
+        const url = String((await r.json().catch(() => ({}))).claude_code_session_url || '');
+        note(k, { ...rec, step: 'in', url: url.startsWith('https://claude.ai/') ? url : '' });
         delete now[k];
-      } else {
-        n.step = 'fail';
-        n.why = r.status === 429 ? 'Claude takes 30 presses an hour. Try again later.' : r.status === 401 || r.status === 404 ? 'Claude refused the server’s key.' : 'Claude answered ' + r.status + '.';
-      }
-    } catch (_) {
-      n.step = 'fail';
-      n.why = 'The connection dropped, so it may have arrived. Look in the Build project before you try again.';
-    }
+      } else if (r.status < 500) {
+        note(k, null);
+        n.step = 'no';
+        n.why = r.status === 429 ? 'Claude takes 30 presses an hour. Try again later.' : r.status === 400 ? 'The server doesn’t know this project yet.' : 'Claude refused the server’s key.';
+      } else delete now[k];     // it may have arrived: the record says so
+    } catch (_) { delete now[k]; }
     redraw();
   }
   const waiting = () => Object.keys(now).filter(k => now[k].step === 'wait');
@@ -111,15 +124,22 @@
     if (!c) return;
     const k = c.dataset.ask, does = c.dataset.does;
     if (does === 'undo') { clearTimeout(now[k].timer); const back = now[k].how; delete now[k]; redraw(); focus(k + back); return; }
-    if (does === 'reset') { delete sent[k]; keep(); redraw(); return; }
-    if (does === 'again') { now[k].step = 'wait'; send(k); return; }
-    if (!on || !k) { copy(c.dataset.copy); return; }
+    if (does === 'reset') { note(k, null); redraw(); return; }
+    if (does === 'again') { const r = now[k] || read()[k]; note(k, null); if (r) now[k] = { how: r.how, label: r.label, words: r.words, step: 'wait' }; send(k); redraw(); return; }
+    // From an old list the same button could mean another answer by now, so it
+    // is copied, in words.
+    if (!on || !k || !Asks.fresh()) { copy(c.dataset.copy); return; }
+    note(k, null);
     now[k] = { how: c.dataset.how, label: c.dataset.label, words: c.dataset.copy, step: 'wait', timer: setTimeout(() => send(k), UNDO_S * 1000) };
     redraw();
     focus(k + 'after');
   });
   fetch('/api/ask/ready', { signal: AbortSignal.timeout(10000) }).then(r => { if (r.status === 204) { on = true; redraw(); } }).catch(() => {});
 
-  const hint = () => on ? 'Your answer goes straight to Claude.' : 'Tap an answer to copy it, then paste it to Claude.';
-  globalThis.Asks = { mine, card, buttons, hint };
+  // Another tab pressed something.
+  window.addEventListener('storage', e => { if (e.key === SENT || e.key === null) redraw(); });
+
+  const hint = () => on && Asks.fresh() ? 'Your answer goes straight to Claude.' : 'Tap an answer to copy it, then paste it to Claude.';
+  // Each page says whether its list was just read.
+  globalThis.Asks = { mine, card, buttons, hint, fresh: () => false };
 })();

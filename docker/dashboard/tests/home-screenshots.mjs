@@ -21,7 +21,7 @@ const ago = h => new Date(Date.now() - h * 3600000).toISOString();
 const base = (repo, number, title, labels, body, last) => ({
   number, title, url: `https://github.com/demo/${repo}/issues/${number}`, body, createdAt: ago(72), updatedAt: ago(number % 9),
   author: { login: 'demo-owner' }, authorAssociation: 'OWNER', repository: { name: repo }, labels: { nodes: labels.map(name => ({ name })) },
-  comments: { nodes: last ? [{ author: { login: 'demo' }, bodyText: last, createdAt: ago(1) }] : [] },
+  comments: { nodes: last ? [{ author: { login: 'demo' }, authorAssociation: 'OWNER', bodyText: last, createdAt: ago(1) }] : [] },
 });
 const spec = p => `## Problem\n\n${p}\n\n## Decisions\n\n- Demo.`;
 const issue = (...a) => ({ __typename: 'Issue', ...base(...a), closedByPullRequestsReferences: { nodes: [] } });

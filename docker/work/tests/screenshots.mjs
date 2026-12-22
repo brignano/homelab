@@ -22,7 +22,7 @@ const now = Date.now();
 const d = n => new Date(now - n * 86400000).toISOString();
 const h = n => new Date(now - n * 3600000).toISOString();
 const L = (...n) => ({ nodes: n.map(name => ({ name })) });
-const C = (login, text, at) => ({ nodes: [{ author: { login }, bodyText: text, createdAt: at }] });
+const C = (login, text, at) => ({ nodes: [{ author: { login }, authorAssociation: 'OWNER', bodyText: text, createdAt: at }] });
 const spec = (p, ac) => `## Problem\n\n${p}\n\n## Acceptance criteria\n\n${ac.map(a => '- ' + a).join('\n')}\n\n## Decisions\n\n- Demo.`;
 const issue = (repo, number, title, labels, o = {}) => ({
   __typename: 'Issue', number, title, url: `https://github.com/demo/${repo}/issues/${number}`,
@@ -102,7 +102,7 @@ await Promise.all([[320, 'light'], [390, 'light'], [390, 'dark'], [1280, 'light'
   let slow = 0, fail = false, key = false, reply = 200;
   const sent = [];
   // One origin, as the Caddyfile's home block serves it (homelab#461).
-  await page.route('http://home.test/**', async route => {
+  const serve = async route => {
     const p = new URL(route.request().url()).pathname;
     if (p === '/api/graphql') {
       if (fail) return route.fulfill({ status: 502, body: 'down' });
@@ -113,6 +113,7 @@ await Promise.all([[320, 'light'], [390, 'light'], [390, 'dark'], [1280, 'light'
     if (p.startsWith('/api/ask/')) {
       sent.push(route.request().method() + ' ' + p.slice(9));
       if (reply === 0) return route.abort();
+      if (reply === 'hang') return;
       return route.fulfill({ status: reply, contentType: 'application/json', body: '{"claude_code_session_url":"https://claude.ai/code/session_demo"}' });
     }
     const file = p.startsWith('/assets/') || p.startsWith('/icons/') ? join(DASH, p)
@@ -120,7 +121,8 @@ await Promise.all([[320, 'light'], [390, 'light'], [390, 'dark'], [1280, 'light'
       : join(SITE, p === '/work/' ? 'index.html' : p.slice(6));
     if (!existsSync(file)) return route.fulfill({ status: 404, body: 'not found' });
     return route.fulfill({ contentType: TYPES[extname(file)] || 'application/octet-stream', body: readFileSync(file) });
-  });
+  };
+  await page.route('http://home.test/**', serve);
   const text = s => page.textContent(s), qs = () => page.evaluate(() => location.search);
   const shot = n => page.screenshot({ path: join(OUT, `work-${n}-${width}-${scheme}.png`) });
   const titles = () => page.$$eval('#list b, #list h3', l => l.map(x => x.textContent));
@@ -180,16 +182,41 @@ await Promise.all([[320, 'light'], [390, 'light'], [390, 'dark'], [1280, 'light'
   await open();
   expect(await page.locator('text=Claude has it').count() === 2, 'a reload forgot what was sent');
   await cardOf(58).locator('button:text-is("Answer again")').click();
-  for (const [r, why] of [[429, /30 presses/], [401, /refused/], [0, /may have arrived/]]) {
+  for (const [r, why] of [[429, /30 presses/], [401, /refused/], [502, /Probably sent/], [0, /Probably sent/]]) {
     reply = r;
     await cardOf(58).locator('button:has-text("Explain it to me"), button:has-text("Try again")').first().click();
     if (r === 429) await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
     await page.waitForFunction(x => new RegExp(x).test(document.getElementById('list').textContent), why.source).catch(() => {});
-    expect(why.test(await cardOf(58).textContent()) && await cardOf(58).locator('text=Copy it instead').count() === 1, r + ': ' + await cardOf(58).textContent());
+    expect(why.test(await cardOf(58).textContent()), r + ': ' + await cardOf(58).textContent());
+    if (r === 401) {
+      await cardOf(58).locator('button:text-is("Copy it instead")').click();
+      expect(/^Help me decide this: .*driftwood\/issues\/58/.test(await page.evaluate(() => window.copied)), 'copied after a failure: ' + await page.evaluate(() => window.copied));
+    }
   }
   await shot('failed');
-  await cardOf(58).locator('button:text-is("Copy it instead")').click();
-  expect(/^Help me decide this: .*driftwood\/issues\/58/.test(await page.evaluate(() => window.copied)), 'copied after a failure: ' + await page.evaluate(() => window.copied));
+  // Going to another page mid-send, for real: the same yes isn't offered again.
+  await cardOf(58).locator('button:text-is("Answer again")').click();
+  reply = 'hang'; sent.length = 0;
+  await cardOf(58).locator('button:text-is("Yes, start it")').click();
+  await open();
+  // (The stub never sees a request made while a page closes; a real server does.)
+  expect(/Probably sent: “Yes, start it”/.test(await cardOf(58).textContent()), 'left mid-send: ' + await cardOf(58).textContent());
+  // A second tab knows, and a press there doesn't wipe this tab's.
+  const tab = await ctx.newPage();
+  await tab.route('http://home.test/**', serve);
+  await tab.goto('http://home.test/work/');
+  await tab.waitForFunction(() => /goes straight to Claude/.test(document.getElementById('said').textContent));
+  expect(/Probably sent/.test(await tab.textContent('#list .ask[data-id$="#58"]')), 'the other tab offers it again');
+  await cardOf(58).locator('button:text-is("Answer again")').click();
+  await tab.waitForFunction(() => /Yes, start it/.test(document.querySelector('#list .ask[data-id$="#58"] .acts').textContent), null, { timeout: 3000 }).catch(() => expect(false, 'the other tab did not follow'));
+  await tab.close();
+  // GitHub can't be read any more: the buttons go back to copying.
+  reply = 200; sent.length = 0;
+  await page.evaluate(() => { readAt -= 3600000; render(); });
+  await cardOf(58).locator('button:text-is("Not now")').click();
+  expect(!sent.length && /^Not now: pause/.test(await page.evaluate(() => window.copied)) && !/straight to Claude/.test(await text('#said')), 'an old list still sends');
+  // A PR that isn't ready to merge offers no yes.
+  expect(await page.evaluate(() => { const it = { ...items.find(d => d.n === 58), url: 'https://github.com/demo/driftwood/pull/59', thread: '' }; return !/data-how="start"/.test(Asks.buttons(it)) && /data-how="explain"/.test(Asks.buttons(it)); }), 'a pull request offers a yes');
   expect(!sent.some(s => /ai-tools|merge/.test(s)), 'a merge was sent: ' + sent);
   key = false; reply = 200; sent.length = 0;
   await page.evaluate(() => localStorage.clear());

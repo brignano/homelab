@@ -88,7 +88,7 @@ Ideas page shares it, so this route can read that repo on the LAN and tailnet.
 ## Answering a card
 
 **The words** are lines in the item's last comment or its description, written
-by whoever asks (ai-tools `fleet/README.md`, "Asking Anthony"):
+by whoever asks (the rule for writing them is ai-tools#175):
 
 ```text
 What it is: ...            (a Ready to merge comment's "What you're approving:" also counts)
@@ -98,16 +98,22 @@ Answers: Keep it / Count visits     (optional, up to four)
 ```
 
 With them the card's buttons are those answers, or "Yes, start it" and "Not
-now". Without them the card shows one sentence and offers no yes, only "Explain
+now". A pull request never offers a yes: that is a merge. Without them the card shows one sentence and offers no yes, only "Explain
 it to me" and "Not now".
 
 **A press** waits five seconds for an Undo, then goes out, and goes out at once
 if he leaves the page. Caddy turns `POST /api/ask/<answer>/<repo>/<number>` into
 one line, `Pressed: start on brignano/homelab#538`, and starts the scheduled
 task **Answers from the Work page** with it, which opens a thread in the Build
-project (ADR 0011). The browser's own words never leave the box, and it never
-sees the key. The card remembers the press for a day in that browser, until the
-item changes on GitHub.
+project (ADR 0011). Caddy knows the board's repos by name, so a new repo is
+added to that route too. The browser's own words never leave the box, and it never
+sees the key. The card remembers the press for a day in that browser, in every
+tab, until the item changes on GitHub. If no reply comes back it says "Probably sent"
+and never sends again by itself. From a list that wasn't just
+read, a button copies its answer in words instead.
+
+**Whose words.** Several repos are public. Only a comment or description by
+someone who can write to the repo fills in a card or its buttons.
 
 **Merging is never sent.** "Merge it in Claude" copies the words and opens the
 pull request's own thread, where he pastes them. The task's instructions also

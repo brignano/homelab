@@ -84,17 +84,17 @@ def run(**env):
 p = run(CLAUDE_ANSWERS_TOKEN="key")
 try:
     assert call("/api/ask/ready", "GET", None).status == 204
-    r = call("/api/ask/answer-2/brignano.io/538", Cookie="s=1")
+    r = call("/api/ask/answer-2/brignano.io/538?text=mine&beta=1", Cookie="s=1", X_Api_Key="k", Content_Encoding="gzip")
     assert r.status == 200 and b"session_X" in r.body, (r.status, r.body)
     assert not r.getheader("Set-Cookie") and not r.getheader("Access-Control-Allow-Origin")
     (path, head, body), = seen
     assert path == "/v1/claude_code/routines/trig_T/fire", path
     assert json.loads(body) == {"text": "Pressed: answer-2 on brignano/brignano.io#538"}, body
-    assert head["authorization"] == "Bearer key" and "cookie" not in head and "origin" not in head, head
+    assert head["authorization"] == "Bearer key" and "cookie" not in head and not {"origin", "x-api-key", "content-encoding"} & set(head), head
     for how in ("start", "later", "explain"):
         assert call(f"/api/ask/{how}/homelab/1").status == 200
     seen.clear()
-    for path in ("merge/homelab/1", "answer-5/homelab/1", "start/homelab/0", "start/homelab/1/x", "start/Home/1",
+    for path in ("merge/homelab/1", "answer-5/homelab/1", "start/homelab/0", "start/homelab/1/x", "start/Homelab/1", "start/life/1", "start/brignanoxio/1",
                  "start/a%20b/1", "start/homelab/1%22%7D", "start/homelab/1%0Amore", "start/../homelab/1", "ready/x", ""):
         r = call("/api/ask/" + path)
         assert r.status == 400, (path, r.status)
