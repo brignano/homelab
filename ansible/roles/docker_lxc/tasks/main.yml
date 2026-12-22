@@ -22,7 +22,9 @@
     line: en_US.UTF-8 UTF-8
   notify: Generate locales
 
-- name: IPv6 on, for Matter (docker/matterbridge/README.md, "Before you start")
+- name: Local IPv6 only, for Matter (docker/matterbridge/README.md, "Before you start")
+  # On, because Matter needs it. Ignoring router announcements leaves eth0 with
+  # its link-local address, which is all Matter needs.
   ansible.builtin.copy:
     dest: /etc/sysctl.d/90-ipv6.conf
     mode: "0644"
@@ -30,6 +32,8 @@
       net.ipv6.conf.all.disable_ipv6 = 0
       net.ipv6.conf.default.disable_ipv6 = 0
       net.ipv6.conf.eth0.disable_ipv6 = 0
+      net.ipv6.conf.default.accept_ra = 0
+      net.ipv6.conf.eth0.accept_ra = 0
   notify: Reload sysctl
 
 - name: The repo
@@ -41,6 +45,15 @@
     dest: "{{ hl_repo_dir }}"
     version: main
     update: false
+
+- name: Local IPv6 only, as the network starts too
+  # LXC brings eth0 up before systemd-sysctl runs, so an announcement can land
+  # in between. This runs as the network starts and drops what one left behind.
+  ansible.builtin.copy:
+    src: "{{ hl_repo_dir }}/scripts/ipv6-local-only.sh"
+    remote_src: true
+    dest: /etc/network/if-up.d/ipv6-local-only   # no dot: run-parts skips names with one
+    mode: "0755"
 
 - name: Docker
   ansible.builtin.command: bash {{ hl_repo_dir }}/scripts/bootstrap-docker.sh

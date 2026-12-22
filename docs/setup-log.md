@@ -27,6 +27,26 @@ Chronological record of significant configuration steps, decisions, and issues.
 
 ---
 
+## 2026-12-22 — CT 100 keeps to its local IPv6 address (#517)
+
+**Goal:** Matter needs IPv6, and only the link-local address. State that in code.
+
+**Steps:**
+1. `accept_ra = 0` in `/etc/sysctl.d/90-ipv6.conf`, so router announcements are
+   ignored.
+2. `scripts/ipv6-local-only.sh` runs as the network starts, because LXC can
+   bring `eth0` up before the sysctl file is read.
+
+**After the merge**, on CT 100:
+
+```bash
+install -m 755 scripts/ipv6-local-only.sh /etc/network/if-up.d/ipv6-local-only
+IFACE=eth0 /etc/network/if-up.d/ipv6-local-only
+ip -6 addr show dev eth0    # only fe80…
+```
+
+---
+
 ## 2026-12-22 — PostgreSQL removed (#514)
 
 **Goal:** One less thing to run, back up and be alerted about.
