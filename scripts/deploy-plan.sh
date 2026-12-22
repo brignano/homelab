@@ -30,7 +30,8 @@
 #   recreate <stack>           up -d --force-recreate (a new FILENAME must appear)
 #   cron                       ./scripts/install-cron.sh
 #   manual proxy               needs a person — /deploy "Safety"
-#   manual host                scripts/host changed — the Proxmox host's own copy
+#   manual host                scripts/host changed (more than comments) — the
+#                              Proxmox host's own copy
 #   deletion <file> <id>       provisioning drops an id nothing deletes
 #
 # Range mode only: an unattended deploy should act on a diff, never on a guess.
@@ -86,6 +87,17 @@ MACHINE=0
 human() { [ "$MACHINE" = 1 ] || say "$*"; }
 act() { if [ "$MACHINE" = 1 ]; then say "$*"; fi; }
 
+# Did anything under scripts/host change besides comments and blank lines?
+# m5 runs its own copy, and only a person can update it, so an edited comment is
+# not worth asking for (homelab#519). A new, removed, renamed or re-moded file and
+# a changed #! line all count. With no revision to compare (state mode), say yes.
+host_changed() {
+  [ -n "${BEFORE:-}" ] || return 0
+  git diff -U0 "$BEFORE" HEAD -- scripts/host \
+    | grep -vE '^(\+\+\+|---) ' \
+    | grep -qE '^(old mode|new mode|new file|deleted file|rename |Binary )|^[-+]#!|^[-+][[:space:]]*[^#[:space:]]'
+}
+
 # --- the rules, in one place -------------------------------------------------
 # Input: a newline-separated list of repo-relative paths. Output: the commands.
 # Both modes feed this, so they cannot drift apart.
@@ -135,9 +147,10 @@ plan_for() {
     act "manual proxy"
     quiet=0
   fi
-  if printf '%s\n' "$paths" | grep -qE '^scripts/host/'; then
+  if printf '%s\n' "$paths" | grep -qE '^scripts/host/' && host_changed; then
     human "scripts/host changed — the Proxmox host runs its own copy, git pull does not reach it."
-    human "    From the Mac: cd ansible && ansible-playbook site.yml --limit proxmox"
+    human "    On your Mac, not on this server (it can't sign in to the Proxmox host):"
+    human "    cd ansible && ansible-playbook site.yml --limit proxmox"
     human "    (or on m5: pct pull 100 /root/homelab/scripts/host/hl-vzdump-hook /usr/local/bin/hl-vzdump-hook)"
     human "    Then the check in docs/runbook-backups.md → SMART metrics."
     act "manual host"

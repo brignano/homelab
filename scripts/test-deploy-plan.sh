@@ -81,6 +81,28 @@ expect "proxy, scripts and host" "cron
 manual proxy
 manual host" "$(plan HEAD~1)"
 
+# Only a comment changed on the host: nobody needs to do anything.
+printf '# why\n\necho hi\n' > scripts/host/hook
+git add -A && git commit -qm "host comment"
+expect "comment-only host change asks for nothing" "cron" "$(plan HEAD~1)"
+printf '#!/bin/sh\necho hi\n' > scripts/host/hook
+git add -A && git commit -qm "host shebang"
+expect "a new #! line on the host counts" "cron
+manual host" "$(plan HEAD~1)"
+printf '#!/bin/sh\n  echo bye # x\n' > scripts/host/hook
+git add -A && git commit -qm "host code"
+expect "a code change on the host counts" "cron
+manual host" "$(plan HEAD~1)"
+chmod +x scripts/host/hook
+git add -A && git commit -qm "host mode"
+expect "a mode change on the host counts" "cron
+manual host" "$(plan HEAD~1)"
+git rm -q scripts/host/hook && git commit -qm "host removed"
+expect "a removed host file counts" "cron
+manual host" "$(plan HEAD~1)"
+mkdir -p scripts/host && printf 'echo hi\n' > scripts/host/hook
+git add -A && git commit -qm "host back"
+
 # The whole range at once: every action, each once.
 expect "range from base" "build assistant
 up media
