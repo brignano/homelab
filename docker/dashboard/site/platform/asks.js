@@ -137,15 +137,17 @@
   const stamp = k => { const r = read()[k]; return r ? r.at + r.step : ''; };
   async function press(k, n, straight) {
     const at = n.at || find(k)?.at, was = stamp(k);
-    if (!on || !Asks.fresh()) {
+    // Explaining changes nothing, so it doesn't wait for GitHub's list.
+    const sure = () => n.how === 'explain' || Asks.fresh();
+    if (!on || !sure()) {
       const mine = now[k] = { how: n.how, label: n.label, words: n.words, at, step: 'check' };
       redraw();
       focus(k + 'after');
-      await Promise.race([Promise.all([on || check(), Asks.fresh() || Asks.read()]), new Promise(r => setTimeout(r, 20000))]);
+      await Promise.race([Promise.all([on || check(), sure() || Asks.read()]), new Promise(r => setTimeout(r, 20000))]);
       if (now[k] !== mine) return;      // taken back
       // Another tab answered it in the meantime.
       if (stamp(k) !== was) { delete now[k]; redraw(); return; }
-      const no = !on ? 'The server can’t send answers right now.' : !Asks.fresh() ? 'GitHub can’t be read, so this card may be out of date.' : '';
+      const no = !on ? 'The server can’t send answers right now.' : !sure() ? 'GitHub can’t be read, so this card may be out of date.' : '';
       if (no) {
         mine.step = 'no'; mine.why = no;
         if (was) { delete now[k]; tell(no, 4000); }

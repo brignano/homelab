@@ -32,11 +32,11 @@ Chronological record of significant configuration steps, decisions, and issues.
 **Goal:** The first press after adding the key, on a phone, copied text instead of sending it.
 
 **Issues encountered:**
-- The page asked for the key once, when it opened, so one left open from before kept copying.
-- A tap before the list had loaded copied too, without saying why.
+- The page shows its saved cards at once, but GitHub's list takes about 5 seconds, and every press in those seconds copied without saying why. Reproduced in WebKit, the iPhone's engine.
+- The page asked for the key once, when it opened, so one left open from before kept copying too.
 
 **Resolution:**
-- The page asks again each time it is looked at. An early tap checks first, then sends.
+- The page asks again each time it is looked at. An early press checks first, then sends, and "Explain it to me" doesn't wait for the list.
 
 ---
 

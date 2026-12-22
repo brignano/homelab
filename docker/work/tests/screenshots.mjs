@@ -164,6 +164,12 @@ await Promise.all([[320, 'light'], [390, 'light'], [390, 'dark'], [1280, 'light'
   await page.locator('#list .ask[data-id$="#58"]').locator('text=Sending “Yes, start it”').waitFor();
   await page.locator('#list .ask[data-id$="#58"] button:text-is("Undo")').click();
   expect(!sent.length && !await page.evaluate(() => window.copied), 'an early tap copied or sent');
+  // Explaining changes nothing, so it goes without waiting for GitHub.
+  slow = 4000;
+  await page.goto('http://home.test/work/?explain');
+  await page.locator('#list .ask[data-id$="#58"] button:text-is("Explain it to me")').click();
+  await page.locator('#list .ask[data-id$="#58"]').locator('text=Sending “Explain it to me”').waitFor({ timeout: 2000 }).catch(() => expect(false, 'Explain waits for the list'));
+  await page.locator('#list .ask[data-id$="#58"] button:text-is("Undo")').click();
   slow = 0;
   await open();
   await page.waitForFunction(() => /goes straight to Claude/.test(document.getElementById('said').textContent));

@@ -111,7 +111,7 @@ sees the key. The card remembers the press for a day in that browser, in every
 tab, until the item changes on GitHub. If no reply comes back it says "Probably sent"
 and never sends again by itself. A press on a list that wasn't just read, or
 before the page knows whether the key is there, says "Checking", reads both, and
-then sends. If the card changed in the meantime, or the page is closed before the
+then sends ("Explain it to me" changes nothing, so it only needs the key). If the card changed in the meantime, or the page is closed before the
 check is done, nothing goes out. The page asks about the key again each time it is
 looked at.
 
