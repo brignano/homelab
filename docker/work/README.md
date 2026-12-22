@@ -33,7 +33,7 @@ other than `https://<domain>` (the home origin) with a 403, and strips GitHub's
 **Where it lives (homelab#461).** Work is `https://<domain>/work/`, one of five
 first-party pages on the home origin (Home, Work, Ideas, Architecture, Status)
 inside the design system's platform shell: a thin top bar, a left rail of the
-pages (icons on a phone's page menu), and the app-grid button for third-party
+pages (tabs along the bottom on a phone), one search box for every page, and the app-grid button for third-party
 apps. The shell is static markup in `site/index.html` (identical on all five
 pages, checked by `docker/dashboard/tests/shell.test.mjs`) and
 `/platform/shell.js` (in `docker/dashboard/site/platform/`) brings it to life.

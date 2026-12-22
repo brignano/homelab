@@ -1,11 +1,12 @@
 // The platform shell's behaviour (homelab#461), shared by Home, Work, Ideas,
-// Architecture and Status. The header, rail and Apps popover are static markup
-// in each page (tests/shell.test.mjs keeps them identical); this file brings
-// them to life and nothing else:
+// Architecture and Status. The header, rail, search box and Apps popover are
+// static markup in each page (tests/shell.test.mjs keeps them identical); this
+// file brings them to life and nothing else:
 //   - marks the rail's current page from the URL
 //   - remembers the rail's collapsed / expanded choice, one for all pages
 //   - fills the Apps popover from /services.json: third-party apps, new tab
 //   - prerenders a same-origin page on hover (speculation rules)
+//   - (search is its own file, platform/search.js)
 //   - the theme menu in the bar: Light, Dark or System, one choice for all
 //     pages, applied before first paint (homelab#486)
 // Loaded with `defer blocking="render"` so the first paint is already right.

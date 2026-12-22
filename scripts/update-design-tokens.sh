@@ -14,8 +14,9 @@
 #      version recorded beside it. `git pull` is the whole install. The
 #      platform shell (homelab#461) rides along, verbatim and at the same
 #      version: `components.css`, `templates/app-shell.css` and
-#      `templates/platform-shell.css`, served at /assets/ like the tokens.
-#      Load order on a page: tokens, components, app-shell, platform-shell.
+#      `templates/platform-shell.css`, served at /assets/ like the tokens, and
+#      the Homelab theme (`themes/homelab.css`, homelab#521).
+#      Load order on a page: tokens, components, app-shell, platform-shell, theme.
 #   2. **Homepage has no token layer.** It themes itself from ten CSS
 #      variables, `--color-50` … `--color-900`, each holding *RGB channels*
 #      rather than a colour ("250 250 250", not "#fafafa"). CSS cannot convert
@@ -25,9 +26,10 @@
 #      So homepage-palette.css is generated from the vendored tokens, and CI
 #      diffs it.
 #
-# Geist is vendored too, from @fontsource-variable/geist: `--sans` names it
-# first and no one has it installed, so without the file the dashboard silently
-# falls back to the system face and looks like a different family of site.
+# The fonts are vendored too, from fontsource: Archivo (its width axis, which
+# the theme's headlines use) and Martian Mono for the first-party pages, Geist
+# for the review page, which has no theme. No one has them installed, so
+# without the files the pages silently fall back to the system face.
 #
 # Usage:
 #   ./scripts/update-design-tokens.sh            # refresh at the pinned versions
@@ -40,18 +42,19 @@
 set -eu
 
 PKG="@brignano/design"
-FONT_PKG="@fontsource-variable/geist"
-FONT_FILE="geist-latin-wght-normal.woff2"
+# <package> <file in it> <name for the licence and the version file>
+FONTS="@fontsource-variable/geist:geist-latin-wght-normal.woff2:geist
+@fontsource-variable/archivo:archivo-latin-wdth-normal.woff2:archivo
+@fontsource-variable/martian-mono:martian-mono-latin-wght-normal.woff2:martian-mono"
 
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 ASSETS="$REPO/docker/dashboard/assets"
 TOKENS="$ASSETS/design-tokens.css"
 # <name in the package> <name here>. Copied unchanged, so a diff against the
 # package is a diff against the design system and nothing else.
-SHELL_FILES="components.css:components.css templates/app-shell.css:app-shell.css templates/platform-shell.css:platform-shell.css"
+SHELL_FILES="components.css:components.css templates/app-shell.css:app-shell.css templates/platform-shell.css:platform-shell.css themes/homelab.css:theme-homelab.css"
 PALETTE="$ASSETS/homepage-palette.css"
 VERSION_FILE="$ASSETS/design-tokens.version"
-FONT_VERSION_FILE="$ASSETS/fonts/geist.version"
 
 mode=update
 version=""
@@ -97,14 +100,19 @@ if [ "$mode" = update ]; then
     echo "vendored $ASSETS/${pair##*:}"
   done
 
-  font_version=$(resolve "$FONT_PKG" "$([ -f "$FONT_VERSION_FILE" ] && cat "$FONT_VERSION_FILE" || echo latest)")
-  echo "fetching $FONT_PKG@$font_version"
-  # Latin only. The other subsets are another 100 kB for glyphs this dashboard
-  # will never render, and it is served over a LAN to a phone.
-  fetch "$FONT_PKG" "$font_version" "files/$FONT_FILE" "$ASSETS/fonts/$FONT_FILE"
-  fetch "$FONT_PKG" "$font_version" "LICENSE" "$ASSETS/fonts/LICENSE-Geist.txt"
-  printf '%s\n' "$font_version" > "$FONT_VERSION_FILE"
-  echo "vendored $ASSETS/fonts/$FONT_FILE"
+  # Latin only. The other subsets are another 100 kB each for glyphs these
+  # pages will never render, and they are served over a LAN to a phone.
+  for f in $FONTS; do
+    pkg=${f%%:*}; rest=${f#*:}; file=${rest%%:*}; name=${rest##*:}
+    vf="$ASSETS/fonts/$name.version"
+    font_version=$(resolve "$pkg" "$([ -f "$vf" ] && cat "$vf" || echo latest)")
+    echo "fetching $pkg@$font_version"
+    fetch "$pkg" "$font_version" "files/$file" "$ASSETS/fonts/$file"
+    licence=$name; [ "$name" = geist ] && licence=Geist
+    fetch "$pkg" "$font_version" "LICENSE" "$ASSETS/fonts/LICENSE-$licence.txt"
+    printf '%s\n' "$font_version" > "$vf"
+    echo "vendored $ASSETS/fonts/$file"
+  done
 
   # The pages link /assets/<file>.css?v=<version>. /assets is served without
   # a no-cache header, so iPhone Safari kept an old design-tokens.css for days

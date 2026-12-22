@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-product="homelab">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -16,16 +16,18 @@
      styles. The header, rail and Apps popover below are the same on all five
      pages (tests/shell.test.mjs); platform/shell.js brings them to life. -->
 <link rel="preload" href="/assets/design-tokens.css?v=0.20.1" as="style">
-<link rel="preload" href="/assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/design-tokens.css?v=0.20.1">
 <link rel="stylesheet" href="/assets/components.css?v=0.20.1">
 <link rel="stylesheet" href="/assets/app-shell.css?v=0.20.1">
 <link rel="stylesheet" href="/assets/platform-shell.css?v=0.20.1">
+<link rel="stylesheet" href="/assets/theme-homelab.css?v=0.20.1">
 <link rel="stylesheet" href="/platform/shell.css">
 <link rel="stylesheet" href="/work/app.css">
 <link rel="stylesheet" href="app.css">
 <script src="app.js" defer blocking="render"></script>
 <script src="/platform/shell.js" defer blocking="render"></script>
+<script src="/platform/search.js" defer></script>
 </head>
 <body>
 <div class="app-shell platform-shell" data-sidebar="expanded">
@@ -34,7 +36,7 @@
       <div class="site-header-inner">
         <a class="site-brand" href="/"><img src="/icons/favicon.svg" alt="" width="24" height="24"><span class="platform-name">Homelab</span></a>
         <span class="platform-crumb">Ideas</span>
-        <button type="button" class="platform-page-button" popovertarget="app-nav">Ideas<span class="visually-hidden">, switch page</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+        <button type="button" class="platform-search-button" id="platform-find" aria-haspopup="dialog" aria-keyshortcuts="/"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span>Search<span class="platform-search-more"> work, ideas and apps</span></span><kbd aria-hidden="true">/</kbd></button>
         <div class="site-actions">
           <button type="button" class="btn btn-secondary btn-sm" id="refresh"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg><span class="platform-action-label">Refresh</span></button>
           <button type="button" class="btn btn-ghost btn-icon platform-theme-button" popovertarget="platform-theme" aria-haspopup="menu" aria-expanded="false" aria-label="Theme: System" title="Theme: System"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-theme-icon="light" hidden><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-theme-icon="dark" hidden><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-theme-icon="system"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg></button>
@@ -53,6 +55,11 @@
         <button type="button" class="menu-item" role="menuitemradio" aria-checked="true" tabindex="-1" data-theme-choice="system"><span class="menu-item-text">System<small>Matches your device</small></span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg></button>
       </div>
     </div>
+    <dialog class="platform-search" id="platform-search" aria-label="Search">
+      <div class="platform-search-bar"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input type="search" id="platform-q" role="combobox" aria-expanded="true" aria-controls="platform-hits" aria-autocomplete="list" aria-label="Search work, ideas and apps" placeholder="Search work, ideas and apps" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"><button type="button" class="btn btn-ghost btn-sm" id="platform-search-close">Close</button></div>
+      <div class="platform-hits" id="platform-hits" role="listbox" aria-label="Results"></div>
+      <p class="visually-hidden" id="platform-search-said" role="status"></p>
+    </dialog>
     <nav class="app-sidebar" id="app-nav" popover aria-label="Pages">
       <div class="app-sidebar-section">
         <ul>

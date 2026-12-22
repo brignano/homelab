@@ -26,6 +26,8 @@ let items = [], done = [], boardRepos = [], loadedAt = null;
 // Back/Forward and bookmarks all land on the same view. Defaults are left out.
 const DEFAULTS = { repo: 'All', group: 'status', sort: 'fleet', status: null, open: null };
 let st = { ...DEFAULTS, q: '' };
+// An item named in the address (search, a bookmark) is brought into view once.
+let reveal = null;
 function readUrl() {
   const p = new URLSearchParams(location.search);
   // Older links: the home page's totals use #you, #doing, #next, #held and the
@@ -42,6 +44,7 @@ function readUrl() {
     open: p.get('open') || null,
     showAll: false,
   });
+  reveal = st.open;
 }
 function urlFor() {
   const p = new URLSearchParams();
@@ -252,6 +255,12 @@ function render() {
     h += repos.length ? '<div class="reposec">' + repos.map(r => block(r, v2.filter(d => d.repo === r).sort(sorter), '', true)).join('') + '</div>' : '<div class="state">Nothing open here.</div>';
   }
   $('lists').innerHTML = h;
+  if (reveal && items.some(d => d.id === reveal)) {
+    const el = document.querySelector('.row[data-id="' + CSS.escape(reveal) + '"]');
+    if (!el && !st.showAll) { st.showAll = true; render(); return; }
+    reveal = null;
+    if (el) el.scrollIntoView({ block: 'center' });
+  }
 
   const idle = vis.filter(d => d.u >= IDLE_DAYS).length;
   const stalled = vis.filter(d => d.stalled).length;

@@ -10,10 +10,11 @@ which this directory was first vendored for, was retired in #395; the
 | File | What it is |
 |---|---|
 | `design-tokens.css` | `tokens.css` from [`@brignano/design`](https://github.com/brignano/design), **verbatim**. The source of truth for colour, type, space, shape and motion. |
-| `components.css`, `app-shell.css`, `platform-shell.css` | `components.css`, `templates/app-shell.css` and `templates/platform-shell.css` from the same package, **verbatim**: the platform shell (top bar, rail, Apps popover, cross-fade). Load order on a page: tokens, components, app-shell, platform-shell. |
-| `design-tokens.version` | The version all four came from (0.20.1). |
+| `components.css`, `app-shell.css`, `platform-shell.css` | `components.css`, `templates/app-shell.css` and `templates/platform-shell.css` from the same package, **verbatim**: the platform shell (top bar, rail, Apps popover, cross-fade). Load order on a page: tokens, components, app-shell, platform-shell, theme. |
+| `theme-homelab.css` | `themes/homelab.css`, **verbatim**: the Homelab theme, on where `data-product="homelab"` is set. |
+| `design-tokens.version` | The version all five came from (0.20.1). |
 | `homepage-palette.css` | **Generated** from the tokens. Do not edit. |
-| `fonts/` | Geist (latin, variable) from `@fontsource-variable/geist`, and its licence. |
+| `fonts/` | Archivo and Martian Mono (the theme's faces) and Geist (the review page's), latin and variable, from `@fontsource-variable/*`, each with its licence and version. |
 
 All of it is committed, because nothing on the box runs npm: `git pull` is the
 whole install.
@@ -26,7 +27,7 @@ whole install.
 ./scripts/update-design-tokens.sh --check    # what CI runs; offline
 ```
 
-The script fetches both packages (tokens, components and the two shell templates from the design package, Geist from fontsource) from the npm registry, writes the versions it
+The script fetches the packages (tokens, components, the two shell templates and the Homelab theme from the design package; Archivo, Martian Mono and Geist from fontsource) from the npm registry, writes the versions it
 actually took, and regenerates `homepage-palette.css`. Then
 `docker compose up -d --force-recreate dashboard` on the box — or just a
 restart, since `assets/` is a directory mount and file replacements inside it

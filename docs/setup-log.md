@@ -54,6 +54,21 @@ to 1 and run `sysctl -p /etc/sysctl.d/90-ipv6.conf`.
 
 ---
 
+## 2026-12-22 — Homelab theme, bottom tabs and search on every page
+
+**Goal:** the pages look like the Homelab theme in the design system, and moving around and finding things is easy (#521, #523).
+
+**Steps:**
+1. `scripts/update-design-tokens.sh` also vendors `themes/homelab.css`, Archivo and Martian Mono. Every page sets `data-product="homelab"`.
+2. On a phone the rail is five tabs along the bottom, always visible. The page switch behind the page's name is gone.
+3. `platform/search.js`: one search over work, ideas, apps and pages. A result opens the item on its page, scrolled into view.
+
+**Notes / next steps:**
+- The theme had shipped in the design system since 0.14.0 and was never turned on here. In it `--action` is lime, a fill and never a text colour.
+- Next: the new Home, Work, Ideas and Status layouts from the approved preview.
+
+---
+
 ## 2026-12-22 — Architecture page on Driftwood 0.20.0
 
 **Goal:** the Architecture page shows Driftwood's current site, with full-screen pictures (#520).

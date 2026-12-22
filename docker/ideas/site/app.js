@@ -37,6 +37,8 @@ const WORK = '/work';
 let ideas = [], loadedAt = null, updating = false;
 const DEFAULTS = { kind: 'All', proof: 'any', count: null, stage: 'All', open: null, q: '' };
 const st = { ...DEFAULTS, inboxAll: false };
+// An idea named in the address (search, a bookmark) is brought into view once.
+let reveal = null;
 // The view lives in the URL (?kind=&proof=&count=&stage=&open=&q=), so refresh,
 // Back/Forward and bookmarks land on the same view. Defaults are left out.
 function readUrl() {
@@ -51,6 +53,7 @@ function readUrl() {
     q: p.get('q') || '',
   });
   $('q').value = st.q;
+  reveal = st.open;
 }
 function nav(push = true) {
   const p = new URLSearchParams();
@@ -183,6 +186,13 @@ function render() {
   $('archsum').textContent = 'Archive · ' + arch.length + ' parked with a reason';
   $('arch').innerHTML = arch.map(row).join('');
   if (st.stage === 'archive') $('archbox').open = true;
+  if (reveal !== null && ideas[reveal]) {
+    if (ideas[reveal].stage === 'archive') $('archbox').open = true;
+    const el = document.querySelector('.row[data-id="' + reveal + '"]');
+    if (!el && !st.inboxAll) { st.inboxAll = true; render(); return; }
+    reveal = null;
+    if (el) el.scrollIntoView({ block: 'center' });
+  }
 }
 
 // ── Events ──────────────────────────────────────────────────────────────────

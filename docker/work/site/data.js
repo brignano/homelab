@@ -1,7 +1,8 @@
 // Work data — the GitHub reads and the fleet status rules, shared by the
 // Work page (app.js) and the home page (docker/dashboard/site), so both count
 // the same items the same way (homelab#395). Classic script: its top-level
-// names are globals the page's own script uses. Needs no DOM.
+// names are globals the page's own script uses. Needs no DOM. The shell's
+// search (platform/search.js) imports it instead and reads globalThis.WorkData.
 'use strict';
 
 const OWNER = 'brignano';
@@ -205,3 +206,5 @@ function firstSentence(t) {
   const m = s.match(/^(.{20,200}?[.?!])(\s|$)/);
   return m ? m[1] : s.slice(0, 160) + (s.length > 160 ? '…' : '');
 }
+
+globalThis.WorkData = { fetchWork, classify };
