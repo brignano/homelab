@@ -1,7 +1,7 @@
 from . import ui
 
 PAGE = r"""<!doctype html>
-<html lang="en"><head><title>Cold storage · Sift</title>
+<html lang="en" data-product="homelab"><head><title>Cold storage · Sift</title>
 __HEAD__
 <style>
 [hidden]{display:none!important}
@@ -30,14 +30,14 @@ main{display:block;overflow:auto;padding:0;scroll-behavior:smooth}
 #rail{display:flex;flex-wrap:wrap;gap:var(--s2);padding:0 0 var(--s2)}
 .more{min-height:2.25rem;font-size:var(--text-sm);border-style:dashed}
 .pp{flex:0 0 auto;display:inline-flex;align-items:center;gap:var(--s1);min-height:2.25rem;padding:0 var(--s1) 0 var(--s3);
-  border:1px solid var(--line);border-radius:999px;background:var(--card);cursor:pointer;font-size:var(--text-sm);font-weight:550;
+  border:1px solid var(--line);border-radius:var(--pill-radius);background:var(--card);cursor:pointer;font-size:var(--text-sm);font-weight:550;
   transition:background var(--dur-fast) var(--ease),border-color var(--dur-fast) var(--ease)}
 .pp:hover{background:var(--surface-hover);border-color:var(--line-control)}
 .pp.on{background:var(--i);color:var(--on-i);border-color:transparent}
 .pp small{color:inherit;opacity:.65;font-size:var(--text-xs)}
 .pp.off{opacity:.7;border-style:dashed}
 .xb{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;
-  min-width:1.75rem;height:1.75rem;margin-left:var(--s1);border-radius:999px;font-weight:700;font-size:var(--text-base);line-height:1}
+  min-width:1.75rem;height:1.75rem;margin-left:var(--s1);border-radius:var(--pill-radius);font-weight:700;font-size:var(--text-base);line-height:1}
 .xb.hide{color:var(--danger-ink);background:var(--danger-surface);border:1px solid var(--danger-line)}
 .xb.show{color:var(--success-ink);background:var(--success-surface);border:1px solid var(--success-line);padding:0 var(--s2);font-size:var(--text-xs)}
 .xb:hover{filter:brightness(1.2)}
@@ -66,7 +66,7 @@ main{display:block;overflow:auto;padding:0;scroll-behavior:smooth}
 .t .cap .d{font-weight:650;font-size:var(--text-sm);text-shadow:0 1px 2px rgb(0 0 0/.5)}
 .t .cap .p{font-size:var(--text-xs);opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .t .fl{position:absolute;top:var(--s2);right:var(--s2);display:flex;gap:var(--s1);pointer-events:none}
-.fl i{font-style:normal;font-size:var(--text-xs);font-weight:650;padding:1px var(--s2);border-radius:999px;color:#fff;background:rgb(0 0 0/.62);backdrop-filter:blur(4px)}
+.fl i{font-style:normal;font-size:var(--text-xs);font-weight:650;padding:1px var(--s2);border-radius:var(--pill-radius);color:#fff;background:rgb(0 0 0/.62);backdrop-filter:blur(4px)}
 .t .play{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:3rem;height:3rem;border-radius:999px;display:flex;align-items:center;justify-content:center;color:#fff;background:rgb(0 0 0/.55);backdrop-filter:blur(4px);font-size:1rem;padding-left:3px;pointer-events:none}
 .fl i.del{background:rgb(160 30 30/.85)}
 .sbar{position:sticky;top:0;z-index:5;padding:var(--s2) var(--s3);background:var(--card);border:1px solid var(--line-control);border-radius:var(--radius);box-shadow:var(--shadow-1)}
@@ -90,7 +90,7 @@ body.lbopen main{visibility:hidden}
 .lb dl{margin:var(--s4) 0 0;display:grid;gap:var(--s3)}
 .lb dt{font-size:var(--text-xs);font-weight:600;color:var(--slate);text-transform:uppercase;letter-spacing:.04em;margin-bottom:var(--s1)}
 .lb dd{margin:0;display:flex;flex-wrap:wrap;gap:var(--s1)}
-.lb .c{all:unset;box-sizing:border-box;cursor:pointer;padding:2px var(--s3);border-radius:999px;border:1px solid var(--line);
+.lb .c{all:unset;box-sizing:border-box;cursor:pointer;padding:2px var(--s3);border-radius:var(--pill-radius);border:1px solid var(--line);
   background:var(--surface-hover);font-size:var(--text-sm);font-weight:550;color:var(--ink-soft)}
 .lb .c:hover{background:var(--surface-active);color:var(--ink)}
 .lb .c:focus-visible{outline:2px solid var(--i-ink)}
@@ -114,7 +114,7 @@ body.lbopen main{visibility:hidden}
 <p class="lead">What Photos knew about each photo and clip, kept on the drive: who was in it, where, what it showed, albums and dates. It includes items already deleted from iCloud.</p>
 <form id="f" autocomplete="off">
  <label class="wide">Search<input name="text" placeholder="Anything: a place, a label, a file name" type="search"></label>
- <label>Person<input name="person" list="dl-person" placeholder="Dakota, Julia"></label>
+ <label>Person<input name="person" list="dl-person" placeholder="A name"></label>
  <label>Thing<input name="label" list="dl-label" placeholder="beach, dog, climbing"></label>
  <label>Place<input name="place" placeholder="Boston"></label>
  <label>Album<input name="album" list="dl-album"></label>
@@ -144,7 +144,7 @@ const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==u
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 let offset=0,total=0,loading=false,items=[],HID=[],showHid=false,FAC=[],gen=0,allPeople=false,pickMode=false,picked=new Set(),TL={};
 
-// hidden people live on the server so every device agrees; "Lauren" also hides "Lauren <emoji>" (same rule as the server)
+// hidden people live on the server so every device agrees; a name also hides the same name with an emoji after it (same rule as the server)
 const low=x=>x.toLowerCase(), same=(h,n)=>low(h)===low(n)||low(n).startsWith(low(h)+' ');
 const isHid=n=>HID.some(h=>same(h,n));
 const saveHid=()=>fetch('/api/meta/hidden',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({people:HID})});

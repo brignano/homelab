@@ -23,7 +23,8 @@ and **R** rotates by hand if one still lands wrong. The look is
 [brignano/design](https://github.com/brignano/design): a segmented control for the
 three sections, a Filter sheet whose dropdowns are the design system's select menus
 (every `<select>` is swapped for one by `ui.SELECT_JS`; no native dropdown), and a ⋯
-menu for the exports. The tokens, components and Geist are
+menu for the exports. It wears the Homelab theme like the other homelab pages, and
+keeps only its own mark (ADR 0010). The tokens, components, theme and fonts are
 the dashboard's own files (`docker/dashboard/assets/`, mounted read-only), so
 `scripts/update-design-tokens.sh` updates both.
 

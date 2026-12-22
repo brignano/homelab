@@ -3,6 +3,7 @@ export only lists files present in the mirror, and video is served by id only.""
 import csv
 import json
 import os
+import re
 import sys
 import tempfile
 import threading
@@ -23,7 +24,8 @@ os.environ["DATA_DIR"] = str(tmp / "data")
 (tmp / "assets/fonts").mkdir(parents=True)
 (tmp / "assets/design-tokens.css").write_text(":root{--bg:#fff}")
 (tmp / "assets/components.css").write_text(".select-menu{}")
-(tmp / "assets/fonts/geist.woff2").write_bytes(b"wOF2")
+(tmp / "assets/theme-homelab.css").write_text("[data-product=homelab]{}")
+(tmp / "assets/fonts/archivo.woff2").write_bytes(b"wOF2")
 os.environ["ASSETS_DIR"] = str(tmp / "assets")
 # videos with no climb verdict: a pair of identical copies, a lone one, a Live Photo half
 (tmp / "photos/2026/09").mkdir(parents=True)
@@ -169,7 +171,7 @@ for bad in (lambda: post({"id": vid["id"], "label": "send"}),       # climb labe
     except urllib.error.HTTPError as e:
         assert e.code == 400, e.code
 assert get("/assets/design-tokens.css").read() == b":root{--bg:#fff}"
-assert get("/assets/fonts/geist.woff2").read() == b"wOF2"
+assert get("/assets/fonts/archivo.woff2").read() == b"wOF2"
 for bad in ("/assets/../server.py", "/assets/fonts/..%2f..%2fdesign-tokens.css", "/assets/fonts/x.txt"):
     try:
         get(bad)
@@ -297,7 +299,14 @@ for bad in (lambda: jpost("/api/dupes/decide", {"set": "abc00001", "keep": "not-
     except urllib.error.HTTPError as e:
         assert e.code in (400, 403, 404), e.code
 assert b"Duplicates" in get("/dupes").read()
+# Every control a page's script asks for by name is on that page (#537): the
+# Accept buttons once read a menu that was gone, so a press did nothing.
+for path in ("/", "/dupes", "/meta"):
+    html = get(path).read().decode()
+    gone = {i for i in re.findall(r"""\$\(["']([\w-]+)["']\)""", html) if not re.search(rf"""id=["']?{i}["'\s>]""", html)}
+    assert not gone, (path, gone)
 assert get("/assets/components.css").read() == b".select-menu{}"
+assert get("/assets/theme-homelab.css").read() == b"[data-product=homelab]{}"
 # --- branding ------------------------------------------------------------------
 for path, ctype in (("/icons/favicon.svg", "image/svg+xml"), ("/favicon.ico", "image/x-icon"),
                     ("/apple-touch-icon.png", "image/png"), ("/site.webmanifest", "application/manifest+json")):
@@ -319,7 +328,7 @@ for path, title in (("/", "Videos"), ("/dupes", "Duplicates")):
     assert 'rel="manifest"' in page and 'rel="apple-touch-icon"' in page and 'name="theme-color"' in page, path
     assert 'class="logo"' in page and "viewport-fit=cover" in page, path
     assert not any(t in page for t in ("__I_", "__SHEET__", "__TOOLS__", "__SELECTJS__")), path  # placeholders filled
-    assert 'id="filters" popover' in page and "/assets/components.css" in page, path  # Filter sheet, design components
+    assert 'id="filters" popover' in page and "/assets/components.css" in page and 'data-product="homelab"' in page and "/assets/theme-homelab.css" in page, path  # Filter sheet, design components
 # --- cold-storage metadata -------------------------------------------------------
 (tmp / "photos/2019/07").mkdir(parents=True)
 (tmp / "photos/2019/07/IMG_900.JPG").write_bytes(b"J" * 50)

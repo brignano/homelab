@@ -614,9 +614,9 @@ class Handler(BaseHTTPRequestHandler):
                           [("Cache-Control", "public, max-age=86400")])
 
     def _asset(self, name):
-        """Design tokens, components and Geist, from the dashboard's assets (mounted read-only).
+        """Design tokens, components, the theme and its fonts, from the dashboard's assets (mounted read-only).
         Only these two shapes are served, so no path from the request is opened."""
-        if name in ("design-tokens.css", "components.css"):
+        if name in ("design-tokens.css", "components.css", "theme-homelab.css"):
             p = ASSETS / name
         elif re.fullmatch(r"fonts/[A-Za-z0-9.-]+\.woff2", name):
             p = ASSETS / name
@@ -722,7 +722,7 @@ MORE = ('<button type="button" class="menu-item" id="clear2">Clear this decision
         '<a class="menu-item" href="/export.txt?set=judge" target="_blank">Export "looks like climbing"</a>')
 
 PAGE = r"""<!doctype html>
-<html lang="en"><head>
+<html lang="en" data-product="homelab"><head>
 <title>Videos · Sift</title>
 __HEAD__
 <style>
@@ -847,7 +847,7 @@ function bulkInfo(){
   $('bkeep').textContent=`Accept ${n('keep')} keep`;$('bcold').textContent=`Accept ${n('cold')} cold`;
 }
 async function accept(s){
-  const m=$('month').value, body={suggest:s,min_conf:LOW,month:m,dry:true};
+  const m=MF.val, body={suggest:s,min_conf:LOW,month:m,dry:true};
   const post=b=>fetch('/api/triage/accept',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
   const r=await post(body); if(!r.ok){$('warn').textContent='Accept failed: '+r.status;return}
   const n=(await r.json()).count; if(!n)return;
