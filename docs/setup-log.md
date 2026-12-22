@@ -39,6 +39,19 @@ Chronological record of significant configuration steps, decisions, and issues.
 
 ---
 
+## 2026-12-22 — An open Work page finds the key (#544)
+
+**Goal:** The first press after adding the key, on a phone, copied text instead of sending it.
+
+**Issues encountered:**
+- The page shows its saved cards at once, but GitHub's list takes about 5 seconds, and every press in those seconds copied without saying why. Reproduced in WebKit, the iPhone's engine.
+- The page asked for the key once, when it opened, so one left open from before kept copying too.
+
+**Resolution:**
+- The page asks again each time it is looked at. An early press checks first, then sends, and "Explain it to me" doesn't wait for the list.
+
+---
+
 ## 2026-12-22 — Answer a card, and Claude starts (#538)
 
 **Goal:** Answering a card meant copying text and pasting it in Claude, and one sentence was often too little to go on.

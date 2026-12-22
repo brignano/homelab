@@ -15,7 +15,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const OUT = '<span class="visually-hidden"> (opens in a new tab)</span>';
 
-let items = null, readAt = 0, err = null, readOk = false, loading = false;
+let items = null, readAt = 0, err = null, readOk = false, loading = null;
 const opened = new Set();
 // An item named in the address (search, Home, a bookmark). It is shown at once
 // from the saved copy (seen), then again from the first good read, because it can
@@ -48,7 +48,7 @@ function go(push) {
 const clock = t => new Date(t).toLocaleString([], new Date(t).toDateString() === new Date().toDateString() ? { hour: 'numeric', minute: '2-digit' } : { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 // Trusted only while it is recent: a phone reopened hours later starts from old.
 const fresh = () => readOk && Date.now() - readAt < 5 * WORK_S * 1000;
-Asks.fresh = fresh;
+Object.assign(Asks, { fresh, items: () => items, read: () => load() });
 const state = d => d.s === 'next' ? 'Ready' : d.pill[0];
 function stands(d) {
   const by = (d.meta.find(m => /^(by|from) /.test(m)) || '').replace('[bot]', '');
@@ -134,16 +134,15 @@ function show() {
 // ── Loading ─────────────────────────────────────────────────────────────────
 const CACHE = 'work.cache.v1';  // Home and search read and write it too
 const apply = c => { items = WorkData.classify(c.nodes); readAt = c.at; };
-async function load() {
-  if (loading) return;
-  loading = true;
+const load = () => loading = loading || read();
+async function read() {
   try {
     const c = await WorkData.fetchWork();
     apply(c);
     err = null; readOk = true;
     try { localStorage.setItem(CACHE, JSON.stringify(c)); } catch (_) { /* no room: the next visit starts empty */ }
   } catch (e) { err = e.message; readOk = false; if (seen) reveal = null; }
-  loading = false;
+  loading = null;
   render();
 }
 
