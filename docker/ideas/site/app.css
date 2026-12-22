@@ -17,4 +17,4 @@
 .repo{font-size:var(--text-xs);color:var(--action-ink);margin-left:4px}
 .verdict{grid-column:1/-1;font-size:var(--text-sm);color:var(--ink-soft)}
 #stagetab tr{cursor:pointer}
-#stagetab tr:focus-visible{outline:2px solid var(--action);outline-offset:-2px}
+#stagetab tr:focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px}

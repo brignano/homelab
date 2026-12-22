@@ -16,7 +16,7 @@
   the rail takes 15rem of a desktop. From 900px of room the stats six-up and the app tiles six-up.
 */
 a { color: inherit; }
-:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 
 .wrap {
   max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px;
@@ -25,7 +25,7 @@ a { color: inherit; }
 }
 /* ── Top: a page header like Work and Status, then three numbers between
    hairlines. The health bar is the only colour up here (option D). ── */
-.head h1 { font-size: var(--text-xl); font-weight: var(--weight-semibold); letter-spacing: var(--tracking-title); margin: 0; }
+.head h1 { margin: 0; }
 .head .lede { margin: 4px 0 0; color: var(--ink-soft); font-size: var(--text-sm); line-height: 1.5; max-width: 60ch; }
 .glance { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: -8px 0 0; padding: 14px 0; border-block: 1px solid var(--line); }
 .fig { display: flex; flex-direction: column; gap: 2px; padding-right: 12px; }
@@ -34,7 +34,7 @@ a { color: inherit; }
 .fig dd { margin: 0; }
 .fig > dd:first-of-type { order: 1; font-size: var(--text-2xl); font-weight: var(--weight-semibold); color: var(--ink); letter-spacing: -.02em; font-variant-numeric: tabular-nums; line-height: 1.1; }
 .fig > dd:first-of-type small { font-size: .55em; color: var(--ink-soft); font-weight: 500; }
-.fig .track { order: 3; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; margin-top: 8px; max-width: 160px; }
+.fig .track { order: 3; height: 4px; border-radius: var(--radius-sm); background: var(--line); overflow: hidden; margin-top: 8px; max-width: 160px; }
 .fig .track i { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--success); transition: width 1s var(--ease); }
 .fig.warn .track i { background: var(--attention); }
 .fig.bad .track i { background: var(--danger); }
@@ -45,17 +45,17 @@ a { color: inherit; }
 /* ── Stats ── */
 h2 { font: 600 13px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); margin: 0 0 10px; }
 .row-h { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-.more { font-size: 13px; color: var(--action); text-decoration: none; font-weight: 500; }
+.more { font-size: 13px; color: var(--action-ink); text-decoration: none; font-weight: 500; }
 .more:hover { text-decoration: underline; }
 .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .stat { font: inherit; color: inherit; text-align: left; cursor: pointer; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-card); padding: 14px; display: grid; gap: 8px; align-content: start; min-width: 0; }
 .stat:hover { border-color: var(--line-strong); }
-.stat[aria-expanded="true"] { border-color: var(--action); box-shadow: 0 0 0 1px var(--action); }
+.stat[aria-expanded="true"] { border-color: var(--action-edge); box-shadow: 0 0 0 1px var(--action-edge); }
 .stat .k { font: 500 12px var(--mono); color: var(--ink-soft); }
 .stat .v { font: 700 26px/1 var(--sans); letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .stat .v small { font-size: 14px; color: var(--ink-soft); font-weight: 500; }
-.bar { height: 6px; border-radius: 99px; background: var(--line-soft); overflow: hidden; }
-.bar i { display: block; height: 100%; border-radius: 99px; background: var(--mark-teal); transform-origin: left; transition: width 1s var(--ease); }
+.bar { height: 6px; border-radius: var(--pill-radius); background: var(--line-soft); overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: var(--pill-radius); background: var(--mark-teal); transform-origin: left; transition: width 1s var(--ease); }
 .bar i.warn { background: var(--attention); }
 .bar i.bad { background: var(--danger); }
 .spark { width: 100%; height: 28px; display: block; }
@@ -79,7 +79,7 @@ h2 { font: 600 13px var(--mono); letter-spacing: .06em; text-transform: uppercas
 /* ── Platform sections ── one summary card per page, each a link into it */
 .sects { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .sect { display: grid; gap: 4px; align-content: start; text-decoration: none; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-card); padding: 14px; min-width: 0; }
-.sect:hover { border-color: var(--action); }
+.sect:hover { border-color: var(--action-edge); }
 .sect-h { display: flex; align-items: center; gap: 8px; font: 600 13px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); }
 .sect-h .icon { width: 16px; height: 16px; flex: none; }
 .sect b { font: 700 30px/1.1 var(--sans); font-variant-numeric: tabular-nums; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -94,7 +94,7 @@ h2 { font: 600 13px var(--mono); letter-spacing: .06em; text-transform: uppercas
 .sess .n { font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sess .d { grid-column: 1; font-size: 12px; color: var(--ink-soft); }
 .sess .pill { grid-row: 1 / span 2; grid-column: 2; }
-.sess a:hover .n { color: var(--action); }
+.sess a:hover .n { color: var(--action-ink); }
 .pill.wait { background: var(--attention-surface); color: var(--attention-ink); }
 
 /* ── Things I built ── */
@@ -105,17 +105,17 @@ h2 { font: 600 13px var(--mono); letter-spacing: .06em; text-transform: uppercas
 .feat .n { grid-area: n; font-weight: 600; font-size: 15px; align-self: end; }
 .feat .d { grid-area: d; font-size: 13px; line-height: 1.35; color: var(--ink-soft); align-self: start; }
 
-.feat:hover { border-color: var(--action); transform: translateY(-1px); }
-.ic { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: var(--bg); border: 1px solid var(--line-soft); color: var(--ink); }
+.feat:hover { border-color: var(--action-edge); transform: translateY(-1px); }
+.ic { width: 40px; height: 40px; border-radius: var(--radius-sm); display: grid; place-items: center; background: var(--bg); border: 1px solid var(--line-soft); color: var(--ink); }
 .ic img, .ic svg { width: 24px; height: 24px; object-fit: contain; }
 .st { display: grid; justify-items: end; gap: 3px; }
 .st .ms { font: 500 10px var(--mono); color: var(--ink-soft); }
-.pill { display: inline-block; text-transform: none; letter-spacing: normal; line-height: normal; font: 500 11px var(--mono); padding: 3px 8px; border-radius: 99px; white-space: nowrap; background: var(--line-soft); color: var(--ink-soft); }
+.pill { display: inline-block; text-transform: none; letter-spacing: normal; line-height: normal; font: 500 11px var(--mono); padding: 3px 8px; border-radius: var(--pill-radius); white-space: nowrap; background: var(--line-soft); color: var(--ink-soft); }
 .pill.up { background: var(--success-surface); color: var(--success-ink); }
 .pill.down { background: var(--danger-surface); color: var(--danger-ink); }
 
 .links { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
-.links a { font: 500 12px var(--mono); color: var(--ink-soft); text-decoration: none; border: 1px solid var(--line-soft); border-radius: 999px; padding: 5px 10px; }
+.links a { font: 500 12px var(--mono); color: var(--ink-soft); text-decoration: none; border: 1px solid var(--line-soft); border-radius: var(--pill-radius); padding: 5px 10px; }
 .links a:hover { color: var(--ink); border-color: var(--line-strong); }
 .foot { font: 500 12px var(--mono); color: var(--ink-soft); text-align: center; }
 

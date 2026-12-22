@@ -51,22 +51,34 @@ test('the theme button and its menu are identical on all five pages', () => {
   for (const [url, s] of Object.entries(html)) assert.ok(!/id="theme"/.test(s), `${url}: the old one-way toggle is back`);
 });
 
+// homelab#523: one search box on every page, wired by platform/search.js.
+test('the search button and box are identical on all five pages', () => {
+  for (const re of [/<button type="button" class="platform-search-button"[\s\S]*?<\/button>/, /<dialog class="platform-search"[\s\S]*?<\/dialog>/]) {
+    const first = block(html['/'], re);
+    for (const [url, s] of Object.entries(html)) assert.equal(block(s, re), first, `${url}: ${re} differs from Home's`);
+  }
+});
+
 test('every page loads the shell stylesheets and script', () => {
-  const need = ['/assets/design-tokens.css', '/assets/components.css', '/assets/app-shell.css', '/assets/platform-shell.css', '/platform/shell.css', '/platform/shell.js'];
+  const need = ['/assets/design-tokens.css', '/assets/components.css', '/assets/app-shell.css', '/assets/platform-shell.css', '/assets/theme-homelab.css', '/platform/shell.css', '/platform/shell.js', '/platform/search.js'];
   for (const [url, s] of Object.entries(html)) {
     for (const f of need) assert.ok(s.includes(`"${f}"`) || s.includes(`"${f}?v=`), `${url} does not load ${f}`);
     assert.ok(/<body>\s*<div class="app-shell platform-shell"/.test(s), `${url}: the shell must be a direct child of <body> (cross-fade)`);
+    // The Homelab theme is switched on here (homelab#521).
+    assert.ok(/<html lang="en" data-product="homelab">/.test(s), `${url}: data-product`);
     assert.ok(!/<select\b/i.test(s), `${url}: native <select>`);
   }
   // The files are vendored, not hand-written.
-  for (const f of ['components.css', 'app-shell.css', 'platform-shell.css']) assert.ok(readFileSync(join(D, 'dashboard/assets', f), 'utf8').length > 1000, f);
+  for (const f of ['components.css', 'app-shell.css', 'platform-shell.css', 'theme-homelab.css']) assert.ok(readFileSync(join(D, 'dashboard/assets', f), 'utf8').length > 1000, f);
 });
 
 test('each page names itself in the bar; every page ships the rail open', () => {
   const NAME = { '/': 'Home', '/work/': 'Work', '/ideas/': 'Ideas', '/architecture/': 'Architecture', '/status/': 'Status' };
   for (const [url, s] of Object.entries(html)) {
     assert.ok(s.includes(`<span class="platform-crumb">${NAME[url]}</span>`), `${url}: crumb`);
-    assert.ok(new RegExp(`class="platform-page-button"[^>]*>${NAME[url]}<`).test(s), `${url}: page button`);
+    // On a phone the rail is the tabs at the bottom (homelab#523), so there is
+    // no second switch behind the page's name.
+    assert.ok(!/platform-page-button/.test(s), `${url}: the old page switch is back`);
     // One remembered choice for the whole platform (homelab#481): no page
     // has its own default or its own key, so moving pages never moves the rail.
     assert.ok(/class="app-shell platform-shell" data-sidebar="expanded">/.test(s), `${url}: ships the rail open`);

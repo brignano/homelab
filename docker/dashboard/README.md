@@ -12,13 +12,17 @@ with a live Up/Down.
 first-party pages live on this origin, in the design system's platform shell
 (`templates/platform-shell.css`): Home `/`, Work `/work/`, Ideas `/ideas/`,
 Architecture `/architecture/` and Status `/status/`. `work.` and `ideas.` and
-`/map` redirect here. The header, rail and Apps popover are static markup,
+`/map` redirect here. The look is the design system's Homelab theme
+(`data-product="homelab"` on every page, homelab#521). On a phone the rail is
+five tabs along the bottom. The header, rail, search box and Apps popover are static markup,
 the same in each page's HTML (`tests/shell.test.mjs` fails CI if one drifts),
 and `site/platform/shell.js` does the rest: marks the current page, remembers
 the rail's open or closed choice (one choice for all five pages, so moving
 between them never moves the rail), fills the Apps popover from
 `services.json` (third-party apps, new tab; never reskinned), prerenders
-same-origin pages on hover. A new first-party page goes in the rail on every
+same-origin pages on hover. `site/platform/search.js` is the search on every
+page (homelab#523): work, ideas, apps and pages, opened from the bar or with
+`/`, reading GitHub only once it is opened. A new first-party page goes in the rail on every
 page and in that test. Architecture frames the nightly Driftwood map from
 `/architecture/view/`; Status lists every blackbox probe (up, slow above 1 s,
 down).

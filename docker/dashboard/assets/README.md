@@ -10,10 +10,11 @@ which this directory was first vendored for, was retired in #395; the
 | File | What it is |
 |---|---|
 | `design-tokens.css` | `tokens.css` from [`@brignano/design`](https://github.com/brignano/design), **verbatim**. The source of truth for colour, type, space, shape and motion. |
-| `components.css`, `app-shell.css`, `platform-shell.css` | `components.css`, `templates/app-shell.css` and `templates/platform-shell.css` from the same package, **verbatim**: the platform shell (top bar, rail, Apps popover, cross-fade). Load order on a page: tokens, components, app-shell, platform-shell. |
-| `design-tokens.version` | The version all four came from (0.20.1). |
+| `components.css`, `app-shell.css`, `platform-shell.css` | `components.css`, `templates/app-shell.css` and `templates/platform-shell.css` from the same package, **verbatim**: the platform shell (top bar, rail, Apps popover, cross-fade). Load order on a page: tokens, components, app-shell, platform-shell, theme. |
+| `theme-homelab.css` | `themes/homelab.css`, **verbatim**: the Homelab theme, on where `data-product="homelab"` is set. |
+| `design-tokens.version` | The version all five came from (0.20.1). |
 | `homepage-palette.css` | **Generated** from the tokens. Do not edit. |
-| `fonts/` | Geist (latin, variable) from `@fontsource-variable/geist`, and its licence. |
+| `fonts/` | Archivo and Martian Mono (the theme's faces) and Geist (the review page's), latin and variable, from `@fontsource-variable/*`, each with its licence and version. |
 
 All of it is committed, because nothing on the box runs npm: `git pull` is the
 whole install.
