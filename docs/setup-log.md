@@ -27,6 +27,20 @@ Chronological record of significant configuration steps, decisions, and issues.
 
 ---
 
+## 2026-12-22 — Sift wears the homelab theme (#537)
+
+**Goal:** Sift's icon was still orange in the Apps list, and its pages were blue where the rest is lime.
+
+**Steps:**
+1. The three pages load `theme-homelab.css` and its two fonts from the dashboard's assets. The server lists that file by name, so it was added there.
+2. The mark is ink with the keeper in lime: page, tab, home screen, Apps list and Home.
+3. "Accept suggestions" on Videos did nothing: it read a month menu that no longer exists. It now uses the month picked in Filter.
+
+**Notes / next steps:**
+- An icon already saved to an iPhone's home screen stays orange until it is removed and added again.
+
+---
+
 ## 2026-12-22 — Work and Ideas, easy to work through (#535)
 
 **Goal:** Make the two lists something Anthony can work through on a phone, with the look of Home and Status.

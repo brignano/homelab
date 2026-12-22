@@ -1,18 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Sift">
-  <!-- Sift: a funnel with the one worth keeping dropping out of the spout.
-       The page's whole job is shaking the pile down to what to keep. A solid
-       figure, so it holds at 16px (the first mark, two frames on a mesh,
-       read as "88" in a tab). Inked in the design system's identity amber
-       (the `mark` token) in its one permitted use, inking a graphic.
+  <!-- Sift: a funnel with the one worth keeping dropping out of the spout. A
+       solid figure, so it holds at 16px. In the Homelab theme's own colours
+       (homelab#537): the funnel in ink, the keeper in lime, as the homelab
+       mark is ink with one lime bar (docker/dashboard/icons/favicon.svg).
 
-       NO GROUND, like the homelab mark (docker/dashboard/icons/favicon.svg): an
-       amber figure reads on a light tab strip and a dark one alike. -->
+       NO GROUND, for the same reason as that mark. The ink steps with the
+       browser's scheme; the lime is the same in both. -->
   <style>
-    .m { fill: #b4741f; }
-    @media (prefers-color-scheme: dark) { .m { fill: #e0a44f; } }
+    .ink { fill: #0f0f11; }
+    @media (prefers-color-scheme: dark) { .ink { fill: #f2f2f2; } }
   </style>
-  <g class="m">
-  <path d="M3.5 4h25a1.2 1.2 0 0 1 .9 2L19 17.2V23h-6v-5.8L2.6 6a1.2 1.2 0 0 1 .9-2z"/>
-  <rect x="9.5" y="25.8" width="13" height="5.6" rx="1.2"/>
-  </g>
+  <path class="ink" fill="#0f0f11" d="M3.5 4h25a1.2 1.2 0 0 1 .9 2L19 17.2V23h-6v-5.8L2.6 6a1.2 1.2 0 0 1 .9-2z"/>
+  <rect fill="#bff538" x="9.5" y="25.8" width="13" height="5.6"/>
 </svg>

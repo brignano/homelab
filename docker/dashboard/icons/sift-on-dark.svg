@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Sift">
+  <!-- Sift's mark on a dark ground: the figure in docker/clipreview/app/static/favicon.svg.
+       Two files, like Portainer's, so the tile follows the page's theme and not the device's. -->
+  <path fill="#f2f2f2" d="M3.5 4h25a1.2 1.2 0 0 1 .9 2L19 17.2V23h-6v-5.8L2.6 6a1.2 1.2 0 0 1 .9-2z"/>
+  <rect fill="#bff538" x="9.5" y="25.8" width="13" height="5.6"/>
+</svg>

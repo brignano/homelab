@@ -1,7 +1,7 @@
 from . import ui
 
 PAGE = r"""<!doctype html>
-<html lang="en"><head><title>Duplicates · Sift</title>
+<html lang="en" data-product="homelab"><head><title>Duplicates · Sift</title>
 __HEAD__
 <style>
 main{overflow:auto;align-items:flex-start;justify-content:center;flex-wrap:wrap}
@@ -14,7 +14,7 @@ main{overflow:auto;align-items:flex-start;justify-content:center;flex-wrap:wrap}
 .pc div.info{padding:var(--s3) var(--s4);font-size:var(--text-sm)}
 .conf{font-weight:650}.conf.high{color:var(--success-ink)}.conf.medium{color:var(--warning-ink,var(--ink))}.conf.low{color:var(--danger-ink)}
 #report{margin:0;padding:var(--s2) var(--s4);font-size:var(--text-sm)}
-.role{font-weight:650;padding:0 var(--s3);border-radius:999px;margin-right:var(--s2);font-size:var(--text-xs);
+.role{font-weight:650;padding:0 var(--s3);border-radius:var(--pill-radius);margin-right:var(--s2);font-size:var(--text-xs);
   border:1px solid var(--line);display:inline-block}
 .keep .role{background:var(--success-surface);border-color:var(--success-line);color:var(--success-ink)}
 .remove .role{background:var(--danger-surface);border-color:var(--danger-line);color:var(--danger-ink)}

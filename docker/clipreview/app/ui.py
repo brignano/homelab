@@ -1,9 +1,10 @@
-"""Shared look for Sift (the review pages): brignano/design tokens, no colour of our own.
+"""Shared look for Sift (the review pages): the Homelab theme (homelab#537), no colour of our own.
 
-design-tokens.css and Geist come from docker/dashboard/assets (mounted read-only
+The tokens, theme-homelab.css (on where data-product="homelab" is set) and the
+fonts come from docker/dashboard/assets (mounted read-only
 at /srv/assets by the compose file), so `scripts/update-design-tokens.sh` is the
 only place they are updated. Status colours follow the system's one-hue-one-
-meaning rule: cobalt = act, forest = settled, rust = gone wrong, larch = wants
+meaning rule: lime = act, forest = settled, rust = gone wrong, larch = wants
 you. Nothing here picks a hex.
 """
 
@@ -21,11 +22,11 @@ ICON_ROUTES = {"/favicon.ico": "favicon.ico", "/apple-touch-icon.png": "apple-to
 
 NAME = "Sift"
 
-# The mark, inked in the identity colour (--mark): a graphic, never a control.
+# The mark, in the theme's ink with the keeper in its lime.
 # A funnel with the keeper dropping out of the spout (static/favicon.svg).
 LOGO = ('<svg class="logo" viewBox="0 0 32 32" width="26" height="26" aria-hidden="true" fill="currentColor">'
         '<path d="M3.5 4h25a1.2 1.2 0 0 1 .9 2L19 17.2V23h-6v-5.8L2.6 6a1.2 1.2 0 0 1 .9-2z"/>'
-        '<rect x="9.5" y="25.8" width="13" height="5.6" rx="1.2"/></svg>')
+        '<rect fill="var(--accent)" x="9.5" y="25.8" width="13" height="5.6"/></svg>')
 
 
 def _icon(paths: str) -> str:
@@ -51,8 +52,10 @@ ASSET_TYPES = {".css": "text/css; charset=utf-8", ".woff2": "font/woff2",
                ".txt": "text/plain; charset=utf-8"}
 
 CSS = r"""
-@font-face{font-family:"Geist";src:url("/assets/fonts/geist-latin-wght-normal.woff2") format("woff2");
-  font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:"Archivo";src:url("/assets/fonts/archivo-latin-wdth-normal.woff2") format("woff2");
+  font-weight:100 900;font-stretch:62% 125%;font-style:normal;font-display:swap}
+@font-face{font-family:"Martian Mono";src:url("/assets/fonts/martian-mono-latin-wght-normal.woff2") format("woff2");
+  font-weight:100 800;font-style:normal;font-display:swap}
 *{box-sizing:border-box}
 html,body{height:100%}
 body{margin:0;display:flex;flex-direction:column;height:100dvh;background:var(--bg);color:var(--ink);
@@ -68,7 +71,7 @@ header{display:flex;gap:var(--s3);align-items:center;flex-wrap:wrap;padding:var(
 header h1{font-size:var(--text-lg);margin:0;font-weight:800;letter-spacing:-.02em}
 .brand{display:inline-flex;gap:var(--s2);align-items:center;color:var(--ink);text-decoration:none;margin-right:var(--s2)}
 .brand:hover{text-decoration:none}
-.logo{color:var(--mark);flex:none}
+.logo{color:var(--ink);flex:none}
 /* the sections: the design system's segmented control, drawn with links */
 nav.seg{display:inline-flex;gap:2px;padding:2px;border:1px solid var(--line-control);border-radius:var(--radius-control,var(--radius-sm));background:var(--card)}
 nav.seg a{display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:0 var(--s3);
@@ -88,7 +91,7 @@ button:not(.menu-item):not(.select-menu){font:inherit;font-weight:550;min-height
 button:not(.menu-item):not(.select-menu):active{background:var(--surface-active)}
 button:not(.menu-item):not(.select-menu):disabled{color:var(--i-disabled-ink);background:transparent;border-color:var(--line);cursor:default}
 kbd{font:var(--text-xs) var(--mono);color:var(--slate);border:1px solid var(--line);border-radius:4px;padding:0 var(--s1)}
-button.primary{background:var(--i)!important;color:var(--on-i)!important;border-color:transparent!important}
+button.primary{background:var(--i)!important;color:var(--on-i)!important;border-color:var(--action-edge)!important}
 @media (hover:hover){button.primary:hover{background:var(--i-hover)!important}}
 button.primary kbd{color:inherit;border-color:currentColor;opacity:.8}
 /* quiet: no border until hovered (undo, rotate, previous, next, More) */
@@ -111,7 +114,7 @@ footer{display:flex;gap:var(--s2);align-items:center;flex-wrap:wrap;padding:var(
   background:var(--card);border-top:1px solid var(--line)}
 footer .grp{display:inline-flex;gap:var(--s2);align-items:center}
 footer .hint{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:var(--text-xs)}
-.chip{display:inline-flex;align-items:center;padding:0 var(--s3);min-height:1.5rem;border-radius:999px;
+.chip{display:inline-flex;align-items:center;padding:0 var(--s3);min-height:1.5rem;border-radius:var(--pill-radius);
   font-size:var(--text-sm);font-weight:550;border:1px solid var(--line);background:var(--surface-hover);color:var(--ink-soft)}
 .chip.send,.chip.keep{background:var(--success-surface);border-color:var(--success-line);color:var(--success-ink)}
 .chip.fall{background:var(--danger-surface);border-color:var(--danger-line);color:var(--danger-ink)}
@@ -167,11 +170,11 @@ select.swapped{display:none!important}
 @supports (padding:max(0px)){footer{padding-bottom:max(var(--s3),env(safe-area-inset-bottom))}}
 """
 
-V = "?v=sift3"  # bump when an icon or a shared stylesheet changes: they are cached for a day
+V = "?v=sift4"  # bump when an icon or a shared stylesheet changes: they are cached for a day
 
 HEAD = ('<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
-        '<meta name="theme-color" content="#111114" media="(prefers-color-scheme: dark)">'
-        '<meta name="theme-color" content="#fafafb" media="(prefers-color-scheme: light)">'
+        '<meta name="theme-color" content="#0b0c0e" media="(prefers-color-scheme: dark)">'
+        '<meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)">'
         '<meta name="color-scheme" content="light dark">'
         '<meta name="apple-mobile-web-app-title" content="Sift">'
         '<link rel="icon" href="/icons/favicon.svg' + V + '" type="image/svg+xml">'
@@ -180,6 +183,7 @@ HEAD = ('<meta charset="utf-8"><meta name="viewport" content="width=device-width
         '<link rel="manifest" href="/site.webmanifest' + V + '">'
         '<link rel="stylesheet" href="/assets/design-tokens.css' + V + '">'
         '<link rel="stylesheet" href="/assets/components.css' + V + '">'
+        '<link rel="stylesheet" href="/assets/theme-homelab.css' + V + '">'
         '<style>' + CSS + '</style>')
 
 

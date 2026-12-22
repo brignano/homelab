@@ -55,7 +55,7 @@ services:
       - type: bind
         source: ${CLIMB_JUDGE_DIR:-/root/climb-judge}
         target: /data
-      # Design tokens and Geist, shared with the dashboard (brignano/design);
+      # Design tokens, the Homelab theme and its fonts, shared with the dashboard (brignano/design);
       # scripts/update-design-tokens.sh is the only thing that edits them.
       - type: bind
         source: ../dashboard/assets

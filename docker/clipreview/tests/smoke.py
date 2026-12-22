@@ -23,6 +23,7 @@ os.environ["DATA_DIR"] = str(tmp / "data")
 (tmp / "assets/fonts").mkdir(parents=True)
 (tmp / "assets/design-tokens.css").write_text(":root{--bg:#fff}")
 (tmp / "assets/components.css").write_text(".select-menu{}")
+(tmp / "assets/theme-homelab.css").write_text("[data-product=homelab]{}")
 (tmp / "assets/fonts/geist.woff2").write_bytes(b"wOF2")
 os.environ["ASSETS_DIR"] = str(tmp / "assets")
 # videos with no climb verdict: a pair of identical copies, a lone one, a Live Photo half
@@ -298,6 +299,7 @@ for bad in (lambda: jpost("/api/dupes/decide", {"set": "abc00001", "keep": "not-
         assert e.code in (400, 403, 404), e.code
 assert b"Duplicates" in get("/dupes").read()
 assert get("/assets/components.css").read() == b".select-menu{}"
+assert get("/assets/theme-homelab.css").read() == b"[data-product=homelab]{}"
 # --- branding ------------------------------------------------------------------
 for path, ctype in (("/icons/favicon.svg", "image/svg+xml"), ("/favicon.ico", "image/x-icon"),
                     ("/apple-touch-icon.png", "image/png"), ("/site.webmanifest", "application/manifest+json")):
@@ -319,7 +321,7 @@ for path, title in (("/", "Videos"), ("/dupes", "Duplicates")):
     assert 'rel="manifest"' in page and 'rel="apple-touch-icon"' in page and 'name="theme-color"' in page, path
     assert 'class="logo"' in page and "viewport-fit=cover" in page, path
     assert not any(t in page for t in ("__I_", "__SHEET__", "__TOOLS__", "__SELECTJS__")), path  # placeholders filled
-    assert 'id="filters" popover' in page and "/assets/components.css" in page, path  # Filter sheet, design components
+    assert 'id="filters" popover' in page and "/assets/components.css" in page and 'data-product="homelab"' in page and "/assets/theme-homelab.css" in page, path  # Filter sheet, design components
 # --- cold-storage metadata -------------------------------------------------------
 (tmp / "photos/2019/07").mkdir(parents=True)
 (tmp / "photos/2019/07/IMG_900.JPG").write_bytes(b"J" * 50)

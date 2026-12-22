@@ -1,9 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -4 40 40" role="img" aria-label="Sift">
-  <!-- App-icon source: the same figure as favicon.svg with no media query,
-       because scripts/gen-review-icons.py composites it onto an ink ground and
-       the dark-ground amber step is the right one there. -->
-  <g fill="#e0a44f">
-  <path d="M3.5 4h25a1.2 1.2 0 0 1 .9 2L19 17.2V23h-6v-5.8L2.6 6a1.2 1.2 0 0 1 .9-2z"/>
-  <rect x="9.5" y="25.8" width="13" height="5.6" rx="1.2"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-8 -8 48 48" role="img" aria-label="Sift">
+  <!-- App-icon source: the same figure as favicon.svg with no media query and
+       room around it, because scripts/gen-review-icons.py always composites it
+       onto an ink ground, where the light ink and the lime are right. -->
+  <path fill="#f2f2f2" d="M3.5 4h25a1.2 1.2 0 0 1 .9 2L19 17.2V23h-6v-5.8L2.6 6a1.2 1.2 0 0 1 .9-2z"/>
+  <rect fill="#bff538" x="9.5" y="25.8" width="13" height="5.6"/>
 </svg>
