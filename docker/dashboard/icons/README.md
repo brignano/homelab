@@ -126,7 +126,7 @@ the frozen list cannot serve — the fix makes the symptom worse.
 
 | File | What it is |
 |---|---|
-| `brignano.svg` | The "ab" mark brignano.io carries (path data from brignano/design `logo/favicon.svg`, homelab#483). Letters in one ink, inlined and re-inked to `currentColor` by the home page and the apps pop-out; the cursor block is `var(--mark)`. |
+| `brignano.svg` | The "ab" mark brignano.io carries (path data from brignano/design `logo/favicon.svg`, homelab#483). Letters in one ink, inlined and re-inked to `currentColor` by the apps pop-out; the cursor block is `var(--mark)`. |
 | `grafana.svg`, `kali-linux.svg` | Vendored verbatim from [dashboard-icons](https://github.com/homarr-labs/dashboard-icons). |
 | `portainer-on-light.svg`, `portainer-on-dark.svg` | **Generated**: each upstream drawing on its own. What the tiles actually show — `config/custom.css` picks one by the dashboard's theme. |
 | `portainer.svg` | **Generated**: both drawings in one file, switched by the OS. The name the tile still points at, and the fallback. |
@@ -160,8 +160,8 @@ invisible on a real phone. The swap below works the same everywhere.
 
 `brignano.svg` is the icon we draw, so it does not guess. Tiles marked
 `inkIcon` in `site/services.json` are fetched and inlined, not shown as an
-`<img>`: the home page (`site/app.js`) and the apps pop-out
-(`site/platform/shell.js`) swap every hex fill and stroke for `currentColor`, so
+`<img>`: the apps pop-out
+(`site/platform/shell.js`) swaps every hex fill and stroke for `currentColor`, so
 the letters follow the page's theme and the phone does not get a vote. The
 amber cursor is written as `var(--mark, …)`, not a hex, so the swap leaves it
 alone and it picks up the token's light or dark step from the page.

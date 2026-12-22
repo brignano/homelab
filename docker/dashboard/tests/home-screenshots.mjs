@@ -1,0 +1,134 @@
+// Renders Home against demo data: all good, a site down, nothing needing him,
+// and GitHub or Prometheus not answering. Phone (390) and desktop (1280), light
+// and dark, plus 320 and 820 for sideways scroll. Every link and answer is used.
+//
+//   node docker/dashboard/tests/home-screenshots.mjs [outdir]
+//
+// Needs Playwright (preinstalled in cloud sessions; `npx playwright` locally).
+import { createRequire } from 'node:module';
+import { readFileSync, mkdirSync, existsSync } from 'node:fs';
+import { join, dirname, extname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { TYPES, answer } from './stub.mjs';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const here = dirname(fileURLToPath(import.meta.url));
+const DASH = join(here, '..');
+const OUT = process.argv[2] || join(here, 'out');
+mkdirSync(OUT, { recursive: true });
+
+const ago = h => new Date(Date.now() - h * 3600000).toISOString();
+const base = (repo, number, title, labels, body, last) => ({
+  number, title, url: `https://github.com/demo/${repo}/issues/${number}`, body, createdAt: ago(72), updatedAt: ago(number % 9),
+  author: { login: 'demo-owner' }, authorAssociation: 'OWNER', repository: { name: repo }, labels: { nodes: labels.map(name => ({ name })) },
+  comments: { nodes: last ? [{ author: { login: 'demo' }, bodyText: last, createdAt: ago(1) }] : [] },
+});
+const spec = p => `## Problem\n\n${p}\n\n## Decisions\n\n- Demo.`;
+const issue = (...a) => ({ __typename: 'Issue', ...base(...a), closedByPullRequestsReferences: { nodes: [] } });
+const pr = (closes, ...a) => ({ __typename: 'PullRequest', ...base(...a), isDraft: false, reviewDecision: null, url: `https://github.com/demo/${a[0]}/pull/${a[1]}`,
+  commits: { nodes: [{ commit: { statusCheckRollup: { state: 'SUCCESS' } } }] }, closingIssuesReferences: { nodes: closes.map(number => ({ number, repository: { name: a[0] } })) } });
+const READY = 'Reviewer: APPROVE\nHead: 0000000\n\nReady to merge\n\nWhat you\'re approving: the tour can be paused and picked up later. Nothing else changes.\nRisk: low.';
+const NODES = [
+  // One PR that closes two issues asks once, on the first of them.
+  issue('guidebook', 70, 'Pause a tour and pick it up later', ['agent:working'], spec('A long tour has to be done in one go.')),
+  issue('guidebook', 71, 'Remember the last step', ['agent:working'], spec('Closing the tab loses the step.')),
+  pr([70, 71], 'guidebook', 72, 'Pause and resume tours', ['needs:anthony'], 'Closes #70, closes #71', READY),
+  issue('sites', 31, 'Choose the photo for the demo site', ['needs:anthony', 'priority:p2'], spec('The demo site still shows a grey box where the photo goes.'), 'Claimed by a thread.'),
+  issue('design', 44, 'Pick the focus colour for dark cards', ['needs:anthony', 'priority:p2'], spec('Hard to see.'), 'Two colours pass the contrast check. I recommend the lime one. More detail below.'),
+  issue('homelab', 12, 'Record how long the backup takes', ['agent:working'], spec('Nobody knows.')),
+  issue('card', 8, 'Show the card in colour on wide terminals', ['agent:working'], spec('It is grey.')),
+  issue('driftwood', 61, 'Name every box in the picture', ['agent:working'], spec('Some say "unnamed".')),
+  issue('breakeven', 19, 'Remember the last table size', ['priority:p2'], spec('It resets.')),
+];
+const IDEAS = [
+  { title: 'Plant watering reminder', summary: 'A nudge when a pot is dry. Uses the sensor already in the kitchen.', stage: 'inbox', tone: 'good' },
+  { title: 'Print a trip as a booklet', summary: 'One tap makes a folded booklet.', stage: 'proposals', tone: 'good' },
+  { title: 'Already being built', summary: 'Must not show here.', stage: 'proposals', tone: 'good', repo: 'card' },
+  { title: 'Old idea', summary: 'Must not show here.', stage: 'archive', tone: 'good' },
+  { title: 'Unscored idea', summary: 'Must not show here.', stage: 'inbox', tone: 'none' },
+];
+function github(body, quiet) {
+  const { query, variables } = JSON.parse(body);
+  if (query.includes('board.yml')) return { data: { repository: { object: { text: 'repos:\n' + ['guidebook', 'sites', 'design', 'homelab', 'card', 'driftwood', 'breakeven'].map(r => '  - ' + r).join('\n') + '\nnever:\n  - other\n' } } } };
+  const kind = /is:issue/.test(variables.q) ? 'Issue' : 'PullRequest';
+  const nodes = query.includes('closedAt') ? [] : NODES.filter(n => n.__typename === kind && !(quiet && n.labels.nodes.some(l => l.name === 'needs:anthony')));
+  return { data: { search: { issueCount: nodes.length, pageInfo: { hasNextPage: false, endCursor: null }, nodes } } };
+}
+
+let failed = 0;
+const browser = await chromium.launch();
+const sizes = [[320, 700, 'light'], [390, 844, 'light'], [390, 844, 'dark'], [820, 1180, 'light'], [1280, 900, 'light'], [1280, 900, 'dark']];
+await Promise.all([0, 1].map(async half => {
+  for (const [width, height, scheme] of sizes.filter((_, i) => i % 2 === half)) {
+    const phone = width < 700;
+    const ctx = await browser.newContext({ viewport: { width, height }, colorScheme: scheme, deviceScaleFactor: 2, isMobile: phone, hasTouch: phone });
+    // The stub is plain http, where browsers offer no clipboard.
+    await ctx.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: { writeText: async t => { window.copied = t; } } }));
+    const page = await ctx.newPage(), errors = [];
+    let mode = 'good';
+    page.on('pageerror', e => { if (!/Transition was/.test(e.message)) errors.push(e.message); });
+    const expect = (ok, msg) => { if (!ok) { failed++; console.error(`FAIL ${width}/${scheme}/${mode}: ${msg}`); } };
+    await page.route('**/*', route => {
+      const url = new URL(route.request().url()), p = url.pathname;
+      const json = o => route.fulfill({ contentType: 'application/json', body: JSON.stringify(o) });
+      if (p.startsWith('/api/prom')) return mode === 'dead' ? route.fulfill({ status: 502, body: '' }) : json({ status: 'success', data: { result: answer(url.searchParams.get('query'), mode) } });
+      if (p === '/api/graphql') return mode === 'dead' ? route.fulfill({ status: 502, body: '' }) : json(github(route.request().postData(), mode === 'quiet'));
+      if (p === '/api/ledger.json') return mode === 'dead' ? route.fulfill({ status: 502, body: '' }) : json(IDEAS);
+      const file = p === '/work-data.js' ? join(DASH, '../work/site/data.js') : p.startsWith('/assets/') || p.startsWith('/icons/') ? join(DASH, p) : join(DASH, 'site', p.endsWith('/') ? p + 'index.html' : p);
+      if (!existsSync(file)) return route.fulfill({ status: 404, body: '' });
+      return route.fulfill({ contentType: TYPES[extname(file)] || 'text/plain', body: readFileSync(file) });
+    });
+    const go = async m => {
+      mode = m;
+      if (page.url().startsWith('http')) await page.evaluate(() => localStorage.clear());
+      await page.goto('http://home.test/');
+      await page.waitForFunction(() => document.getElementById('verdict').textContent !== 'Checking…' && !/Reading/.test(document.getElementById('yousum').textContent));
+      await page.waitForTimeout(150);
+      expect(await page.evaluate(() => { const m = document.querySelector('.app-main'); return m.scrollWidth <= m.clientWidth && document.documentElement.scrollWidth <= innerWidth; }), 'scrolls sideways');
+      expect(await page.evaluate(() => { scrollTo(0, 9999); return scrollY === 0; }), 'the whole page scrolls behind its frame');
+    };
+    const shot = n => page.screenshot({ path: join(OUT, `home-${n}-${width}-${scheme}.png`) });
+    const text = s => page.textContent(s);
+
+    await go('good');
+    await shot('good');
+    expect(await text('#verdict') === 'Everything is working.', 'headline: ' + await text('#verdict'));
+    expect(/^3 things need you\. Last offsite backup: today|^3 things need you\. Last offsite backup: yesterday/.test(await text('#sub')), 'under the headline: ' + await text('#sub'));
+    const asks = await page.$$eval('#you .ask', l => l.map(x => [x.querySelector('h3').textContent, x.querySelector('p').textContent, [...x.querySelectorAll('button')].map(b => b.textContent).join('/')]));
+    expect(JSON.stringify(asks) === JSON.stringify([
+      ['Pause a tour and pick it up later', 'The tour can be paused and picked up later.', 'Merge it/Not yet'],
+      ['Choose the photo for the demo site', 'The demo site still shows a grey box where the photo goes.', 'Help me decide/Not now'],
+      ['Pick the focus colour for dark cards', 'Two colours pass the contrast check.', 'Help me decide/Not now'],
+    ]), 'asks: ' + JSON.stringify(asks));
+    await page.click('#you .ask button');
+    expect(await page.evaluate(() => window.copied) === 'Merge it: https://github.com/demo/guidebook/pull/72', 'copied the wrong text');
+    expect(await page.isVisible('#toast'), 'no word that it copied');
+    expect(await page.$$eval('#apps a', l => l.length > 8 && l.every(a => a.target === '_blank' && /^https:\/\/\w+\.home\.test/.test(a.href))), 'an app link is wrong');
+    expect(await page.$$eval('#apps img', l => l.every(i => !i.checkVisibility() || i.naturalWidth)), 'an app icon is missing');
+    expect(await page.$$eval('#doing a', l => l.length) === 3 && await text('#doingall') === 'All 4', 'being built');
+    expect(await page.$$eval('#go b', l => l.map(b => b.textContent).join()) === 'Plant watering reminder,Print a trip as a booklet', 'ideas: ' + await text('#go'));
+    const h = await page.evaluate(() => document.querySelector('.app-main').scrollHeight);
+    await page.setViewportSize({ width, height: h + 130 });
+    await page.waitForTimeout(150);
+    await shot('full');
+    await page.setViewportSize({ width, height });
+
+    await go('trouble');
+    expect(await text('#verdict') === 'driftwood is down.' && await page.getAttribute('#sub a', 'href') === '/status/', 'trouble: ' + await text('#sub'));
+    await shot('trouble');
+    await go('apps');
+    expect(/SonarrDown/.test(await text('#apps')), 'a down app is not named');
+    await go('quiet');
+    expect(await text('#yousum') === 'You’re caught up.' && /^Nothing needs you\./.test(await text('#sub')), 'quiet: ' + await text('#sub'));
+    await go('dead');
+    expect(await text('#verdict') === 'Can’t read the checks.', 'dead: ' + await text('#verdict'));
+    expect(/Can’t read GitHub/.test(await text('#yousum')) && !/caught up/.test(await text('main')), 'says he is caught up without knowing');
+    expect(await page.$$eval('#apps a', l => l.length > 8), 'the apps need no checks to open');
+    await shot('dead');
+    expect(!errors.length, 'page errors: ' + errors.join('; '));
+    await ctx.close();
+  }
+}));
+await browser.close();
+console.log(failed ? failed + ' checks failed' : 'all checks passed — screenshots in ' + OUT);
+process.exit(failed ? 1 : 0);

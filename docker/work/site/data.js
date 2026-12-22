@@ -132,7 +132,7 @@ function classify(nodes) {
   for (const pr of prs) for (const i of pr.closingIssuesReferences.nodes) {
     prByIssue[i.repository.name + '#' + i.number] = pr;
   }
-  const out = [];
+  const out = [], asked = new Set();
   for (const n of nodes) {
     const labels = n.labels.nodes.map(l => l.name);
     const has = l => labels.includes(l);
@@ -171,6 +171,13 @@ function classify(nodes) {
       const filedSinceRule = new Date(n.createdAt) >= new Date('2026-11-02');
       if (has('needs:anthony')) {
         it.s = 'you'; it.pill = [has('blocked') ? 'Blocked' : 'Needs you', 'att'];
+      } else if (pr && !asked.has(pr.url) && pr.labels.nodes.some(l => l.name === 'needs:anthony')) {
+        // The question is on the PR that rides on this row. Once per PR, even
+        // when it closes several issues.
+        asked.add(pr.url);
+        it.s = 'you'; it.askUrl = it.prUrl = pr.url; it.last = pr.comments.nodes[0] || null;
+        it.pill = prCheck(pr) === 'SUCCESS' && pr.reviewDecision !== 'CHANGES_REQUESTED' ? ['Ready to merge', 'ok'] : ['Needs you', 'att'];
+        it.meta.push('PR #' + pr.number);
       } else if (has('blocked')) {
         it.s = 'held'; it.pill = ['Blocked', '']; if (blockedBy) it.meta.push('by ' + blockedBy.replace(OWNER + '/', ''));
       } else if (has('agent:pause')) {

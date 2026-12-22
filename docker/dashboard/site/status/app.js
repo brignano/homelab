@@ -209,7 +209,7 @@ function renderTrouble() {
     const text = x.text || (many && x.href ? 'More than one site is down, so it’s probably the host or the network, not this site.' : advice(x));
     const ask = x.kind === 'job' ? 'The homelab job "' + x.name + '" ' + (x.state === 'late' ? 'is late' : 'failed') + '. Find out why and fix it.' : x.name + ' is down. Find out why and fix it.';
     const mins = since[x.probe] ? 'Down for ' + downFor(since[x.probe]) : x.note;
-    return '<li class="ask"><small>' + esc(say(mins || 'Down')) + '</small><h3>' + esc(x.name) + (x.kind === 'job' ? '' : ' isn’t answering') + '</h3><p>' + esc(text) + '</p><div class="acts">'
+    return '<li class="ask bad"><small>' + esc(say(mins || 'Down')) + '</small><h3>' + esc(x.name) + (x.kind === 'job' ? '' : ' isn’t answering') + '</h3><p>' + esc(text) + '</p><div class="acts">'
       + '<button type="button" class="btn btn-primary" data-copy="' + esc(ask) + '">Copy for Claude</button>'
       + (x.href ? '<a class="btn" href="' + esc(x.href) + '" target="_blank" rel="noopener">Open the site<span class="visually-hidden"> (opens in a new tab)</span></a>' : '') + '</div></li>';
   }).join(''));

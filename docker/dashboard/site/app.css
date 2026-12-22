@@ -1,146 +1,28 @@
 /*
-  Home page — the landing page at the bare homelab domain (homelab#395), inside
-  the platform shell (homelab#461).
-
-  Styled from the design system and nothing else: the tokens, components and
-  shell are the vendored copies in docker/dashboard/assets, served at /assets
-  (the page links them; /platform/shell.css adds the theme's fonts). Never a picked colour;
-  the accent marks (teal, violet, amber) are the design system's own.
-
-  Layout: phone first. A page header and three numbers (services up with a
-  health bar, uptime, containers), one summary card per
-  page of the platform, the box's six stats with a details panel, Things I
-  built, then the app tiles. The apps share one even grid of small tiles, so
-  a long section never leaves holes beside a short one (homelab#410).
-  Breakpoints follow the main area's width (@container page), not the screen's:
-  the rail takes 15rem of a desktop. From 900px of room the stats six-up and the app tiles six-up.
+  Home — the landing page at the bare homelab domain, inside the platform shell
+  (homelab#395, #461). The verdict and the blocks are platform/health.css, the
+  sections and lists platform/page.css; this is what only Home has. Every
+  colour is a token.
 */
-a { color: inherit; }
-:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.hd { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.hd a { font-size: var(--text-sm); color: var(--action-ink); padding-block: 6px; }
+.hero p a { color: inherit; text-underline-offset: 3px; }
 
-.wrap {
-  max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px;
-  padding-block: max(16px, env(safe-area-inset-top, 0px)) max(48px, env(safe-area-inset-bottom, 0px));
-  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-}
-/* ── Top: a page header like Work and Status, then three numbers between
-   hairlines. The health bar is the only colour up here (option D). ── */
-.head h1 { margin: 0; }
-.head .lede { margin: 4px 0 0; color: var(--ink-soft); font-size: var(--text-sm); line-height: 1.5; max-width: 60ch; }
-.glance { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: -8px 0 0; padding: 14px 0; border-block: 1px solid var(--line); }
-.fig { display: flex; flex-direction: column; gap: 2px; padding-right: 12px; }
-.fig + .fig { padding-left: 16px; border-left: 1px solid var(--line-soft); }
-.fig dt { order: 2; font-size: var(--text-xs); color: var(--ink-soft); }
-.fig dd { margin: 0; }
-.fig > dd:first-of-type { order: 1; font-size: var(--text-2xl); font-weight: var(--weight-semibold); color: var(--ink); letter-spacing: -.02em; font-variant-numeric: tabular-nums; line-height: 1.1; }
-.fig > dd:first-of-type small { font-size: .55em; color: var(--ink-soft); font-weight: 500; }
-.fig .track { order: 3; height: 4px; border-radius: var(--radius-sm); background: var(--line); overflow: hidden; margin-top: 8px; max-width: 160px; }
-.fig .track i { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--success); transition: width 1s var(--ease); }
-.fig.warn .track i { background: var(--attention); }
-.fig.bad .track i { background: var(--danger); }
-.fig .note { order: 4; font-size: var(--text-xs); color: var(--ink-soft); margin-top: 4px; }
-.fig.warn .note { color: var(--attention-ink); }
-.fig.bad .note { color: var(--danger-ink); }
+/* Apps: one even grid, so nothing hangs off the end of a group. */
+.apps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.apps a { display: grid; justify-items: center; align-content: center; gap: 8px; min-height: 96px; padding: 12px 6px; background: var(--card); border: 1px solid var(--line); color: var(--ink); font-size: var(--text-sm); text-align: center; text-decoration: none; overflow-wrap: anywhere; }
+.apps img { width: 32px; height: 32px; object-fit: contain; }
+.apps em { font-style: normal; font-size: var(--text-xs); color: var(--ink-soft); }
+.apps .down { border-color: var(--danger-ink); }
+.apps .down em { color: var(--danger-ink); font-weight: var(--weight-semibold); }
+.apps a:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+@media (hover: hover) { .apps a:hover { border-color: var(--line-strong); background: var(--surface-hover); } }
 
-/* ── Stats ── */
-h2 { font: 600 13px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); margin: 0 0 10px; }
-.row-h { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-.more { font-size: 13px; color: var(--action-ink); text-decoration: none; font-weight: 500; }
-.more:hover { text-decoration: underline; }
-.stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.stat { font: inherit; color: inherit; text-align: left; cursor: pointer; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-card); padding: 14px; display: grid; gap: 8px; align-content: start; min-width: 0; }
-.stat:hover { border-color: var(--line-strong); }
-.stat[aria-expanded="true"] { border-color: var(--action-edge); box-shadow: 0 0 0 1px var(--action-edge); }
-.stat .k { font: 500 12px var(--mono); color: var(--ink-soft); }
-.stat .v { font: 700 26px/1 var(--sans); letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.stat .v small { font-size: 14px; color: var(--ink-soft); font-weight: 500; }
-.bar { height: 6px; border-radius: var(--pill-radius); background: var(--line-soft); overflow: hidden; }
-.bar i { display: block; height: 100%; border-radius: var(--pill-radius); background: var(--mark-teal); transform-origin: left; transition: width 1s var(--ease); }
-.bar i.warn { background: var(--attention); }
-.bar i.bad { background: var(--danger); }
-.spark { width: 100%; height: 28px; display: block; }
-.spark path { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; }
-.spark.teal path { stroke: var(--mark-teal); }
-.spark.violet path { stroke: var(--mark-violet); }
-.hint { font: 500 11px var(--mono); color: var(--ink-soft); margin-top: 8px; }
+/* A row that opens its item on Work or Ideas. */
+.go { display: grid; gap: 2px; min-height: 60px; align-content: center; padding: 12px 16px; color: inherit; text-decoration: none; }
+.go b { font-weight: var(--weight-semibold); overflow-wrap: anywhere; }
+.go small { font-size: var(--text-sm); color: var(--ink-soft); }
+.go:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+@media (hover: hover) { .go:hover { background: var(--surface-hover); } }
 
-.detail { margin-top: 10px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-card); padding: 16px; display: grid; gap: 14px; }
-.detail h3 { margin: 0; font: 600 15px var(--sans); display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
-.kv div { display: grid; gap: 2px; min-width: 0; }
-.kv span, .top3 > span { font: 500 11px var(--mono); color: var(--ink-soft); }
-.kv b { font: 600 16px var(--sans); font-variant-numeric: tabular-nums; }
-.top3 { display: grid; gap: 6px; font-size: 13px; max-width: 560px; }
-.top3 .r { display: grid; grid-template-columns: 120px minmax(0, 1fr) 72px; gap: 8px; align-items: center; }
-.top3 .r span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.top3 em { font-style: normal; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink-soft); }
-.empty { font-size: 13px; color: var(--ink-soft); }
-
-/* ── Platform sections ── one summary card per page, each a link into it */
-.sects { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.sect { display: grid; gap: 4px; align-content: start; text-decoration: none; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-card); padding: 14px; min-width: 0; }
-.sect:last-child { grid-column: span 2; }
-.sect:hover { border-color: var(--action-edge); }
-.sect-h { display: flex; align-items: center; gap: 8px; font: 600 13px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); }
-.sect-h .icon { width: 16px; height: 16px; flex: none; }
-.sect b { font: 700 30px/1.1 var(--sans); font-variant-numeric: tabular-nums; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sect-d { font-size: 13px; line-height: 1.35; color: var(--ink-soft); }
-
-/* ── Claude sessions (homelab#466) ── the same hairline numbers as the top,
-   then up to three sessions as plain rows. No cards. */
-.glance.claude { margin: 0; }
-.sess { list-style: none; margin: 0; padding: 0; }
-.sess li + li { border-top: 1px solid var(--line-soft); }
-.sess a, .sess .empty { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 2px; align-items: center; padding: 10px 0; text-decoration: none; color: var(--ink); }
-.sess .n { font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sess .d { grid-column: 1; font-size: 12px; color: var(--ink-soft); }
-.sess .pill { grid-row: 1 / span 2; grid-column: 2; }
-.sess a:hover .n { color: var(--action-ink); }
-.pill.wait { background: var(--attention-surface); color: var(--attention-ink); }
-
-/* ── Things I built ── */
-.built { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
-.feat { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; grid-template-areas: "ic n st" "ic d st"; column-gap: 12px; row-gap: 2px; align-items: center; text-decoration: none; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-card); padding: 12px; min-width: 0; transition: border-color var(--duration-fast) var(--ease), transform var(--duration-fast) var(--ease); }
-.feat .ic { grid-area: ic; }
-.feat .st { grid-area: st; }
-.feat .n { grid-area: n; font-weight: 600; font-size: 15px; align-self: end; }
-.feat .d { grid-area: d; font-size: 13px; line-height: 1.35; color: var(--ink-soft); align-self: start; }
-
-.feat:hover { border-color: var(--action-edge); transform: translateY(-1px); }
-.ic { width: 40px; height: 40px; border-radius: var(--radius-sm); display: grid; place-items: center; background: var(--bg); border: 1px solid var(--line-soft); color: var(--ink); }
-.ic img, .ic svg { width: 24px; height: 24px; object-fit: contain; }
-.st { display: grid; justify-items: end; gap: 3px; }
-.st .ms { font: 500 10px var(--mono); color: var(--ink-soft); }
-.pill { display: inline-block; text-transform: none; letter-spacing: normal; line-height: normal; font: 500 11px var(--mono); padding: 3px 8px; border-radius: var(--pill-radius); white-space: nowrap; background: var(--line-soft); color: var(--ink-soft); }
-.pill.up { background: var(--success-surface); color: var(--success-ink); }
-.pill.down { background: var(--danger-surface); color: var(--danger-ink); }
-
-.links { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
-.links a { font: 500 12px var(--mono); color: var(--ink-soft); text-decoration: none; border: 1px solid var(--line-soft); border-radius: var(--pill-radius); padding: 5px 10px; }
-.links a:hover { color: var(--ink); border-color: var(--line-strong); }
-.foot { font: 500 12px var(--mono); color: var(--ink-soft); text-align: center; }
-
-/* ── Phone ── */
-@container page (max-width: 899.98px) {
-  .wrap { gap: 22px; }
-  .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-  .stat { padding: 10px; gap: 6px; }
-  .stat .k { font-size: 11px; }
-  .stat .v { font-size: 19px; }
-  .stat .v small { font-size: 11px; }
-  .spark { height: 6px; }
-  .bar { height: 4px; }
-  .sect { padding: 12px; }
-  .sect b { font-size: 24px; }
-  .st .ms { display: none; }
-}
-@container page (min-width: 900px) {
-  .sects { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .sect:last-child { grid-column: auto; }
-  .stats { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .built { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .feat { padding: 16px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .fig .track i, .bar i, .feat { transition: none; }
-}
+@container page (min-width: 760px) { .apps { grid-template-columns: repeat(6, minmax(0, 1fr)); } }

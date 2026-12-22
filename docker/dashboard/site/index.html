@@ -23,8 +23,11 @@
 <link rel="stylesheet" href="/assets/platform-shell.css?v=0.20.1">
 <link rel="stylesheet" href="/assets/theme-homelab.css?v=0.20.1">
 <link rel="stylesheet" href="/platform/shell.css">
+<link rel="stylesheet" href="/platform/health.css">
+<link rel="stylesheet" href="/platform/page.css">
 <link rel="stylesheet" href="/app.css">
 <script src="/work-data.js" defer></script>
+<script src="/platform/health.js" defer></script>
 <script src="/app.js" defer></script>
 <script src="/platform/shell.js" defer blocking="render"></script>
 <script src="/platform/search.js" defer></script>
@@ -71,67 +74,21 @@
       <button type="button" class="btn btn-ghost btn-icon app-sidebar-toggle" aria-controls="app-nav" aria-expanded="true" aria-label="Collapse sidebar"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg><span class="platform-toggle-label" aria-hidden="true">Collapse</span></button>
     </nav>
     <main class="app-main" id="main">
-      <div class="wrap">
-        <header class="head">
-          <h1>Home</h1>
-          <p class="lede">A small computer at home that runs our movies, the smart home and the tools I build.</p>
-        </header>
-
-        <dl class="glance" aria-label="The box at a glance">
-          <div class="fig health" id="health"><dt>services up</dt><dd id="upn">–</dd>
-            <dd class="track" aria-hidden="true"><i id="upbar"></i></dd>
-            <dd class="note" id="upnote">Checking</dd></div>
-          <div class="fig"><dt>uptime</dt><dd id="uptime">–</dd></div>
-          <div class="fig"><dt>containers</dt><dd id="ctrs">–</dd></div>
-        </dl>
-
-        <section aria-labelledby="sect-h">
-          <h2 id="sect-h">Around the platform</h2>
-          <div class="sects" id="sects">
-        <a class="sect platform-card" href="/work/" id="s-work">
-          <span class="sect-h"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><rect x="3" y="4" width="6" height="6" rx="1"/></svg>Work</span>
-          <b id="s-work-n">–</b>
-          <span class="sect-d" id="s-work-d">Open issues and PRs</span>
-        </a>
-        <a class="sect platform-card" href="/ideas/" id="s-ideas">
-          <span class="sect-h"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>Ideas</span>
-          <b id="s-ideas-n">–</b>
-          <span class="sect-d" id="s-ideas-d">The ideas ledger</span>
-        </a>
-        <a class="sect platform-card" href="/status/" id="s-status">
-          <span class="sect-h"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg>Status</span>
-          <b id="s-status-n">–</b>
-          <span class="sect-d" id="s-status-d">Every service, up or down</span>
-        </a>
-          </div>
-        </section>
-
-        <!-- Claude Code sessions (homelab#466): cloud threads report through the
-             claude-relay Worker into Prometheus; the full view is in Grafana. -->
-        <section aria-labelledby="claude-h" id="claudesec">
-          <div class="row-h"><h2 id="claude-h">Claude sessions</h2><a class="more" id="claudelink" href="#">Open dashboard →</a></div>
-          <dl class="glance claude" aria-label="Claude sessions now">
-            <div class="fig"><dt>working</dt><dd id="c-work">–</dd></div>
-            <div class="fig"><dt>waiting on you</dt><dd id="c-wait">–</dd></div>
-            <div class="fig"><dt>stalled 2+ days</dt><dd id="c-stall">–</dd></div>
-          </dl>
-          <ul class="sess" id="sess" aria-label="Most recent sessions"></ul>
-        </section>
-
-        <section aria-labelledby="box-h">
-          <h2 id="box-h">The box right now</h2>
-          <div class="stats" id="stats"></div>
-          <div class="hint">Tap a card for details</div>
-          <div class="detail" id="detail" hidden></div>
-        </section>
-
-        <section aria-labelledby="built-h" id="builtsec" hidden>
-          <h2 id="built-h">Things I built</h2>
-          <div class="built" id="built"></div>
-        </section>
-
-        <nav class="links" id="links" aria-label="Links"></nav>
-        <div class="foot" id="foot">Loading…</div>
+      <header class="hero"><div class="in">
+        <div>
+          <h1 id="verdict" aria-live="polite">Checking…</h1>
+          <p id="sub">Reading the checks on the server.</p>
+        </div>
+        <div class="rack" id="rack"></div>
+      </div></header>
+      <div class="in body">
+        <section aria-labelledby="y-h"><h2 id="y-h">Needs you</h2><p class="soft" id="yousum">Reading GitHub…</p><ul class="asks" id="you"></ul></section>
+        <section aria-labelledby="a-h" id="appsec" hidden><h2 id="a-h">Apps</h2><ul class="apps" id="apps"></ul></section>
+        <div class="two">
+          <section aria-labelledby="d-h" id="doingsec" hidden><div class="hd"><h2 id="d-h">Being built</h2><a href="/work/?status=doing" id="doingall"></a></div><ul class="list" id="doing"></ul></section>
+          <section aria-labelledby="g-h" id="gosec" hidden><div class="hd"><h2 id="g-h">Ideas ready to move</h2><a href="/ideas/?count=go" id="goall"></a></div><ul class="list" id="go"></ul></section>
+        </div>
+        <div class="toast" id="toast" role="status" hidden></div>
       </div>
     </main>
   </div>
