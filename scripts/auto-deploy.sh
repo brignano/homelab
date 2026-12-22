@@ -472,7 +472,7 @@ while read -r action stack arg; do
       case "$stack" in
         proxy) add MANUAL "**proxy** changed (Caddy, which fronts every page) and is never deployed unattended. While you are watching (/deploy \"Safety\"):
 \`$(manual_line proxy)\`" ;;
-        host)  add MANUAL "**scripts/host** changed, and the Proxmox host runs its own copy. From the Mac: \`cd ansible && ansible-playbook site.yml --limit proxmox\`" ;;
+        host)  add MANUAL "**scripts/host** changed, and the Proxmox host runs its own copy. On your Mac, not on this server (it can't sign in to the Proxmox host), in the homelab folder: \`git pull && cd ansible && ansible-playbook site.yml --limit proxmox\`" ;;
         *)     add MANUAL "$line" ;;
       esac
       ;;
