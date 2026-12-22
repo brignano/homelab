@@ -1,39 +1,78 @@
 /*
-  Status — inside the platform shell (homelab#461). The table, pills and
-  buttons are the design system's (components.css); this adds the page's
-  frame and three count tiles. Every colour is a token.
+  Status — inside the platform shell (homelab#461, #526). The verdict and the
+  blocks are platform/health.css; this is everything under them. Phone first;
+  breakpoints follow the main area's width (@container page), not the screen's.
+  Every colour is a token.
 */
-.wrap { max-width: 1000px; margin: 0 auto; display: grid; gap: var(--space-5); padding: var(--space-4) max(16px, env(safe-area-inset-right, 0px)) var(--space-7) max(16px, env(safe-area-inset-left, 0px)); }
-.wrap > header h1 { margin: 0; }
-.sub { font-family: var(--mono); font-size: var(--text-xs); color: var(--ink-soft); margin-top: 2px; }
-.counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
-.count { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-card); padding: var(--space-3) var(--space-4); display: grid; gap: 2px; }
-.count b { font-family: var(--mono); font-size: var(--text-2xl); font-weight: 500; font-variant-numeric: tabular-nums; }
-.count span { font-size: var(--text-sm); color: var(--ink-soft); }
-.count.up b { color: var(--success-ink); }
-.count.slow b { color: var(--attention-ink); }
-.count.down b { color: var(--danger-ink); }
-.state { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-card); padding: var(--space-4); font-size: var(--text-sm); color: var(--ink-soft); }
-.state.err { background: var(--danger-surface); border-color: var(--danger-line); color: var(--danger-ink); }
-.why { font-size: var(--text-sm); color: var(--ink-soft); margin: 0; }
-.table td { vertical-align: middle; }
+.body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; padding-block: 28px max(48px, env(safe-area-inset-bottom, 0px)); }
+.body[hidden], .detail[hidden], .toast[hidden], [hidden] { display: none; }
+h2 { margin: 0 0 10px; font-family: var(--display); font-weight: var(--weight-heavy); font-stretch: var(--display-stretch); text-transform: var(--display-case); font-size: 1.125rem; line-height: 1.1; }
+h3 { margin: 0; font-size: var(--text-lg); line-height: 1.3; }
+.soft { margin: 0 0 10px; color: var(--ink-soft); font-size: var(--text-sm); }
+.two { display: grid; gap: 32px 28px; }
+.list { list-style: none; margin: 0; padding: 0; background: var(--card); border: 1px solid var(--line); }
+.list > li + li { border-block-start: 1px solid var(--line-soft); }
 
-/* Phone (homelab#461): the counts are one line, and the table becomes a
-   list: name and state on one line, response time and last check under the
-   name, so nothing scrolls sideways. */
-@container page (max-width: 599.98px) {
-  .wrap { gap: var(--space-4); }
-  .counts { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); }
-  .count { background: none; border: 0; padding: 0; display: inline-flex; align-items: baseline; gap: 6px; }
-  .count b { font-size: var(--text-lg); font-weight: 600; }
-  .table-wrap .table-wrap { overflow: visible; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-card); }
-  .table, .table tbody { display: block; }
-  .table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .table tr { display: grid; grid-template-columns: auto 1fr auto; gap: 2px var(--space-2); padding: var(--space-3) var(--space-4); border-top: 1px solid var(--line-soft); }
-  .table tr:first-child { border-top: 0; }
-  .table td { display: block; border: 0; padding: 0; text-align: left; }
-  .table td:first-child { grid-column: 1 / 3; font-weight: 500; }
-  .table td:nth-child(2) { grid-column: 3; grid-row: 1 / 3; align-self: center; }
-  .table td.num { grid-row: 2; font-size: var(--text-xs); color: var(--ink-soft); }
-  .table td.num + td.num::before { content: "· "; }
+/* A row that opens. */
+.list button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; width: 100%; min-height: 60px; padding: 12px 16px; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.list button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.list button b { font-weight: var(--weight-semibold); }
+.list small { grid-column: 1; font-size: var(--text-sm); color: var(--ink-soft); }
+.chev { grid-column: 2; grid-row: 1 / span 2; width: 18px; height: 18px; color: var(--ink-soft); transition: rotate var(--duration-fast) var(--ease); }
+[aria-expanded="true"] .chev { rotate: 90deg; }
+.list button .bar { grid-column: 1 / -1; margin-block-start: 6px; }
+@media (hover: hover) { .list button:hover { background: var(--surface-hover); } }
+.inside { padding: 4px 16px 16px; display: grid; gap: 14px; }
+.svc { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 0 32px; }
+.svc li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; font-size: var(--text-sm); }
+.svc em, .kv2 em { font-style: normal; font-family: var(--mono); font-size: var(--text-xs); color: var(--ink-soft); text-align: end; }
+.svc .down, .svc .down em, .kv2 .bad { color: var(--danger-ink); font-weight: var(--weight-semibold); }
+.svc .late, .svc .late em, .svc .slow em { color: var(--attention-ink); }
+
+.kv2 { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; padding: 12px 16px; }
+.kv2 b, .kv2 a { font-weight: var(--weight-semibold); }
+.kv2 a { color: var(--ink); text-underline-offset: 3px; }
+.kv2 em { grid-column: 2; grid-row: 1 / span 2; }
+
+/* What to do. */
+.asks { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.ask { background: var(--card); border: 1px solid var(--danger-line); padding: 18px 16px; }
+.ask small { display: block; margin-block-end: 4px; font-size: var(--text-sm); font-weight: var(--weight-semibold); color: var(--danger-ink); }
+.ask p { margin: 6px 0 14px; color: var(--ink-soft); font-size: var(--text-sm); max-width: 66ch; }
+.acts { display: flex; flex-wrap: wrap; gap: 10px; }
+.acts .btn { min-height: 44px; }
+
+/* The server right now. */
+.stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.stat { display: grid; gap: 8px; align-content: start; min-width: 0; padding: 14px; background: var(--card); border: 1px solid var(--line); color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.stat:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.stat[aria-expanded="true"] { border-color: var(--action-edge); box-shadow: inset 0 0 0 1px var(--action-edge); }
+@media (hover: hover) { .stat:hover { border-color: var(--line-strong); } }
+.stat .k { font-size: var(--text-sm); color: var(--ink-soft); }
+.stat .v { font-size: 1.625rem; font-weight: var(--weight-heavy); line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stat .v small { font-size: var(--text-sm); font-weight: 500; color: var(--ink-soft); }
+.bar { display: block; height: 8px; background: var(--line); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--accent); box-shadow: inset 0 0 0 1px var(--action-edge); }
+.bar i.warn { background: var(--attention); box-shadow: none; }
+.bar i.bad { background: var(--danger); box-shadow: none; }
+.spark { display: block; width: 100%; height: 28px; }
+.spark path { fill: none; stroke: var(--action-edge); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.detail { margin-block-start: 10px; display: grid; gap: 14px; padding: 16px; background: var(--card); border: 1px solid var(--line); }
+.kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; }
+.kv div { display: grid; gap: 2px; min-width: 0; }
+.kv span, .top3 > span { font-size: var(--text-xs); color: var(--ink-soft); }
+.kv b { font-weight: var(--weight-semibold); font-variant-numeric: tabular-nums; }
+.top3 { display: grid; gap: 6px; font-size: var(--text-sm); max-width: 560px; }
+.top3 .r { display: grid; grid-template-columns: minmax(0, 120px) minmax(0, 1fr) 72px; gap: 8px; align-items: center; }
+.top3 .r span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.top3 em { font-style: normal; text-align: end; font-variant-numeric: tabular-nums; color: var(--ink-soft); }
+.more { justify-self: start; padding-block: 6px; font-size: var(--text-sm); font-weight: 500; color: var(--action-ink); }
+
+.toast { position: fixed; inset-inline-start: 50%; translate: -50% 0; bottom: calc(var(--space-5) + var(--tabs-height, 0px) + env(safe-area-inset-bottom, 0px)); z-index: var(--z-toast, 50); width: max-content; max-width: calc(100% - 32px); padding: 12px 16px; background: var(--card); border: 1px solid var(--line-strong); box-shadow: var(--shadow-2); font-size: var(--text-sm); }
+
+@container page (min-width: 760px) {
+  .body { gap: 40px; padding: 36px 32px 56px; }
+  .two { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+@media (prefers-reduced-motion: reduce) { .chev { transition: none; } }
