@@ -42,21 +42,27 @@
       if (a && /^https?:$/.test(a.protocol) && a.host !== location.host) { a.target = '_blank'; a.rel = 'noopener'; }
     }, true);
 
-    main.classList.remove('is-full');
-    const dialogs = [...doc.querySelectorAll('dialog')];
-    const watch = new MutationObserver(() => main.classList.toggle('is-full', dialogs.some((d) => d.open)));
-    for (const d of dialogs) watch.observe(d, { attributes: true, attributeFilter: ['open'] });
+    // Driftwood goes full screen two ways: a <dialog> on a project page, the
+    // class "sheet" on the map's own .stage.
+    const full = () => main.classList.toggle('is-full', !!doc.querySelector('dialog[open], .stage.sheet'));
+    full();
+    const watch = new MutationObserver(full);
+    for (const el of doc.querySelectorAll('dialog, .stage')) watch.observe(el, { attributes: true, attributeFilter: ['open', 'class'] });
   });
 
-  addEventListener('hashchange', () => { map.contentWindow.location.replace(VIEW + wanted()); });
+  const has = (page) => fetch(VIEW + page, { method: 'HEAD', cache: 'no-store' }).then((r) => r.ok, () => false);
+  // The page in the address, or the first one when last night's map has no
+  // such page any more. null: no map at all.
+  const pick = async () => {
+    const page = wanted();
+    if (page && await has(page)) return VIEW + page;
+    return await has('') ? VIEW : null;
+  };
+  addEventListener('hashchange', async () => { const u = await pick(); if (u) map.contentWindow.location.replace(u); });
 
   // Before the first night's run there is nothing to show, so ask first and
   // say so plainly instead of framing a 404.
-  fetch(VIEW, { method: 'HEAD', cache: 'no-store' })
-    .then((r) => {
-      if (!r.ok) throw new Error(String(r.status));
-      map.src = VIEW + wanted();
-      map.hidden = false;
-    })
-    .catch(() => { document.getElementById('empty').hidden = false; });
+  pick().then((u) => {
+    if (u) { map.src = u; map.hidden = false; } else document.getElementById('empty').hidden = false;
+  });
 })();
