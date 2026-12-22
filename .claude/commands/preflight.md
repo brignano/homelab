@@ -12,7 +12,8 @@ For each stack directory (`docker/<stack>/` — every one under `docker/`):
 ```bash
 ls docker/<stack>/.env
 ```
-If missing, remind the user to copy from `.env.example` and fill in values.
+If missing, remind the user to copy from `.env.example` and fill in values. A
+stack with no `.env.example` (`core`, `clipreview`) needs none.
 
 ### 2. Required environment variables are set
 

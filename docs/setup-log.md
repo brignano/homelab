@@ -45,7 +45,7 @@ service's container running):
 docker compose -f docker/monitoring/docker-compose.yml up -d --remove-orphans
 docker compose -f docker/core/docker-compose.yml up -d --remove-orphans
 crontab -l | grep -v 'scripts/pg-backup.sh\|scripts/pg-restore-test.sh' | crontab -
-rm -f /var/lib/node_exporter/textfile/pg_backup.prom /var/lib/node_exporter/textfile/pg_restore_test.prom
+rm -f /var/lib/node_exporter/textfile/{,healthchecks_}pg_{backup,restore_test}.prom
 ```
 
 Delete the **pg-backup** and **pg-restore-test** checks in Healthchecks before

@@ -45,7 +45,9 @@ services use, which was checked on CT 100 (Compose v5.1.4) on 2026-10-10.
    If it exits 1, stop and show its output — leaving out a stack whose network
    another one needs is not something to work around.
 
-For each step the planner prints, in order:
+For each step the planner prints, in order: `core` and
+   `clipreview` need no `.env`; always include `core`, which owns a network the
+   others join.
 
 1. **Run preflight** — the first time a stack appears, call `/preflight` for it.
    Stop if any check fails. Its external-network check will flag the networks a

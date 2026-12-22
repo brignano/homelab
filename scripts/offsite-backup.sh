@@ -266,7 +266,7 @@ done < "$STAGING/.volumes"
 
 echo "$STAGING" >> "$STAGING/.paths"
 
-# 4. Back up. Niced: this shares CT 100's six cores with Ollama and Jellyfin.
+# 3. Back up. Niced: this shares CT 100's six cores with Ollama and Jellyfin.
 # Exit 3 means "snapshot made, some files unreadable" — a backup with holes in
 # it, so it counts as a failure here rather than a success with a footnote.
 _summary=$(nice -n 19 ionice -c3 restic backup --quiet --json \
@@ -337,14 +337,14 @@ photos_backup() {
 }
 photos_backup
 
-# 5. Retention, as the TSD sets it. Grouped by host and paths (restic default),
+# 4. Retention, as the TSD sets it. Grouped by host and paths (restic default),
 # so the photo snapshots are pruned on their own and never crowd out the lab's.
 nice -n 19 restic forget --quiet --host homelab \
   --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune \
   || fail "restic forget/prune failed"
 SNAPSHOTS=$(restic snapshots --quiet --json --host homelab | grep -o '"short_id"' | wc -l | tr -d ' ')
 
-# 6. Sundays: read back a random 5% of the stored data.
+# 5. Sundays: read back a random 5% of the stored data.
 if [ "$(date +%u)" = 7 ]; then
   CHECKED=1
   if nice -n 19 restic check --quiet --read-data-subset=5%; then
