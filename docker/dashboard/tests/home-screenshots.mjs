@@ -120,6 +120,17 @@ await Promise.all([0, 1].map(async half => {
     expect(/SonarrDown/.test(await text('#apps')), 'a down app is not named');
     await go('quiet');
     expect(await text('#yousum') === 'You’re caught up.' && /^Nothing needs you\./.test(await text('#sub')), 'quiet: ' + await text('#sub'));
+    // Old copies never pass for good news: first in place, then after a reload.
+    mode = 'dead';
+    const stale = async how => {
+      await page.waitForFunction(() => /^Can’t read GitHub/.test(document.getElementById('yousum').textContent));
+      const said = await text('main');
+      expect(await text('#verdict') === 'Can’t read the checks.' && !/Everything is working|caught up|Nothing needs you/.test(said) && /Nothing was waiting at/.test(said), how + ': ' + await text('#sub') + ' / ' + await text('#yousum'));
+    };
+    await page.evaluate(() => Promise.all([loadHealth(), loadWork()]));
+    await stale('in place');
+    await page.reload();
+    await stale('after a reload');
     await go('dead');
     expect(await text('#verdict') === 'Can’t read the checks.', 'dead: ' + await text('#verdict'));
     expect(/Can’t read GitHub/.test(await text('#yousum')) && !/caught up/.test(await text('main')), 'says he is caught up without knowing');

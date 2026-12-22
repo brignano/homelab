@@ -96,6 +96,11 @@ for (const [width, height, scheme] of ctxs) {
   expect(await page.isHidden('#map') && await page.isVisible('#running'), 'picture shown without the app list');
   await go('offline');
   expect(await h1() === 'The internet is down.' && await page.locator('.ask').count() === 1, 'offline: ' + await h1());
+  await go('good');
+  mode = 'dead';
+  await page.click('#refresh');
+  await page.waitForFunction(() => document.getElementById('verdict').textContent !== 'Everything is working.');
+  expect(await h1() === 'Can’t read the checks.', 'an old reading passes for a new one');
   await go('dead');
   expect(await h1() === 'Can’t read the checks.' && await page.isHidden('#body'), 'no Prometheus: ' + await h1());
   await shot('dead'); await fits();

@@ -23,7 +23,9 @@ const store = {
 const OUT = '<span class="visually-hidden"> (opens in a new tab)</span>';
 
 let health = null, healthErr = null, services = null;
-let work = null, workErr = null, ideas = null;
+let work = null, workErr = null, workAt = 0, ideas = null;
+let fresh = false;              // GitHub answered, and the last read worked
+const clock = t => new Date(t).toLocaleString([], new Date(t).toDateString() === new Date().toDateString() ? { hour: 'numeric', minute: '2-digit' } : { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
 // Redraw only on a change, and keep the keyboard where it was.
 function put(id, html) {
@@ -39,27 +41,19 @@ function sentence(t) {
   const s = clean(t), m = s.match(/^(.{20,220}?[.?!])(\s|$)/);
   return m ? m[1] : s.length > 200 ? s.slice(0, 200).replace(/\s\S*$/, '') + '…' : s;
 }
-// The last comment is where the question is asked. A review note asks nothing
-// by itself: its "What you're approving" line does. Otherwise the problem.
-function why(it) {
-  const last = it.last ? it.last.bodyText : '';
-  const approving = last.match(/What you.re approving:\s*([^\n]+)/i);
-  if (approving) return sentence(approving[1]).replace(/^./, c => c.toUpperCase());
-  if (last && !/^\s*(Reviewer|Claimed|Head|Merged)\b/i.test(last)) return sentence(last);
-  const p = it.body.match(/^##\s+(?:Problem|What|Summary)\b[^\n]*\n+([\s\S]*?)(?=\n##\s|\s*$)/im);
-  return sentence(p ? p[1] : '');
-}
 const answers = it => it.pill[0] === 'Ready to merge'
   ? [['Merge it', 'Merge it: ' + it.link], ['Not yet', 'Don’t merge this yet: ' + it.link + '. Ask me what should change.']]
   : [['Help me decide', 'Help me decide this: ' + it.link + '. Explain it in plain words and recommend one answer.'], ['Not now', 'Not now: pause ' + it.link + ' and take it off my list.']];
 function renderYou() {
   const list = work ? work.filter(d => d.s === 'you').sort((a, b) => (b.pill[0] === 'Ready to merge') - (a.pill[0] === 'Ready to merge') || a.p - b.p || b.c - a.c) : [];
   $('yousum').hidden = false;
+  // An empty list only means something when it was just read.
   $('yousum').textContent = !work ? (workErr ? 'Can’t read GitHub, so this list is missing. ' + workErr : 'Reading GitHub…')
-    : (list.length ? 'Tap an answer to copy it, then paste it to Claude.' : 'You’re caught up.') + (workErr ? ' Couldn’t refresh just now, so this may be old.' : '');
+    : fresh ? (list.length ? 'Tap an answer to copy it, then paste it to Claude.' : 'You’re caught up.')
+    : (workErr ? 'Can’t read GitHub. ' : 'Reading GitHub… ') + (list.length ? 'This list is from ' + clock(workAt) + '.' : 'Nothing was waiting at ' + clock(workAt) + '.');
   put('you', list.slice(0, ASKS_SHOWN).map(it => {
     it.link = it.askUrl || it.url;
-    return '<li class="ask"><small>' + esc(it.repo) + (it.pill[0] === 'Ready to merge' ? ', ready to merge' : '') + '</small><h3>' + esc(it.title) + '</h3><p>' + esc(why(it)) + '</p><div class="acts">'
+    return '<li class="ask"><small>' + esc(it.repo) + (it.pill[0] === 'Ready to merge' ? ', ready to merge' : '') + '</small><h3>' + esc(it.title) + '</h3><p>' + esc(WorkData.question(it)) + '</p><div class="acts">'
       + answers(it).map(([label, text], i) => '<button type="button" class="btn ' + (i ? 'btn-secondary' : 'btn-primary') + '" data-key="' + esc(it.id + i) + '" data-copy="' + esc(text) + '">' + label + '</button>').join('')
       + '<a class="btn btn-ghost" data-key="' + esc(it.id) + '" href="' + esc(it.link) + '" target="_blank" rel="noopener">Look first' + OUT + '</a></div></li>';
   }).join('') + (list.length > ASKS_SHOWN ? '<li><a class="btn" href="/work/?status=you">All ' + list.length + ' in Work</a></li>' : ''));
@@ -69,18 +63,18 @@ function renderYou() {
 const verdict = t => { if ($('verdict').textContent !== t) $('verdict').textContent = t; };
 function renderHero() {
   put('rack', Health.rack(health));
-  if (!health) {
-    if (healthErr) { verdict('Can’t read the checks.'); put('sub', 'Your apps may be fine: this page just can’t see them.'); }
-    return;
+  if (healthErr) {
+    verdict('Can’t read the checks.');
+    put('sub', health ? 'The blocks are from ' + clock(health.at * 1000) + '. Your apps may be fine: this page just can’t see them.' : 'Your apps may be fine: this page just can’t see them.');
   }
+  if (!health || healthErr) return;
   verdict(Health.headline(health));
-  const n = work ? work.filter(d => d.s === 'you').length : null;
+  const n = work && fresh ? work.filter(d => d.s === 'you').length : null;
   const wrong = !health.internet || Health.bad(health).length || Health.lateJobs(health).length;
   const o = health.offsite;
   put('sub', [wrong ? '<a href="/status/">See what to do</a>.' : '',
     n == null ? '' : n ? (n === 1 ? 'One thing needs' : n + ' things need') + ' you.' : 'Nothing needs you.',
-    !wrong && o && o.state === 'up' ? 'Last offsite backup: ' + esc(Health.when(o.at)) + '.' : '',
-    healthErr ? 'Couldn’t refresh since ' + new Date(health.at * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '.' : ''].filter(Boolean).join(' '));
+    !wrong && o && o.state === 'up' ? 'Last offsite backup: ' + esc(Health.when(o.at)) + '.' : ''].filter(Boolean).join(' '));
 }
 // He once read app tiles here as a repeat of the bar's Apps button (2026-12-20),
 // then approved them in the one-site preview (2026-12-22).
@@ -118,14 +112,14 @@ function render() {
 }
 
 // ── Loading ─────────────────────────────────────────────────────────────────
-const setWork = c => { work = WorkData.classify(c.nodes); };
+const setWork = c => { work = WorkData.classify(c.nodes); workAt = c.at; };
 const setIdeas = raw => { ideas = (Array.isArray(raw) ? raw : (raw && raw.ideas) || []).map((d, i) => ({ ...d, i, stage: String(d.stage || 'inbox').toLowerCase() })); };
 async function loadHealth() {
   try { health = await Health.read(); healthErr = null; } catch (e) { healthErr = e; }
   render();
 }
 async function loadWork() {
-  try { const c = await WorkData.fetchWork(); setWork(c); workErr = null; store.set('work.cache.v1', c); } catch (e) { workErr = e.message; }
+  try { const c = await WorkData.fetchWork(); setWork(c); workErr = null; fresh = true; store.set('work.cache.v1', c); } catch (e) { workErr = e.message; fresh = false; }
   render();
 }
 async function loadIdeas() {
@@ -156,9 +150,9 @@ $('you').addEventListener('click', async e => {
   try { if (w && w.nodes) setWork(w); if (i && i.data) setIdeas(i.data); } catch (_) { /* an old copy in another shape */ }
   render();
   fetch('/services.json').then(r => r.json()).then(j => { services = j; render(); }).catch(() => {});
-  let workAt = 0;
-  const work5 = () => { workAt = Date.now(); loadWork(); loadIdeas(); };
-  const due = () => { if (document.hidden) return; loadHealth(); if (Date.now() - workAt >= WORK_S * 1000 - 5000) work5(); };
+  let asked = 0;
+  const work5 = () => { asked = Date.now(); loadWork(); loadIdeas(); };
+  const due = () => { if (document.hidden) return; loadHealth(); if (Date.now() - asked >= WORK_S * 1000 - 5000) work5(); };
   due();
   setInterval(due, HEALTH_S * 1000);
   document.addEventListener('visibilitychange', due);

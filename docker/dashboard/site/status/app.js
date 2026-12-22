@@ -307,9 +307,13 @@ function renderClaude() {
 // Only on a change: the headline is read out by screen readers.
 const verdict = t => { if ($('verdict').textContent !== t) $('verdict').textContent = t; };
 function render() {
-  if (health) {
+  // An old "Everything is working." would hide that nobody is looking.
+  if (health && err) {
+    verdict('Can’t read the checks.');
+    $('sub').textContent = 'This page is from ' + new Date(health.at * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '. Your apps may be fine: this page just can’t see them.';
+  } else if (health) {
     verdict(Health.headline(health));
-    $('sub').textContent = 'Checked ' + new Date(health.at * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + (err ? '. Couldn’t refresh since.' : ', again every ' + REFRESH_S + ' seconds.');
+    $('sub').textContent = 'Checked ' + new Date(health.at * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + ', again every ' + REFRESH_S + ' seconds.';
   } else if (err) {
     verdict('Can’t read the checks.');
     $('sub').textContent = err.message + '. Your apps may be fine: this page just can’t see them.';

@@ -127,12 +127,20 @@ function classify(nodes) {
   const prs = nodes.filter(n => n.__typename === 'PullRequest');
   const prCheck = pr => { const c = pr.commits.nodes[0]; return c && c.commit.statusCheckRollup ? c.commit.statusCheckRollup.state : null; };
   // A PR that closes an issue we show rides on that issue's row instead of
-  // getting one of its own (the fleet table puts both in "In review").
-  const prByIssue = {};
-  for (const pr of prs) for (const i of pr.closingIssuesReferences.nodes) {
-    prByIssue[i.repository.name + '#' + i.number] = pr;
+  // getting one of its own (the fleet table puts both in "In review"). One that
+  // waits on Anthony gets the first row it can: his question is never hidden,
+  // and never asked twice. With no free row it keeps its own.
+  const key = i => i.repository.name + '#' + i.number;
+  const listed = new Set(nodes.filter(n => n.__typename === 'Issue').map(key));
+  const waits = pr => pr.labels.nodes.some(l => l.name === 'needs:anthony');
+  const prByIssue = {}, askByIssue = {}, carried = new Set();
+  for (const pr of prs) {
+    const ids = pr.closingIssuesReferences.nodes.map(key).filter(k => listed.has(k));
+    for (const k of ids) prByIssue[k] = pr;
+    const free = waits(pr) && ids.find(k => !askByIssue[k]);
+    if (free) { askByIssue[free] = pr; carried.add(pr); }
   }
-  const out = [], asked = new Set();
+  const out = [];
   for (const n of nodes) {
     const labels = n.labels.nodes.map(l => l.name);
     const has = l => labels.includes(l);
@@ -149,7 +157,7 @@ function classify(nodes) {
     };
     if (it.kind === 'PR') {
       const chk = prCheck(n);
-      if (n.closingIssuesReferences.nodes.some(i => nodes.some(x => x.__typename === 'Issue' && x.repository.name === i.repository.name && x.number === i.number))) continue;
+      if (carried.has(n) || (!waits(n) && n.closingIssuesReferences.nodes.some(i => listed.has(key(i))))) continue;
       if (has('needs:anthony')) {
         it.s = 'you';
         it.pill = chk === 'SUCCESS' && n.reviewDecision !== 'CHANGES_REQUESTED' ? ['Ready to merge', 'ok'] : ['Needs you', 'att'];
@@ -169,15 +177,13 @@ function classify(nodes) {
       const decided = /^##\s+Decisions\s*$/im.test(it.body);
       const outsider = BOT(n.author) || !['OWNER', 'MEMBER', 'COLLABORATOR'].includes(n.authorAssociation);
       const filedSinceRule = new Date(n.createdAt) >= new Date('2026-11-02');
-      if (has('needs:anthony')) {
+      const ask = askByIssue[it.id];
+      if (ask) {
+        it.s = 'you'; it.askUrl = it.prUrl = ask.url; it.last = ask.comments.nodes[0] || null;
+        it.pill = prCheck(ask) === 'SUCCESS' && ask.reviewDecision !== 'CHANGES_REQUESTED' ? ['Ready to merge', 'ok'] : ['Needs you', 'att'];
+        it.meta.push('PR #' + ask.number);
+      } else if (has('needs:anthony')) {
         it.s = 'you'; it.pill = [has('blocked') ? 'Blocked' : 'Needs you', 'att'];
-      } else if (pr && !asked.has(pr.url) && pr.labels.nodes.some(l => l.name === 'needs:anthony')) {
-        // The question is on the PR that rides on this row. Once per PR, even
-        // when it closes several issues.
-        asked.add(pr.url);
-        it.s = 'you'; it.askUrl = it.prUrl = pr.url; it.last = pr.comments.nodes[0] || null;
-        it.pill = prCheck(pr) === 'SUCCESS' && pr.reviewDecision !== 'CHANGES_REQUESTED' ? ['Ready to merge', 'ok'] : ['Needs you', 'att'];
-        it.meta.push('PR #' + pr.number);
       } else if (has('blocked')) {
         it.s = 'held'; it.pill = ['Blocked', '']; if (blockedBy) it.meta.push('by ' + blockedBy.replace(OWNER + '/', ''));
       } else if (has('agent:pause')) {
@@ -214,4 +220,25 @@ function firstSentence(t) {
   return m ? m[1] : s.slice(0, 160) + (s.length > 160 ? '…' : '');
 }
 
-globalThis.WorkData = { fetchWork, classify };
+// What Anthony is being asked, in one plain sentence, for the home page. The
+// last comment is where a question is asked, but not when a bot wrote it, and a
+// review or status note only counts through its "What you're approving" line.
+const lead = (s) => { const m = s.match(/^(.{20,220}?[.?!])(\s|$)/); return m ? m[1] : s.length > 200 ? s.slice(0, 200).replace(/\s\S*$/, '') + '…' : s; };
+const unmark = t => t.replace(/<!--[\s\S]*?-->/g, '').replace(/<\/?[a-z][^>]*>/gi, '').replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\*\*|__|`/g, '').replace(/^\s*(?:[-*>]|\d+\.)\s+(?:\[[ x]\]\s+)?/gm, '');
+const BOT_LOGIN = /\[bot\]$|^(vercel|cloudflare-workers-and-pages|github-actions|renovate|dependabot)$/;
+function question(it) {
+  const flat = s => s.replace(/\s+/g, ' ').trim();
+  const said = it.last && !(it.last.author && BOT_LOGIN.test(it.last.author.login)) ? it.last.bodyText.replace(/\r\n?/g, '\n').trim() : '';
+  const approving = said.match(/What you.re approving:\s*([^\n]+)/i);
+  if (approving) return lead(flat(approving[1])).replace(/^./, c => c.toUpperCase());
+  if (said && !/^(Reviewer|Claimed|Head|Merged|Ready to merge)\b/i.test(said)) return lead(flat(said));
+  const body = it.body.replace(/\r\n?/g, '\n');
+  const text = section(body, 'Problem') || section(body, 'What changed') || body;
+  // The first paragraph that is words, not a heading, a table, a picture or
+  // the lines that say who asked and what it closes.
+  const para = text.split(/\n\s*\n/).filter(p => !/^\s*(#|\||```|<!--(?![\s\S]*-->\s*\S))/.test(p))
+    .map(p => flat(unmark(p)).replace(/^(?:(?:Closes|Fixes|Part of|Blocked by|Refs?)\s+\S*#\d+[.,]?\s*)+/i, '')).map(p => p.replace(/^\([^)]*\)[.,]?\s*/, '')).find(p => p.length > 15 && !/^_?Requested by\b/i.test(p));
+  return para ? lead(para) : 'No description yet. Look first.';
+}
+
+globalThis.WorkData = { fetchWork, classify, question };
