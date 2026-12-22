@@ -18,7 +18,7 @@
 
   const data = { pages: [], apps: [], work: null, ideas: null };
   const failed = new Set();
-  let loadedAt = 0, active = 0;
+  let loadedAt = 0, active = 0, picked = null;
 
   const setWork = (c) => {
     const rows = globalThis.WorkData.classify(c.nodes);
@@ -91,9 +91,14 @@
     if (waiting.length) html += '<p class="platform-hits-note">Reading ' + waiting.join(' and ') + '…</p>';
     else if (!i) html = '<p class="platform-hits-note">Nothing matches. Try one word, like a project name.</p>';
     if (failed.size) html += '<p class="platform-hits-note">Couldn’t read ' + [...failed].join(' and ') + ' just now. Close and open search to try again.</p>';
+    // Lists arrive one by one and push each other down: stay on the result the
+    // arrows picked, not on its old position.
     box.innerHTML = html;
-    if (active >= i) active = 0;
+    const at = picked ? hits().findIndex((el) => el.getAttribute('href') === picked) : -1;
+    if (at < 0) picked = null;
+    active = Math.max(at, 0);
     show();
+    if (picked) hits()[active].scrollIntoView({ block: 'nearest' });
     if (dlg.open && w.length && !waiting.length) said.textContent = i === 1 ? '1 result' : i + ' results';
   }
   const hits = () => [...box.querySelectorAll('.platform-hit')];
@@ -106,7 +111,7 @@
   function open() {
     if (dlg.open) return;
     q.value = '';
-    active = 0;
+    picked = null;
     dlg.showModal();
     q.focus();
     draw();
@@ -117,7 +122,7 @@
   dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
   // Following a result on the page you're already on keeps the page: close.
   box.addEventListener('click', (e) => { if (e.target.closest('.platform-hit')) dlg.close(); });
-  q.addEventListener('input', () => { active = 0; draw(); box.scrollTop = 0; });
+  q.addEventListener('input', () => { picked = null; draw(); box.scrollTop = 0; });
   q.addEventListener('keydown', (e) => {
     const list = hits();
     if (e.isComposing) return;
@@ -127,6 +132,7 @@
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       active = (active + (e.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length;
+      picked = list[active].getAttribute('href');
       show();
       list[active].scrollIntoView({ block: 'nearest' });
     } else if (e.key === 'Enter') { e.preventDefault(); list[active].click(); }

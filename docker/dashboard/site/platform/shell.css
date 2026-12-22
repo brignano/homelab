@@ -69,6 +69,8 @@ body { font-family: var(--sans); -webkit-font-smoothing: antialiased; }
     grid-template-rows: auto minmax(0, 1fr) auto;
     grid-template-areas: "head" "main" "side";
   }
+  /* What a page's own fixed bits (Work's "Copied" note) must clear. */
+  .platform-shell .app-main { --tabs-height: 57px; }
   .platform-shell .app-sidebar[popover] {
     display: block;
     padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);

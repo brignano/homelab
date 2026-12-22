@@ -39,7 +39,7 @@ look could only be changed by overriding its markup, which broke on its updates.
 | `tests/shell.test.mjs` | The shell is identical on all five pages (`node --test docker/dashboard/tests/shell.test.mjs`). | CI |
 | `site/services.json` | Every third-party tile, in order, by section, plus the footer links. Also the Apps popover's list. | `/services.json` |
 | `icons/` | The page's mark and every tile icon. [README](icons/README.md) | `/icons/...` |
-| `assets/` | The design system: vendored tokens, components, shell and Geist. [README](assets/README.md) | `/assets/...` |
+| `assets/` | The design system: vendored tokens, components, shell, Homelab theme and fonts. [README](assets/README.md) | `/assets/...` |
 | `.env` | Weather coordinates and Healthchecks id (see `.env.example`). Read by the proxy. | `/api/home.json` |
 
 ## Where the numbers come from

@@ -1,13 +1,13 @@
 /*
   Work — open issues and PRs across the fleet repos (homelab#386).
 
-  Styled from the design system and nothing else. design-tokens.css and Geist
+  Styled from the design system and nothing else. design-tokens.css and the Homelab theme
   are the dashboard's vendored copies (docker/dashboard/assets), which Caddy
   already mounts at /srv/design and this site serves at /assets. One source:
   update them with ./scripts/update-design-tokens.sh, never by hand.
 
   Inside the platform shell (homelab#461): the page links the tokens,
-  components and shell from /assets and /platform/shell.css adds Geist. Rules
+  components and shell from /assets and /platform/shell.css adds Archivo and Martian Mono. Rules
   that would also catch the shell's own markup (the header, .btn) are scoped
   to the page's .wrap / .app-main, because this file is not in a cascade layer
   and the design system's is.
@@ -61,7 +61,7 @@ h2 .n{font-family:var(--mono)}
 .acts .start{align-self:stretch;min-width:88px}
 @media (hover:hover){.start:hover{background:var(--action-hover,var(--surface-hover))}}
 .start:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--space-5) + env(safe-area-inset-bottom,0px));background:var(--card);color:var(--ink);border:1px solid var(--line-strong);box-shadow:var(--shadow-2);border-radius:var(--radius-card);padding:var(--space-3) var(--space-4);font-size:var(--text-sm);display:flex;gap:var(--space-3);align-items:center;z-index:var(--z-toast,50);width:min(440px,calc(100% - 32px));box-sizing:border-box;justify-content:space-between}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--space-5) + var(--tabs-height,0px) + env(safe-area-inset-bottom,0px));background:var(--card);color:var(--ink);border:1px solid var(--line-strong);box-shadow:var(--shadow-2);border-radius:var(--radius-card);padding:var(--space-3) var(--space-4);font-size:var(--text-sm);display:flex;gap:var(--space-3);align-items:center;z-index:var(--z-toast,50);width:min(440px,calc(100% - 32px));box-sizing:border-box;justify-content:space-between}
 .toast code{font-family:var(--mono)}
 .toast a{color:var(--action-ink);white-space:nowrap}
 .rank{font-family:var(--mono);color:var(--ink-soft);margin-right:6px}

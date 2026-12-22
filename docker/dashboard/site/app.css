@@ -4,7 +4,7 @@
 
   Styled from the design system and nothing else: the tokens, components and
   shell are the vendored copies in docker/dashboard/assets, served at /assets
-  (the page links them; /platform/shell.css adds Geist). Never a picked colour;
+  (the page links them; /platform/shell.css adds the theme's fonts). Never a picked colour;
   the accent marks (teal, violet, amber) are the design system's own.
 
   Layout: phone first. A page header and three numbers (services up with a

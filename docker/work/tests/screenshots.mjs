@@ -183,6 +183,32 @@ for (const [name, width, scheme] of [['phone', 390, 'light'], ['phone', 390, 'da
   await page.goto('http://home.test/work/#repo=design');
   await page.waitForSelector('.count');
   expect((await qs()) === '?repo=design', 'old #repo= link not turned into a query: ' + await qs());
+
+  // The "Copied" note sits clear of the phone tabs.
+  await page.goto('http://home.test/work/');
+  await page.waitForSelector('.start');
+  await page.evaluate(() => { document.getElementById('toast').hidden = false; });
+  const clear = await page.evaluate(() => {
+    const t = document.getElementById('toast').getBoundingClientRect(), n = document.querySelector('.app-sidebar').getBoundingClientRect();
+    return t.bottom <= n.top || t.left >= n.right;
+  });
+  expect(clear, 'the Copied note covers the navigation');
+
+  // Search: results that arrive late push the list down, and the one the
+  // arrows picked stays picked.
+  await page.evaluate(() => localStorage.clear());
+  slow = 1500;
+  await page.reload();
+  await page.keyboard.press('/');
+  await page.waitForSelector('.platform-hit');
+  await page.fill('#platform-q', 'home');
+  await page.keyboard.press('ArrowDown');
+  const chosen = () => page.evaluate(() => { const l = [...document.querySelectorAll('.platform-hit')], i = l.findIndex(e => e.getAttribute('aria-selected') === 'true'); return { i, href: l[i].getAttribute('href') }; });
+  const first = await chosen();
+  await page.waitForSelector('.platform-hit[href^="/work/?"]', { timeout: 5000 }).catch(() => {});
+  const later = await chosen();
+  expect(later.i > first.i && later.href === first.href, 'late results moved the search selection: ' + JSON.stringify([first, later]));
+  slow = 0;
   await page.evaluate(() => { try { localStorage.clear(); } catch (_) {} });
   await page.close();
 }

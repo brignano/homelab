@@ -27,7 +27,7 @@ whole install.
 ./scripts/update-design-tokens.sh --check    # what CI runs; offline
 ```
 
-The script fetches both packages (tokens, components and the two shell templates from the design package, Geist from fontsource) from the npm registry, writes the versions it
+The script fetches the packages (tokens, components, the two shell templates and the Homelab theme from the design package; Archivo, Martian Mono and Geist from fontsource) from the npm registry, writes the versions it
 actually took, and regenerates `homepage-palette.css`. Then
 `docker compose up -d --force-recreate dashboard` on the box — or just a
 restart, since `assets/` is a directory mount and file replacements inside it
