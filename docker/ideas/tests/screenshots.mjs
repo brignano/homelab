@@ -120,6 +120,23 @@ await Promise.all([[320, 'light'], [390, 'light'], [390, 'dark'], [1280, 'light'
     slow = 0;
     expect(await page.getAttribute(`[data-tab=${want}]`, 'aria-pressed') === 'true' && await page.locator('#list .inside').count() === 1 && await page.evaluate(() => document.activeElement.querySelector('b')?.textContent) === title, 'a link past an old copy opened: ' + await titles());
   }
+  for (const [tap, want] of [['#q', 'inbox'], ['#picks [data-tab=building]', 'building']]) {
+    await saved(LEDGER.slice(1)); slow = 1200;
+    await page.goto('http://home.test/ideas/?open=4');
+    await page.waitForSelector('#list > li');
+    await page.click(tap);
+    await page.waitForFunction(() => !/Reading/.test(document.getElementById('sub').textContent));
+    slow = 0;
+    expect(await page.getAttribute(`[data-tab=${want}]`, 'aria-pressed') === 'true' && await page.locator('#list .inside').count() === 0 && (tap !== '#q' || await page.evaluate(() => document.activeElement.id === 'q')), 'a tap on ' + tap + ' did not call the link off');
+  }
+  // A failed read can't say an idea is gone; the next good one opens it.
+  await saved(LEDGER.slice(0, 5)); status = 500;
+  await open('?open=12');
+  expect(!/any more/.test(await text('#said')), 'an old copy says an idea is gone');
+  status = 200;
+  await page.click('#refresh');
+  await page.waitForSelector('#list .inside', { timeout: 2000 }).catch(() => {});
+  expect(await page.evaluate(() => document.activeElement.dataset.open) === '12', 'Refresh did not open the idea');
   await open('?open=99');
   expect(/isn’t in the ledger any more/.test(await text('#said')) && (await titles()).length === 7, 'an idea that is gone: ' + await text('#said'));
 

@@ -32,7 +32,7 @@ function readUrl() {
   st.tab = TABS.some(t => t[0] === tab) ? tab : 'you';
   st.q = p.get('q') || p.get('repo') || (h.startsWith('repo=') ? h.slice(5) : '');
   $('q').value = st.q;
-  reveal = p.get('open'); seen = false;
+  reveal = p.get('open'); seen = missing = false;
   if (reveal) opened.add(reveal);
 }
 function go(push) {
@@ -161,7 +161,8 @@ $('list').addEventListener('click', e => {
   if (opened.has(id)) opened.delete(id); else opened.add(id);
   render();
 });
-$('q').addEventListener('input', e => { st.q = e.target.value; missing = false; reveal = null; go(false); });
+$('q').addEventListener('focus', () => { reveal = null; });
+$('q').addEventListener('input', e => { st.q = e.target.value; missing = false; go(false); });
 $('refresh').addEventListener('click', load);
 window.addEventListener('popstate', () => { readUrl(); render(); });
 

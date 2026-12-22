@@ -30,6 +30,7 @@ function readUrl() {
   st.q = p.get('q') || '';
   st.sort = p.get('sort') === '1';
   $('q').value = st.q;
+  missing = false;
   reveal = p.get('open') === null ? null : Number(p.get('open'));
 }
 function go(push) {
@@ -141,6 +142,8 @@ function render() {
 // Brings the idea named in the address into view, once.
 function show() {
   const id = reveal, d = ideas[id];
+  // An old copy can't say it is gone: keep looking until a good read.
+  if (!d && !readOk) return;
   reveal = null;
   if (!d) { missing = true; render(); return; }
   opened.add(id);
@@ -190,7 +193,8 @@ $('list').addEventListener('click', e => {
   if (opened.has(id)) opened.delete(id); else opened.add(id);
   render();
 });
-$('q').addEventListener('input', e => { st.q = e.target.value; missing = false; reveal = null; go(false); });
+$('q').addEventListener('focus', () => { reveal = null; });
+$('q').addEventListener('input', e => { st.q = e.target.value; missing = false; go(false); });
 $('refresh').addEventListener('click', load);
 $('tosort').addEventListener('click', () => { st.sort = true; missing = false; reveal = null; go(true); top0(); $('sorttitle').focus({ preventScroll: true }); });
 $('back').addEventListener('click', () => { st.sort = false; go(true); top0(); $('tosort').focus({ preventScroll: true }); });
