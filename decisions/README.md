@@ -16,3 +16,4 @@ reasoning and the rejected alternatives live in the linked TSD in
 | [0008](0008-no-architecture-page.md) | No Architecture page here: the public site has the drawings, Status has one picture of the homelab (no longer: 0009) | in the ADR | #528 |
 | [0009](0009-no-bottom-menu.md) | No bottom menu on phones, no homelab picture on Status, the icon wears the theme | in the ADR | #533 |
 | [0010](0010-sift-wears-the-theme.md) | Sift has no colors of its own: the Homelab theme, and its own mark in ink and lime | in the ADR | #537 |
+| [0011](0011-answer-from-the-work-page.md) | A press on the Work page goes straight to Claude through a one-task key; merging never does | [preview](https://claude.ai/artifact/QQmCT73LE62cSEiQaW1Wem) | #538 |

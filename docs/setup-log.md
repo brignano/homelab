@@ -27,6 +27,21 @@ Chronological record of significant configuration steps, decisions, and issues.
 
 ---
 
+## 2026-12-22 — Answer a card, and Claude starts (#538)
+
+**Goal:** Answering a card meant copying text and pasting it in Claude, and one sentence was often too little to go on.
+
+**Steps:**
+1. Cards on Home and Work say what it is, why it matters and what a yes does, read from lines in the issue or pull request.
+2. A press goes out after five seconds to undo. Caddy's new `/api/ask` route writes the message itself and starts the scheduled task "Answers from the Work page" in the Build project.
+3. Merging is left out on purpose: that button copies the words and opens the pull request's thread.
+
+**Notes / next steps:**
+- Needs `CLAUDE_ANSWERS_TOKEN` in `docker/proxy/.env` and a `proxy` deploy. Until then the buttons copy, as before.
+- It uses a Claude feature still in preview, so the address or limits may change.
+
+---
+
 ## 2026-12-22 — Sift wears the homelab theme (#537)
 
 **Goal:** Sift's icon was still orange in the Apps list, and its pages were blue where the rest is lime.

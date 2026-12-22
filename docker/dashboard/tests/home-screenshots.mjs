@@ -21,7 +21,7 @@ const ago = h => new Date(Date.now() - h * 3600000).toISOString();
 const base = (repo, number, title, labels, body, last) => ({
   number, title, url: `https://github.com/demo/${repo}/issues/${number}`, body, createdAt: ago(72), updatedAt: ago(number % 9),
   author: { login: 'demo-owner' }, authorAssociation: 'OWNER', repository: { name: repo }, labels: { nodes: labels.map(name => ({ name })) },
-  comments: { nodes: last ? [{ author: { login: 'demo' }, bodyText: last, createdAt: ago(1) }] : [] },
+  comments: { nodes: last ? [{ author: { login: 'demo' }, authorAssociation: 'OWNER', bodyText: last, createdAt: ago(1) }] : [] },
 });
 const spec = p => `## Problem\n\n${p}\n\n## Decisions\n\n- Demo.`;
 const issue = (...a) => ({ __typename: 'Issue', ...base(...a), closedByPullRequestsReferences: { nodes: [] } });
@@ -34,7 +34,7 @@ const NODES = [
   issue('guidebook', 71, 'Remember the last step', ['agent:working'], spec('Closing the tab loses the step.')),
   pr([70, 71], 'guidebook', 72, 'Pause and resume tours', ['needs:anthony'], 'Closes #70, closes #71', READY),
   issue('sites', 31, 'Choose the photo for the demo site', ['needs:anthony', 'priority:p2'], spec('The demo site still shows a grey box where the photo goes.'), 'Claimed by a thread.'),
-  issue('design', 44, 'Pick the focus colour for dark cards', ['needs:anthony', 'priority:p2'], spec('Hard to see.'), 'Two colours pass the contrast check. I recommend the lime one. More detail below.'),
+  issue('design', 44, 'Pick the focus colour for dark cards', ['needs:anthony', 'priority:p2'], spec('Hard to see.'), 'What it is: The outline that shows which card the keyboard is on.\nWhy it matters: Today’s is hard to see on a dark card.\nWhat happens: Lime matches the buttons. White is plainer.\nAnswers: Lime / White'),
   issue('homelab', 12, 'Record how long the backup takes', ['agent:working'], spec('Nobody knows.')),
   issue('card', 8, 'Show the card in colour on wide terminals', ['agent:working'], spec('It is grey.')),
   issue('driftwood', 61, 'Name every box in the picture', ['agent:working'], spec('Some say "unnamed".')),
@@ -65,7 +65,8 @@ await Promise.all([0, 1].map(async half => {
     // The stub is plain http, where browsers offer no clipboard.
     await ctx.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: { writeText: async t => { window.copied = t; } } }));
     const page = await ctx.newPage(), errors = [];
-    let mode = 'good';
+    let mode = 'good', key = false;
+    const sent = [];
     page.on('pageerror', e => { if (!/Transition was/.test(e.message)) errors.push(e.message); });
     const expect = (ok, msg) => { if (!ok) { failed++; console.error(`FAIL ${width}/${scheme}/${mode}: ${msg}`); } };
     await page.route('**/*', route => {
@@ -74,6 +75,8 @@ await Promise.all([0, 1].map(async half => {
       const json = o => route.fulfill({ contentType: 'application/json', body: JSON.stringify(o) });
       if (p.startsWith('/api/prom')) return mode === 'dead' ? route.fulfill({ status: 502, body: '' }) : json({ status: 'success', data: { result: answer(url.searchParams.get('query'), mode) } });
       if (p === '/api/graphql') return mode === 'dead' ? route.fulfill({ status: 502, body: '' }) : json(github(route.request().postData(), mode === 'quiet'));
+      if (p === '/api/ask/ready') return route.fulfill({ status: key ? 204 : 404 });
+      if (p.startsWith('/api/ask/')) { sent.push(p.slice(9)); return json({ claude_code_session_url: 'https://claude.ai/code/session_demo' }); }
       if (p === '/api/ledger.json') return mode === 'dead' ? route.fulfill({ status: 502, body: '' }) : json(IDEAS);
       const file = /^\/(work|ideas)\//.test(p) ? join(DASH, '..', p.slice(1).replace('/', '/site/') + (p.endsWith('/') ? 'index.html' : '')) : p === '/work-data.js' ? join(DASH, '../work/site/data.js') : p.startsWith('/assets/') || p.startsWith('/icons/') ? join(DASH, p) : join(DASH, 'site', p.endsWith('/') ? p + 'index.html' : p);
       if (!existsSync(file)) return route.fulfill({ status: 404, body: '' });
@@ -95,12 +98,26 @@ await Promise.all([0, 1].map(async half => {
     await shot('good');
     expect(await text('#verdict') === 'Everything is working.', 'headline: ' + await text('#verdict'));
     expect(/^3 things need you\. Last offsite backup: today|^3 things need you\. Last offsite backup: yesterday/.test(await text('#sub')), 'under the headline: ' + await text('#sub'));
-    const asks = await page.$$eval('#you .ask', l => l.map(x => [x.querySelector('h3').textContent, x.querySelector('p').textContent, [...x.querySelectorAll('button')].map(b => b.textContent).join('/')]));
+    const asks = await page.$$eval('#you .ask', l => l.map(x => [x.querySelector('h3').textContent, x.querySelector('dd, p').textContent, [...x.querySelectorAll('button')].map(b => b.textContent).join('/')]));
     expect(JSON.stringify(asks) === JSON.stringify([
-      ['Pause a tour and pick it up later', 'The tour can be paused and picked up later.', 'Merge it/Not yet'],
-      ['Choose the photo for the demo site', 'The demo site still shows a grey box where the photo goes.', 'Help me decide/Not now'],
-      ['Pick the focus colour for dark cards', 'Two colours pass the contrast check.', 'Help me decide/Not now'],
+      ['Pause a tour and pick it up later', 'The tour can be paused and picked up later.', 'Copy “Merge it”/Explain it to me'],
+      ['Choose the photo for the demo site', 'The demo site still shows a grey box where the photo goes.', 'Explain it to me/Not now'],
+      ['Pick the focus colour for dark cards', 'The outline that shows which card the keyboard is on.', 'Lime/White/Explain it to me'],
     ]), 'asks: ' + JSON.stringify(asks));
+    // An answer goes straight out from here too, after a moment to take it back.
+    key = true;
+    await go('good');
+    await page.waitForFunction(() => /goes straight to Claude/.test(document.getElementById('yousum').textContent)).catch(() => expect(false, 'the key is there and Home still copies'));
+    const ask = page.locator('#you .ask').nth(2);
+    await ask.locator('button:text-is("White")').click();
+    expect(/Sending “White”/.test(await ask.textContent()), 'a press on Home does not show');
+    await ask.locator('button:text-is("Undo")').click();
+    expect(await ask.locator('button:text-is("White")').count() === 1 && !sent.length, 'Undo on Home: ' + sent);
+    await ask.locator('button:text-is("White")').click();
+    await ask.locator('text=Claude has it').waitFor({ timeout: 7000 }).catch(() => expect(false, 'Home does not say it was sent'));
+    expect(sent.join() === 'answer-2/design/44' && await ask.locator('button:text-is("White")').count() === 0, 'sent from Home: ' + sent);
+    key = false;
+    await go('good');
     // The mark follows the theme, and on a phone the pages are behind the page's
     // name in the bar, never along the bottom (homelab#533).
     const mark = await page.$eval('.platform-mark', m => getComputedStyle(m).color);

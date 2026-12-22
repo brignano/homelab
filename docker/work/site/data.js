@@ -49,7 +49,7 @@ const FIELDS = `
     author { login } authorAssociation
     repository { name }
     labels(first: 30) { nodes { name } }
-    comments(last: 1) { nodes { author { login } bodyText createdAt } }
+    comments(last: 1) { nodes { author { login } authorAssociation bodyText createdAt } }
     closedByPullRequestsReferences(first: 5, includeClosedPrs: false) { nodes { number url } }
   }
   ... on PullRequest {
@@ -57,7 +57,7 @@ const FIELDS = `
     author { login } authorAssociation
     repository { name }
     labels(first: 30) { nodes { name } }
-    comments(last: 1) { nodes { author { login } bodyText createdAt } }
+    comments(last: 1) { nodes { author { login } authorAssociation bodyText createdAt } }
     commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }
     closingIssuesReferences(first: 5) { nodes { number repository { name } } }
   }`;
@@ -121,6 +121,10 @@ function section(body, name) {
 }
 
 const checkWord = s => ({ SUCCESS: 'checks passing', FAILURE: 'checks failing', ERROR: 'checks failing', PENDING: 'checks running', EXPECTED: 'checks running' }[s] || '');
+// Some repos are public, so anyone can comment. Only words from someone who can
+// write to the repo may speak on a card, because a press there starts Claude.
+const OURS = n => ['OWNER', 'MEMBER', 'COLLABORATOR'].includes(n.authorAssociation);
+const lastOf = n => { const c = n.comments.nodes[0]; return c && OURS(c) ? c : null; };
 const BOT = a => !a || /\[bot\]$/.test(a.login) || a.login === 'renovate' || a.login === 'dependabot';
 
 function classify(nodes) {
@@ -153,7 +157,7 @@ function classify(nodes) {
       title: n.title, url: n.url, body: n.body || '', labels,
       p: pl ? +pl.slice(-1) : 4, size: sz ? sz.slice(5).toUpperCase() : '', type: ty ? ty.slice(5) : '',
       c: days(n.createdAt), u: days(n.updatedAt), uh: hours(n.updatedAt),
-      last: n.comments.nodes[0] || null, meta: [], pill: null, s: 'next', ask: '',
+      at: +new Date(n.updatedAt), last: lastOf(n), ours: OURS(n), meta: [], pill: null, s: 'next', ask: '',
     };
     if (it.kind === 'PR') {
       const chk = prCheck(n);
@@ -175,11 +179,11 @@ function classify(nodes) {
       const pr = prByIssue[it.id] || (n.closedByPullRequestsReferences.nodes[0] && prs.find(p => p.url === n.closedByPullRequestsReferences.nodes[0].url));
       const blockedBy = (it.body.match(/Blocked by\s+([\w.-]+\/[\w.-]+#\d+|[\w.-]+#\d+|#\d+)/i) || [])[1];
       const decided = /^##\s+Decisions\s*$/im.test(it.body);
-      const outsider = BOT(n.author) || !['OWNER', 'MEMBER', 'COLLABORATOR'].includes(n.authorAssociation);
+      const outsider = BOT(n.author) || !OURS(n);
       const filedSinceRule = new Date(n.createdAt) >= new Date('2026-11-02');
       const ask = askByIssue[it.id];
       if (ask) {
-        it.s = 'you'; it.askUrl = it.prUrl = ask.url; it.last = ask.comments.nodes[0] || null;
+        it.s = 'you'; it.askUrl = it.prUrl = ask.url; it.askBody = OURS(ask) ? ask.body || '' : ''; it.at = Math.max(it.at, +new Date(ask.updatedAt)); it.last = lastOf(ask);
         it.pill = prCheck(ask) === 'SUCCESS' && ask.reviewDecision !== 'CHANGES_REQUESTED' ? ['Ready to merge', 'ok'] : ['Needs you', 'att'];
         it.meta.push('PR #' + ask.number);
       } else if (has('needs:anthony')) {
@@ -209,6 +213,8 @@ function classify(nodes) {
       }
     }
     if (it.s === 'you' && it.last) it.ask = firstSentence(it.last.bodyText);
+    // The project thread a PR came from, for the button that merges it.
+    it.thread = ((it.askBody || (it.ours ? it.body : '')).match(/https:\/\/claude\.ai\/code\/project\/[\w-]+\?thread=[\w-]+/) || [''])[0];
     out.push(it);
   }
   return out;
@@ -245,4 +251,19 @@ function question(it) {
   return para ? lead(para) : 'No description yet. Look first.';
 }
 
-globalThis.WorkData = { fetchWork, classify, question };
+// The card's own words (homelab#538): what it is, why it matters, what a yes
+// does, and the answers to choose from. Whoever asks writes them, as lines in
+// the last comment or the description (ai-tools fleet/README.md, "Asking
+// Anthony"). A comment that has them wins over the description. Strangers' words
+// never count (OURS). A pull request that rides on its issue's row speaks for
+// itself: the issue's own answers were for an earlier question.
+const LINES = { what: /^What (?:it is|you.re approving):\s*(.+)$/im, why: /^Why it matters:\s*(.+)$/im, yes: /^(?:If you say yes|What happens):\s*(.+)$/im, answers: /^Answers:\s*(.+)$/im };
+function explain(it) {
+  const bot = it.last && it.last.author && BOT_LOGIN.test(it.last.author.login);
+  const texts = [it.last && !bot ? it.last.bodyText : '', it.askUrl ? it.askBody : it.ours && it.body || ''].map(t => unmark(t.replace(/\r\n?/g, '\n')));
+  const read = t => Object.fromEntries(Object.entries(LINES).map(([k, re]) => [k, ((t.match(re) || [])[1] || '').trim()]));
+  const best = texts.map(read).find(w => w.what && (w.why || w.yes)) || { what: '', why: '', yes: '', answers: '' };
+  return { ...best, answers: best.answers.split(/\s+\/\s+/).filter(Boolean).slice(0, 4) };
+}
+
+globalThis.WorkData = { fetchWork, classify, question, explain };
