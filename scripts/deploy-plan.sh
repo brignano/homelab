@@ -101,7 +101,7 @@ plan_for() {
     [ -f "docker/$s/docker-compose.yml" ] || continue
     # Source baked into an image is invisible to `up -d`: the service definition
     # is unchanged, so Compose does nothing and the container keeps the old
-    # code. This is the assistant's whole failure mode.
+    # code. mcp-calendar and clipreview both work this way.
     # `verifier/` is docker/gateway's build context (its Dockerfile lives there).
     if printf '%s\n' "$paths" | grep -qE "^docker/$s/(app/|tests/|verifier/|Dockerfile|requirements\.txt)"; then
       human "docker compose -f docker/$s/docker-compose.yml up -d --build"

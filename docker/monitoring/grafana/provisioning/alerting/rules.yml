@@ -1536,9 +1536,12 @@ groups:
       #
       # repo-sync.sh restarts stale stacks automatically and reports the ones it
       # will not touch (proxy, because it holds the household's DNS). This is the
-      # backstop for when that reporting goes unread: 48h means two nightly runs
-      # have failed to resolve it, which is no longer a thing to notice in a
-      # Discord scrollback.
+      # backstop for when that reporting goes unread: 48h means a merged change
+      # has waited through two nightly runs, which is no longer a thing to notice
+      # in a Discord scrollback. The number is the wait since the merge, not the
+      # container's age (scripts/repo-sync.sh, "The number is").
+      #
+      # Clears when the stack is deployed and repo-sync.sh has run again.
       - uid: hl-stack-drift
         title: Stack running old code
         condition: C
@@ -1548,7 +1551,7 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "{{ $labels.stack }} is {{ printf \"%.0f\" $values.A.Value }}h behind the repo"
+          summary: "{{ $labels.stack }} has a merged change that has waited {{ printf \"%.0f\" $values.A.Value }}h to be deployed. Run /deploy {{ $labels.stack }}, then ./scripts/repo-sync.sh, whose report says if another stack has to start first"
         data:
           - refId: A
             relativeTimeRange: { from: 3600, to: 0 }
@@ -1635,8 +1638,10 @@ groups:
         for: 15m
         noDataState: OK
         execErrState: Error
+        # Critical so it repeats every 4h, not daily (policies.yml): hl-disk-guard
+        # already cleaned at 70%, so 80% means that was not enough.
         labels:
-          severity: warning
+          severity: critical
         annotations:
           summary: "Proxmox thin pool local-lvm is {{ printf \"%.0f\" $values.A.Value }}% full. The guest's own disk numbers will not show this. Run pct fstrim 100 on the host"
         data:

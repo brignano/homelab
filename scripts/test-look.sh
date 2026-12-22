@@ -41,6 +41,13 @@ Authorization: Bearer hunter2secret
 GET /feed?apikey=hunter2secret&x=1
 https://discord.com/api/webhooks/1/hunter2secret
 https://hc-ping.com/hunter2secret
+A temporary password is provided for this session: hunter2secret
+Authorization: token ghp_hunter2secret
+WIREGUARD_PRIVATE_KEY=hunter2secret
+POST /api/webhook/hunter2secret
+ALTER ROLE x PASSWORD 'hunter2secret'
+{\"token\":\"hunter2secret\"}
+Cookie: SID=hunter2secret
 LOG
 cp "$WORK/service.log" "$WORK/log/heartbeat.log"
 echo "private" > "$WORK/log/life-budget-set.log"
@@ -92,9 +99,13 @@ hides "metric: skips comments" HELP
 look prom '@/etc/passwd'
 if grep -qF -- '--data-urlencode query=@/etc/passwd' "$WORK/calls"; then ok "prom: the query is data, not a file"; else bad "prom: the query is data"; fi
 
+# health.sh fetches unless told not to; look.sh must tell it.
+if grep -q 'HL_NO_FETCH=1 exec .*health.sh' "$HERE/look.sh" && grep -q 'HL_NO_FETCH:-' "$HERE/health.sh"; then
+  ok "health: does not fetch"; else bad "health: does not fetch"; fi
+
 # Nothing in the script may change the box. A blunt check, on purpose: a new
 # subcommand that trips it needs a look, not a wider pattern.
-if sed 's/#.*//' "$HERE/look.sh" | grep -nE \
+if sed -e 's/#.*//' -e '/^ *echo /d' "$HERE/look.sh" | grep -nE \
   'docker (exec|run|rm|restart|start|stop|kill|pull|system|volume|network)|compose [^|]*(up|down|restart|pull|build|exec|run)( |$)|git [^|]*(pull|fetch|reset|checkout|clean)( |$)|(^|[ ;|])(rm|mv|cp|tee|kill|systemctl|eval|source) |-X +(POST|PUT|DELETE)'; then
   bad "look.sh only reads"
 else

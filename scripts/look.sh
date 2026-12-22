@@ -22,6 +22,8 @@
 #
 # That only holds while every line below is a read. The rules:
 #   - No subcommand writes, restarts, pulls, fetches or deletes anything.
+#     health.sh and probe-status.sh keep to that too (HL_NO_FETCH below; one
+#     temporary file in /tmp).
 #   - No subcommand runs a command, path or container option given by the
 #     caller. Arguments are names (checked against name_ok), counts, search
 #     text, or a PromQL query sent to Prometheus as data.
@@ -59,11 +61,17 @@ count() {
 # credential. A safety net for the common shapes, not a guarantee.
 redact() {
   sed -E \
+    -e 's#(password[^:]{0,60}session: *)[^[:space:]]+#\1***#g' \
+    -e 's#(gh[pousr]_|github_pat_|eyJ)[A-Za-z0-9_.-]{8,}#\1***#g' \
+    -e 's#(/api/webhook/)[^[:space:]"]+#\1***#g' \
+    -e 's#([Cc]ookie: *).*#\1***#g' \
+    -e 's#(([A-Z0-9]+_)*KEY(_ID)?=)[^[:space:]]+#\1***#g' \
+    -e 's#([Pp][Aa][Ss][Ss][Ww][Oo][Rr][Dd] +)(\x27[^\x27]*\x27)#\1***#g' \
     -e 's#(://[^/:@[:space:]]*):[^/@[:space:]]+@#\1:***@#g' \
     -e 's#(discord(app)?\.com/api/webhooks/)[^[:space:]"]+#\1***#g' \
     -e 's#(hc-ping\.com/)[^[:space:]"]+#\1***#g' \
     -e 's#([Bb]earer|[Bb]asic) +[A-Za-z0-9._~+/=-]{8,}#\1 ***#g' \
-    -e 's#(([Aa][Pp][Ii][_-]?[Kk][Ee][Yy]|[Tt][Oo][Kk][Ee][Nn]|[Ss][Ee][Cc][Rr][Ee][Tt]|[Pp][Aa][Ss][Ss][Ww][Oo][Rr][Dd]|[Pp][Aa][Ss][Ss][Ww][Dd])"?[=:] *"?)[^[:space:]"&,;]+#\1***#g'
+    -e 's#(([Aa][Pp][Ii][_-]?[Kk][Ee][Yy]|[Tt][Oo][Kk][Ee][Nn]|[Ss][Ee][Cc][Rr][Ee][Tt]|[Pp][Aa][Ss][Ss][Ww][Oo][Rr][Dd]|[Pp][Aa][Ss][Ss][Ww][Dd])\\?"?[=:] *\\?"?)[^[:space:]"&,;]+#\1***#g'
 }
 
 look_repo() {
@@ -119,7 +127,7 @@ look_job() {
 cmd="${1:-help}"
 [ $# -eq 0 ] || shift
 case "$cmd" in
-  health)     exec "$REPO/scripts/health.sh" ;;
+  health)     HL_NO_FETCH=1 exec "$REPO/scripts/health.sh" ;;
   probes)     exec "$REPO/scripts/probe-status.sh" ;;
   repo)       look_repo ;;
   containers) docker ps -a --format 'table {{.Names}}\t{{.Status}}\t{{.Image}}' ;;

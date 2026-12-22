@@ -190,7 +190,9 @@ else ok "thin pool local-lvm is ${pool}% full"; fi
 # A checkout behind main is the failure that looks most like health: GitHub
 # says the fix merged, and the box is not running it.
 section "Repo"
-if timeout 20 git -C "$REPO" fetch --quiet origin main 2>/dev/null; then
+# look.sh sets HL_NO_FETCH: it promises to write nothing, .git included.
+# auto-deploy.sh fetches every five minutes, so origin/main is fresh enough.
+if [ -n "${HL_NO_FETCH:-}" ] || timeout 20 git -C "$REPO" fetch --quiet origin main 2>/dev/null; then
   behind=$(git -C "$REPO" rev-list --count HEAD..origin/main 2>/dev/null || echo "?")
   # Being behind is normal for up to a day: repo-sync.sh pulls at 04:00. It is
   # only a finding once the oldest missing commit has lived through a sync.

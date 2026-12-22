@@ -131,10 +131,6 @@ jobs:
         # stay on this step: on the job they would reach the service smoke
         # tests, which read the same names.
         env:
-          WEBUI_SECRET_KEY: ci
-          DISCORD_TOKEN: ci
-          DISCORD_GUILD_ID: "1"
-          DISCORD_ALLOWED_USER_IDS: "1"
           POSTGRES_PASSWORD: ci
           DESKTOP_USER: ci
           DESKTOP_PASSWORD: ci
@@ -188,6 +184,7 @@ jobs:
           ./scripts/test-deploy-plan.sh
           ./scripts/test-auto-deploy.sh
           ./scripts/test-autoheal.sh
+          ./scripts/test-stack-drift.sh
           ./scripts/test-fleet-map.sh
           ./scripts/test-look.sh
 

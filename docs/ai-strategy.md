@@ -1,7 +1,7 @@
 # AI Strategy
 
 > **Superseded 2026-11-23 (#406).** The local model and Open WebUI were removed:
-> chat happens in Claude, and the digest is rendered by code. Kept as the record
+> chat happens in Claude. The digest and its bot followed on 2026-12-22 (#506). Kept as the record
 > of why the local model existed and what it was good for.
 
 ## Goal
@@ -18,7 +18,7 @@ and wait, which loses to Claude every time.
 
 So: **synchronous → Claude. Asynchronous → local.**
 
-The `assistant` stack ([`docker/assistant/`](../docker/assistant/),
+The `assistant` stack (`docker/assistant/`, since removed,
 [TSD](design/tsd-local-llm-discord-jobs.md)) exists to make the asynchronous half
 real — it runs local jobs and pushes results to Discord, so latency stops being
 felt. Open WebUI remains for the times you genuinely want interactive chat.
@@ -75,7 +75,7 @@ which `chat.home` cannot.
   someone is *waiting* for the output. Removing it — pushing results to Discord
   instead of pulling them from a chat page — makes the existing 3B genuinely
   useful with no hardware change. Shipped as
-  [`docker/assistant/`](../docker/assistant/); see
+  `docker/assistant/` (since removed); see
   [`tsd-local-llm-discord-jobs.md`](design/tsd-local-llm-discord-jobs.md). Also
   established: anything factual is computed in Python and merely *narrated* by
   the model, and a model failure degrades to facts-only rather than to silence.

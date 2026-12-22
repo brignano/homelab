@@ -168,7 +168,7 @@ The maker's app (Resideo, for the thermostat) keeps working alongside.
 Revert this change. That puts back `networks: [homeassistant, proxy]` and
 container-name addressing in the Caddyfile, prometheus.yml and mcp-calendar.
 Then recreate `homeassistant`, `caddy`, `blackbox-exporter`, `prometheus` and
-`assistant`. HomeKit and Matter devices stop updating on a bridge, but HA keeps
+`mcp-calendar`. HomeKit and Matter devices stop updating on a bridge, but HA keeps
 their pairings, so switching back to host mode later restores them.
 
 ## Alexa
