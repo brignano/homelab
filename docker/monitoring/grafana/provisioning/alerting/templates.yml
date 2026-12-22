@@ -69,7 +69,7 @@ apiVersion: 1
 # strings formatted here. Discord renders them per-client in the reader's own
 # timezone; a time formatted in this template would be UTC, since the Grafana
 # container sets no TZ. The relative form is also the one that matters on a
-# `repeat_interval: 4h` re-send, where the question is "how long has this been
+# `repeat_interval` re-send, where the question is "how long has this been
 # broken", not "when did it start".
 #
 # Three things to know before editing:

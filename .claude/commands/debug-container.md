@@ -2,6 +2,9 @@ Diagnose a failing or unhealthy Docker container in this homelab.
 
 Ask me for the container name if I haven't provided it.
 
+On CT 100, prefer `./scripts/look.sh` (`stack`, `logs`, `job`, `metric`, `prom`):
+it only reads, never prints the environment, and runs without a prompt.
+
 Then run through this diagnostic sequence and report findings at each step:
 1. `docker ps -a --filter name=<container>` — is it running, exited, restarting?
 2. `docker logs --tail 50 <container>` — last 50 lines of logs

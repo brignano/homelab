@@ -82,6 +82,6 @@ Defaults live at the top of [`lib.sh`](lib.sh) and can be overridden with env va
 | `HL_SSH` | `root@10.0.0.201` | SSH target — the Docker LXC (LAN + Tailscale subnet route). |
 | `HL_REPO` | `/root/homelab` | Repo path **on the server**. |
 | `HL_IP` | `10.0.0.201` | Host for the `*-ip` URL fallbacks. |
-| `HL_STACKS` | `core monitoring ai proxy mcp desktops` | Boot order for `hl-up`/`hl-down`. `tunnel` is opt-in. |
+| `HL_STACKS` | `core monitoring proxy mcp desktops` | Boot order for `hl-up`/`hl-down`. `tunnel` is opt-in. |
 | `HOMELAB_DIR` | `~/Projects/homelab` | Local checkout path (where these files live). |
 | `HL_SERVER` | _(auto)_ | Force server mode: `1` runs Docker locally, `0` always SSHes. Auto-detected as Linux + docker + compose files present, so the Mac stays a client. |

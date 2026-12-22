@@ -2,8 +2,8 @@
 
 **Status:** 🚧 Phase 0 built and running (2026-10-10). **Phase 1 live
 2026-10-11:** nightly 02:30 vzdump of CT 100 to the 2 TB LUKS drive, first
-archive 30 GB in 15 min, verified. Phase 2 (offsite) built, waits on the B2
-account. First restore drill (Phase 1 step 6) not yet run. Steps:
+archive 30 GB in 15 min, verified. Phase 2 (offsite) live 2026-10-26: first
+restic upload to B2, then nightly at 03:30. First restore drill (Phase 1 step 6) not yet run. Steps:
 [`docs/runbook-backups.md`](../runbook-backups.md).
 **Goal:** Give the lab backups that can actually be restored. Today it has none
 that cover the data that matters. Then prove they restore on a schedule, and

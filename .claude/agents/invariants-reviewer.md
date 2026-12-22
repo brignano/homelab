@@ -24,7 +24,7 @@ the source wins, and say so in your report so this file gets fixed.
 2. **Load only the sources that apply.** Always `AGENTS.md`. Then the skill for
    each area touched: `alerting` for `grafana/`, `prometheus.yml`, probes,
    metrics or any scheduled script; `dashboard-visuals` for `docker/dashboard/`
-   or anything visual; `assistant-bot` for `docker/assistant/`.
+   or anything visual.
 3. **Run the checks CI runs**, the fast ones, so you report a red CI before the
    push does: `./scripts/check-observability.sh`, `./scripts/check-probes.sh`,
    `./scripts/check-dashboard.sh`, `./scripts/update-design-tokens.sh --check`,
@@ -37,15 +37,6 @@ the source wins, and say so in your report so this file gets fixed.
 
 ## Checklist
 
-**Watch lane (digest)** — `assistant-bot` skill
-
-These apply to the `docker/assistant/` digest.
-- Facts are computed and thresholded in Python, and the digest is rendered by
-  code. No model, and nothing billed per call (the retired `#ask` concierge),
-  is added back without its own issue.
-- A data failure degrades (numbers still posted, unreadable data reported) and
-  never renders as "all clear".
-
 **Scheduled jobs and alerting** — `AGENTS.md` "Alerting"; `alerting` skill
 - A new or changed cron job pings Healthchecks through `scripts/healthchecks.sh`
   (`hc_url`, never an ad-hoc `sed`), has a `.env.example` entry, and is known to
@@ -54,7 +45,9 @@ These apply to the `docker/assistant/` digest.
   fail the job.
 - Every new alert rule has a `summary` sentence with the value interpolated, and
   names its subject (`{{ $labels.stack }}`, …) rather than relying on `instance`.
-- Nothing routes `#alerts` through the assistant bot.
+- Nothing routes `#alerts` through a bot.
+- `scripts/look.sh` runs without a permission prompt: every subcommand only
+  reads, takes checked arguments, and prints no `.env` value.
 - A new blackbox probe targets a path that answers 2xx.
 
 **Deploying config** — `AGENTS.md` "Config mounts"; `.claude/commands/deploy.md`

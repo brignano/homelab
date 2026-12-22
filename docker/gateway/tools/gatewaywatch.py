@@ -14,7 +14,7 @@ the lock, the Healthchecks ping, the Discord post and the textfile metrics:
           (the free plan keeps 24 hours), and reports a sign-in from a country
           or network not seen before, a service token used from outside its
           expected source, and a burst of refused logins. It also counts
-          service tokens that expire within 30 days, for the digest.
+          service tokens that expire within 30 days, for Grafana.
 
 Both write alerts (one per line, Markdown) to --alerts and Prometheus text
 lines to --metrics, and keep their state in --state. Standard library only,
@@ -430,7 +430,7 @@ def poll(env: dict[str, str], cfg: dict[str, str], state: dict, now: float, stat
         alerts.insert(0, "**Cloudflare Access** needs a look:")
 
     # Service tokens expiring soon. Needs "Access: Service Tokens Read" on the
-    # same API token; without it the digest just leaves this number out.
+    # same API token; without it this number is just left out.
     expiring = None
     try:
         data = fetch(f"{API}/accounts/{account}/access/service_tokens?per_page=100", token)

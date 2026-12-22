@@ -244,7 +244,7 @@ each probe has changed state in the last 6h.
 | Everything `up`, messages continue | Grafana has not reloaded the provisioning | `docker compose restart grafana` |
 
 A repeating Discord message is **not** evidence of a repeating failure. One
-never-resolving alert produces a message every `repeat_interval` (4h) forever,
+never-resolving alert produces a message every `repeat_interval` (4h, or a day for a warning) forever,
 which reads as "firing constantly" and sends you looking for a flap that is not
 there.
 

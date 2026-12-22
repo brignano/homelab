@@ -9,15 +9,18 @@ Lessons this lab paid for. Each rule names the failure that taught it; keep that
 when you add one, because the reason is what lets the next person tell whether
 the rule still applies.
 
-**Nothing that runs on CT 100 can tell you CT 100 is down.** Grafana and the
-assistant bot both live on the machine they watch, so a dead host is silent.
+**Nothing that runs on CT 100 can tell you CT 100 is down.** Grafana lives on
+the machine it watches, so a dead host is silent.
 That gap is closed from outside by `scripts/heartbeat.sh` — a dead man's switch
 that pings Healthchecks.io from cron, so *silence* is the signal. See
 [`docs/design/tsd-alerting-off-box.md`](../../../docs/design/tsd-alerting-off-box.md).
 
 - `#alerts` in Discord is fed by **webhooks only** (Grafana + Healthchecks),
-  never by the assistant bot — routing through the bot would reintroduce the
+  never by a bot — a bot would reintroduce the
   dependency the design removes.
+- **`severity` decides how often an unfixed alert repeats** (`policies.yml`):
+  `warning` daily, `critical` and anything unlabelled every 4h. Use `critical`
+  only when waiting a day costs something.
 - **Discord is the only delivery path.** ntfy was removed once Discord covered
   the same ground; `DISCORD_ALERT_WEBHOOK` is therefore `:?required` in
   `docker/monitoring/docker-compose.yml` so the stack cannot start unable to
@@ -42,15 +45,7 @@ that pings Healthchecks.io from cron, so *silence* is the signal. See
   a value that is not a plausible ping URL counts as unset, a failed ping is
   reported rather than swallowed, and both leave `homelab_healthchecks_ping_success`
   behind for `hl-hc-ping-failing` to alert on. Read a ping URL through
-  `hc_url`, never with an ad-hoc `sed`. The assistant's digest is watched
-  differently, and deliberately: it writes a timestamp
-  ([`app/stamp.py`](../../../docker/assistant/app/stamp.py)) that `heartbeat.sh` reads
-  from the host into `homelab_digest_timestamp_seconds`, with
-  `hl-digest-missing` alerting past 25h. No fourth external check — the
-  box-being-down case is already watched from outside by `heartbeat.sh`
-  itself, and what is left (bot up, schedule not firing) is narrow enough to
-  see from inside. Only the **scheduled** run records it: an on-demand
-  `/digest` would refresh the clock and hide a schedule that had stopped.
+  `hc_url`, never with an ad-hoc `sed`.
 - **A job that detects something must leave the result behind, not just report
   it.** Discord answers "does this need me now" and is read once; a time series
   answers "is it still true", "how long has it been true" and "did the fix

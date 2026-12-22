@@ -81,11 +81,6 @@ jobs:
             compose:
               - *ci
               - "docker/*/docker-compose.yml"
-            assistant:
-              - *ci
-              - "docker/assistant/**"
-              # smoke.py checks the sources heartbeat.sh publishes.
-              - "scripts/heartbeat.sh"
             mcp_calendar:
               - *ci
               - "docker/mcp-calendar/**"
@@ -114,7 +109,7 @@ jobs:
           ALL: ${{ github.event_name != 'pull_request' }}
           CHANGES: ${{ toJSON(steps.changes.outputs) }}
         run: |
-          for k in config assistant mcp_calendar gateway clipreview proxy ansible renovate; do
+          for k in config mcp_calendar gateway clipreview proxy ansible renovate; do
             if [ "$ALL" = true ]; then v=true
             else v=$(printf '%s' "$CHANGES" | python3 -c "import json,sys; print(json.load(sys.stdin).get('$k','false'))")
             fi
@@ -136,10 +131,6 @@ jobs:
         # stay on this step: on the job they would reach the service smoke
         # tests, which read the same names.
         env:
-          WEBUI_SECRET_KEY: ci
-          DISCORD_TOKEN: ci
-          DISCORD_GUILD_ID: "1"
-          DISCORD_ALLOWED_USER_IDS: "1"
           POSTGRES_PASSWORD: ci
           DESKTOP_USER: ci
           DESKTOP_PASSWORD: ci
@@ -195,6 +186,7 @@ jobs:
           ./scripts/test-autoheal.sh
           ./scripts/test-stack-drift.sh
           ./scripts/test-fleet-map.sh
+          ./scripts/test-look.sh
 
       - name: "scripts: python helpers compile"
         # Two scripts reach for python where sh would be unreadable — the token
@@ -289,7 +281,7 @@ jobs:
         run: ./scripts/check-probes.sh
 
       - uses: actions/setup-python@v5
-        if: ${{ !cancelled() && (steps.run.outputs.assistant == 'true' || steps.run.outputs.mcp_calendar == 'true' || steps.run.outputs.gateway == 'true' || steps.run.outputs.clipreview == 'true' || steps.run.outputs.ansible == 'true') }}
+        if: ${{ !cancelled() && (steps.run.outputs.mcp_calendar == 'true' || steps.run.outputs.gateway == 'true' || steps.run.outputs.clipreview == 'true' || steps.run.outputs.ansible == 'true') }}
         with:
           # 3.12 matches the Dockerfiles (the last listed is the default
           # `python`); 3.11 is what the box's own python3 is (Debian 12), for
@@ -299,22 +291,6 @@ jobs:
             3.12
 
       # ── python services: each in its own venv so pins never collide ──
-
-      - name: "assistant: install pinned dependencies"
-        if: ${{ !cancelled() && steps.run.outputs.assistant == 'true' }}
-        working-directory: docker/assistant
-        run: |
-          python -m venv "$RUNNER_TEMP/venv-assistant"
-          "$RUNNER_TEMP/venv-assistant/bin/pip" install -q --disable-pip-version-check -r requirements.txt
-
-      - name: "assistant: offline smoke tests"
-        # Pure and offline: no Discord, no Prometheus. Asserts the
-        # invariants that have broken before — see tests/smoke.py.
-        if: ${{ !cancelled() && steps.run.outputs.assistant == 'true' }}
-        working-directory: docker/assistant
-        run: |
-          "$RUNNER_TEMP/venv-assistant/bin/python" tests/smoke.py
-          "$RUNNER_TEMP/venv-assistant/bin/python" -m compileall -q app tests
 
       - name: "mcp-calendar: install pinned dependencies"
         if: ${{ !cancelled() && steps.run.outputs.mcp_calendar == 'true' }}

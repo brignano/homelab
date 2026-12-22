@@ -7,9 +7,8 @@
 # Why this exists
 # ---------------
 # Every other alerting path in this lab runs ON the machine it watches:
-# Grafana evaluates the rules and fires the Discord webhook, and the assistant
-# bot posts the digest — all inside CT 100. When the box goes down, both go down
-# with it and nothing tells you. A monitoring system cannot report its own
+# Grafana evaluates the rules and fires the Discord webhook, inside CT 100. When
+# the box goes down, Grafana goes down with it and nothing tells you. A monitoring system cannot report its own
 # death.
 #
 # So this inverts the logic. The box pings OUT on a schedule and Healthchecks
@@ -33,7 +32,7 @@
 #
 #   Is every container this repo declares actually running? cAdvisor reports on
 #   containers that exist. It has nothing to say about one that should exist and
-#   does not — which is the shape of an assistant bot that died, or a stack
+#   does not — which is the shape of a container that died, or a stack
 #   somebody brought down to debug and never brought back. Blackbox covers seven
 #   endpoints; this covers all of them, including the ones with no port to probe.
 #
@@ -76,8 +75,6 @@ OPTIONAL_CONTAINERS="${HL_OPTIONAL_CONTAINERS:-kali-linux cloudflared}"
 # Stacks that only become required once they are set up on this box, i.e. once
 # docker/<stack>/.env exists. See the inventory loop below.
 SETUP_GATED_STACKS="${HL_SETUP_GATED_STACKS:-jellyfin matterbridge downloads epg gateway}"
-# Written by the assistant after each scheduled digest; see app/stamp.py.
-DIGEST_STAMP="${HL_DIGEST_STAMP:-/var/lib/homelab/assistant/last-digest}"
 # Written by the TV guide grabber in docker/epg/; see the guide metric below.
 EPG_GUIDE="${HL_EPG_GUIDE:-/var/lib/homelab/epg/guide.xml}"
 EPG_PLAYLIST="${HL_EPG_PLAYLIST:-/var/lib/homelab/epg/playlist.m3u}"
@@ -168,49 +165,6 @@ publish_metrics() {
     metric homelab_cron_job_installed "$_installed" "$(metric_kv job "$_job")"
   done
 
-  # When the assistant last posted a SCHEDULED digest. The bot writes this;
-  # this job only reads it, which is the point: the digest cannot report never
-  # having run, and a missing digest looks exactly like a quiet morning.
-  #
-  # Read from the host path rather than out of the container, so it still
-  # answers while the bot is stopped — which is precisely when the alert should
-  # be able to fire. Absent is a legitimate answer (a fresh install has posted
-  # nothing yet, and DIGEST_ENABLED=false clears it deliberately), so publish
-  # nothing rather than a zero: `hl-digest-missing` would read a zero as 1970
-  # and page about a 490,000-hour-old digest.
-  if [ -r "$DIGEST_STAMP" ]; then
-    _digest_ts=$(head -c 32 "$DIGEST_STAMP" 2>/dev/null | tr -dc '0-9' || true)
-    if [ -n "$_digest_ts" ] && [ "$_digest_ts" -gt 0 ] 2>/dev/null; then
-      metric_help homelab_digest_timestamp_seconds gauge \
-        "Unix time of the last scheduled homelab digest that posted"
-      metric homelab_digest_timestamp_seconds "$_digest_ts"
-    fi
-  fi
-
-  # When the digest last READ each of its sources (the "Today" section: Google
-  # calendar and mail; Home Assistant states as "home" and its calendars as
-  # "ha-calendar"), for hl-google-stale, whose uid predates Home Assistant.
-  # Same rules as the digest stamp, for the same reasons. The
-  # bot writes one file per enabled source, armed at startup so a sign-in that
-  # never worked still ages into an alert. An absent file means the source is
-  # off, and publishes nothing.
-  # See docker/assistant/app/day.py and docs/design/tsd-personal-assistant.md.
-  _state_dir=$(dirname "$DIGEST_STAMP")
-  _source_help=0
-  for _source in calendar mail home ha-calendar; do
-    _f="$_state_dir/source-$_source"
-    [ -r "$_f" ] || continue
-    _ts=$(head -c 32 "$_f" 2>/dev/null | tr -dc '0-9' || true)
-    if [ -n "$_ts" ] && [ "$_ts" -gt 0 ] 2>/dev/null; then
-      if [ "$_source_help" -eq 0 ]; then
-        metric_help homelab_assistant_source_timestamp_seconds gauge \
-          "Unix time the digest last read this source (Google, Home Assistant) successfully"
-        _source_help=1
-      fi
-      metric homelab_assistant_source_timestamp_seconds "$_ts" "$(metric_kv source "$_source")"
-    fi
-  done
-
   # Whether the iGPU Jellyfin transcodes with is still in CT 100. A host kernel
   # update or a lost `dev0` line in /etc/pve/lxc/100.conf takes the device away
   # without stopping anything; the next time Jellyfin restarts it either fails
@@ -237,7 +191,7 @@ publish_metrics() {
   # When the TV guide was last written. The grab is scheduled inside the epg
   # container (pm2), where cron and install-cron.sh cannot see it, so the file's
   # age is its dead man's switch: hl-epg-stale fires when it stops changing.
-  # Read from the host, like the digest stamp, so it still answers while the
+  # Read from the host, so it still answers while the
   # container is down.
   #
   # Only once the stack is set up (its .env exists). Until the first grab

@@ -10,3 +10,4 @@ reasoning and the rejected alternatives live in the linked TSD in
 | [0002](0002-secure-gateway.md) | Expose endpoints only through one gateway: Access, tunnel, origin token checks | [`tsd-secure-gateway.md`](../docs/design/tsd-secure-gateway.md) | #360 |
 | [0003](0003-alexa-assist.md) | Ask Home Assistant's Claude-powered Assist through a private Alexa skill, via the secure gateway | [`tsd-alexa-assist.md`](../docs/design/tsd-alexa-assist.md) | #363 |
 | [0004](0004-sift-clip-review.md) | Brand the photo and clip review as Sift; one bar, a Filter sheet and select menus from the design system | [wireframe](https://claude.ai/artifact/T7ybSu1pAR4RkjL5qQDYzb) | #477 |
+| [0005](0005-fewer-reports.md) | Fewer reports: no daily digest, warnings repeat daily, one script that runs without asking | in the ADR | #506 |

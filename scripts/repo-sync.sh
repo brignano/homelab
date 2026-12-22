@@ -24,7 +24,7 @@
 # The right question differs by how the code got there, so the check does too —
 # decided per CONTAINER, by whether the image it runs was built here or pulled:
 #
-#   built here (caddy, assistant)  ->  compare against the IMAGE's creation
+#   built here (caddy, clipreview) ->  compare against the IMAGE's creation
 #       time, which is the build time. A restart does not rebuild, so container
 #       start time would report fresh while the image is stale — exactly the
 #       case worth catching, since a host reboot restarts everything without

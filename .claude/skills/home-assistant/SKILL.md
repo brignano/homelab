@@ -17,8 +17,8 @@ short list of things that are easy to get wrong.
   `up -d --force-recreate homeassistant`, never `restart`.
 - **Everything else is UI state in the `homeassistant_config` volume:**
   integrations, users, areas, automations made in the UI, `scripts.yaml`
-  (Tesla and Jax reports), HACS and its integrations. None of it is in git and
-  there are no backups yet, so never suggest a step that wipes the volume.
+  (Tesla and Jax reports), HACS and its integrations. None of it is in git, and
+  restoring its backup is untested, so never suggest a step that wipes the volume.
 - **Dashboards are pasted, not read.** `dashboards/home.yaml` is the source you
   paste into the Raw configuration editor. When the UI version changes, copy it
   back into the file.
@@ -35,7 +35,7 @@ short list of things that are easy to get wrong.
 - **Never on the Cloudflare Tunnel.** HA is LAN and tailnet only, which rules
   out any route that needs public HTTPS (a self-built Alexa skill, Lambda).
 - **No HA token is read-only.** Each reader gets its own non-admin user
-  (`digest`, and one per other reader) and long-lived token, kept in that stack's `.env`.
+  and long-lived token, kept in that stack's `.env`.
 - **IP banning sees every tailnet device as one address** (Tailscale SNATs on
   the Proxmox host), so keep the threshold at 10 or more.
 

@@ -1,33 +1,81 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<svg width="1443.00pt" height="1146.00pt" viewBox="0.00 0.00 1443.00 1146.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<svg width="1465.00pt" height="1344.00pt" viewBox="0.00 0.00 1465.00 1344.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
 <defs><pattern id="dw-grid" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="0.9" fill="#cbcbce"/></pattern></defs>
-<rect class="dw-canvas" width="1443.00" height="1146.00" fill="#fafafb"/>
-<rect class="dw-canvas" width="1443.00" height="1146.00" fill="url(#dw-grid)"/>
+<rect class="dw-canvas" width="1465.00" height="1344.00" fill="#fafafb"/>
+<rect class="dw-canvas" width="1465.00" height="1344.00" fill="url(#dw-grid)"/>
 <g transform="translate(0.00 0.00)">
-<g id="t0-graph0" class="graph" transform="scale(1 1) rotate(0) translate(21.6 524.6)">
+<g id="t0-graph0" class="graph" transform="scale(1 1) rotate(0) translate(21.6 128.8)">
 <title>homelab</title>
-<g id="t0-clust1" class="cluster">
+<g id="t0-edge1" class="edge">
+<title>worker/claude&#45;relay&#45;&gt;d1/f9ce9a08&#45;b0f5&#45;43dc&#45;a42e&#45;c0d08b7c51a5</title>
+<path fill="none" stroke="#6b6b73" stroke-width="1.1" d="M242.78,-20.6C260.83,-20.6 279.46,-20.6 297.52,-20.6"/>
+<polygon fill="#6b6b73" stroke="#6b6b73" stroke-width="1.1" points="297.12,-23.05 304.12,-20.6 297.12,-18.15 297.12,-23.05"/>
+<text xml:space="preserve" text-anchor="middle" x="274.4" y="-23" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace" font-size="8.00" fill="#52525b">DB</text>
+</g>
+<g id="t0-edge2" class="edge">
+<title>worker/phone&#45;status&#45;&gt;kv/8f40561ac1cd4fae8adeb69e194b1eb0</title>
+<path fill="none" stroke="#6b6b73" stroke-width="1.1" d="M207.97,-86.6C239.79,-86.6 276.31,-86.6 309.91,-86.6"/>
+<polygon fill="#6b6b73" stroke="#6b6b73" stroke-width="1.1" points="309.72,-89.05 316.72,-86.6 309.72,-84.15 309.72,-89.05"/>
+</g>
+<!-- d1/f9ce9a08&#45;b0f5&#45;43dc&#45;a42e&#45;c0d08b7c51a5 -->
+<g id="t0-node1" class="node">
+<title>d1/f9ce9a08&#45;b0f5&#45;43dc&#45;a42e&#45;c0d08b7c51a5</title>
+<path fill="#ffffff" stroke="#cbcbce" d="M520.8,-41.2C520.8,-41.2 318.2,-41.2 318.2,-41.2 312.2,-41.2 306.2,-35.2 306.2,-29.2 306.2,-29.2 306.2,-12 306.2,-12 306.2,-6 312.2,0 318.2,0 318.2,0 520.8,0 520.8,0 526.8,0 532.8,-6 532.8,-12 532.8,-12 532.8,-29.2 532.8,-29.2 532.8,-35.2 526.8,-41.2 520.8,-41.2"/>
+<g class="driftwood-icon" transform="translate(318 -30.2) scale(0.83)" fill="none" stroke="#52525b" color="#52525b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6" rx="8" ry="3.2"/><path d="M4 6v12c0 1.8 3.6 3.2 8 3.2s8-1.4 8-3.2V6"/><path d="M4 12c0 1.8 3.6 3.2 8 3.2s8-1.4 8-3.2"/></g>
+<text xml:space="preserve" text-anchor="start" x="347" y="-24.1" font-family="Helvetica,sans&#45;Serif" font-weight="bold" font-size="11.00" fill="#111114">d1 database · claude&#45;relay</text>
+<text xml:space="preserve" text-anchor="start" x="347" y="-9.8" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace" font-size="8.00" fill="#52525b">cloudflare_d1_database</text>
+</g>
+<!-- kv/8f40561ac1cd4fae8adeb69e194b1eb0 -->
+<g id="t0-node2" class="node">
+<title>kv/8f40561ac1cd4fae8adeb69e194b1eb0</title>
+<path fill="#ffffff" stroke="#cbcbce" d="M508.21,-107.2C508.21,-107.2 330.79,-107.2 330.79,-107.2 324.79,-107.2 318.79,-101.2 318.79,-95.2 318.79,-95.2 318.79,-78 318.79,-78 318.79,-72 324.79,-66 330.79,-66 330.79,-66 508.21,-66 508.21,-66 514.21,-66 520.21,-72 520.21,-78 520.21,-78 520.21,-95.2 520.21,-95.2 520.21,-101.2 514.21,-107.2 508.21,-107.2"/>
+<g class="driftwood-icon" transform="translate(330.59 -96.2) scale(0.83)" fill="none" stroke="#52525b" color="#52525b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6.2" rx="8" ry="2.6"/><path d="M4 6.2 5.9 19a6.2 6.2 0 0 0 12.2 0L20 6.2"/></g>
+<text xml:space="preserve" text-anchor="start" x="359.59" y="-90.1" font-family="Helvetica,sans&#45;Serif" font-weight="bold" font-size="11.00" fill="#111114">STATUS</text>
+<text xml:space="preserve" text-anchor="start" x="359.59" y="-75.8" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace" font-size="8.00" fill="#52525b">cloudflare_workers_kv_namespace</text>
+</g>
+<!-- worker/claude&#45;relay -->
+<g id="t0-node3" class="node">
+<title>worker/claude&#45;relay</title>
+<path fill="#ffffff" stroke="#cbcbce" d="M230.6,-41.2C230.6,-41.2 12,-41.2 12,-41.2 6,-41.2 0,-35.2 0,-29.2 0,-29.2 0,-12 0,-12 0,-6 6,0 12,0 12,0 230.6,0 230.6,0 236.6,0 242.6,-6 242.6,-12 242.6,-12 242.6,-29.2 242.6,-29.2 242.6,-35.2 236.6,-41.2 230.6,-41.2"/>
+<g class="driftwood-icon" transform="translate(11.8 -30.2) scale(0.83)" fill="none" stroke="#52525b" color="#52525b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13.6 2.4 5.2 13.6h5.6L10.4 21.6l8.4-11.2h-5.6Z"/></g>
+<text xml:space="preserve" text-anchor="start" x="40.8" y="-24.1" font-family="Helvetica,sans&#45;Serif" font-weight="bold" font-size="11.00" fill="#111114">workers script · claude&#45;relay</text>
+<text xml:space="preserve" text-anchor="start" x="40.8" y="-9.8" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace" font-size="8.00" fill="#52525b">cloudflare_workers_script</text>
+</g>
+<!-- worker/phone&#45;status -->
+<g id="t0-node4" class="node">
+<title>worker/phone&#45;status</title>
+<path fill="#ffffff" stroke="#cbcbce" d="M195.61,-107.2C195.61,-107.2 46.99,-107.2 46.99,-107.2 40.99,-107.2 34.99,-101.2 34.99,-95.2 34.99,-95.2 34.99,-78 34.99,-78 34.99,-72 40.99,-66 46.99,-66 46.99,-66 195.61,-66 195.61,-66 201.61,-66 207.61,-72 207.61,-78 207.61,-78 207.61,-95.2 207.61,-95.2 207.61,-101.2 201.61,-107.2 195.61,-107.2"/>
+<g class="driftwood-icon" transform="translate(46.79 -96.2) scale(0.83)" fill="none" stroke="#52525b" color="#52525b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13.6 2.4 5.2 13.6h5.6L10.4 21.6l8.4-11.2h-5.6Z"/></g>
+<text xml:space="preserve" text-anchor="start" x="75.79" y="-90.1" font-family="Helvetica,sans&#45;Serif" font-weight="bold" font-size="11.00" fill="#111114">phone&#45;status</text>
+<text xml:space="preserve" text-anchor="start" x="75.79" y="-75.8" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace" font-size="8.00" fill="#52525b">cloudflare_workers_script</text>
+</g>
+</g>
+</g>
+<g transform="translate(604.00 0.00)">
+<g id="t1-graph0" class="graph" transform="scale(1 1) rotate(0) translate(21.6 524.6)">
+<title>homelab</title>
+<g id="t1-clust1" class="cluster">
 <title>cluster_0</title>
 <path fill="#dde9f6" stroke="#acccee" d="M20,-8C20,-8 376.2,-8 376.2,-8 382.2,-8 388.2,-14 388.2,-20 388.2,-20 388.2,-483 388.2,-483 388.2,-489 382.2,-495 376.2,-495 376.2,-495 20,-495 20,-495 14,-495 8,-489 8,-483 8,-483 8,-20 8,-20 8,-14 14,-8 20,-8"/>
 <text xml:space="preserve" text-anchor="start" x="16" y="-483" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace" font-size="8.00" fill="#52525b">monitoring</text>
 </g>
-<g id="t0-edge1" class="edge">
+<g id="t1-edge1" class="edge">
 <title>monitoring/alloy&#45;&gt;monitoring/loki</title>
 <path fill="none" stroke="#6b6b73" stroke-width="1.1" d="M170.43,-65.43C191.89,-72.55 216.12,-80.58 238.19,-87.89"/>
 <polygon fill="#6b6b73" stroke="#6b6b73" stroke-width="1.1" points="237.22,-90.15 244.64,-90.03 238.76,-85.5 237.22,-90.15"/>
 </g>
-<g id="t0-edge2" class="edge">
+<g id="t1-edge2" class="edge">
 <title>monitoring/grafana&#45;&gt;monitoring/loki</title>
 <path fill="none" stroke="#6b6b73" stroke-width="1.1" d="M168.29,-222.04C176.33,-218.42 184.31,-214.39 191.6,-210 225.44,-189.61 259.28,-159.42 281.66,-137.75"/>
 <polygon fill="#6b6b73" stroke="#6b6b73" stroke-width="1.1" points="283.19,-139.68 286.47,-133.04 279.76,-136.18 283.19,-139.68"/>
 </g>
-<g id="t0-edge3" class="edge">
+<g id="t1-edge3" class="edge">
 <title>monitoring/grafana&#45;&gt;monitoring/prometheus</title>
 <path fill="none" stroke="#6b6b73" stroke-width="1.1" d="M170.43,-243C191.4,-243 215.01,-243 236.67,-243"/>
 <polygon fill="#6b6b73" stroke="#6b6b73" stroke-width="1.1" points="236.52,-245.45 243.52,-243 236.52,-240.55 236.52,-245.45"/>
 </g>
 <!-- monitoring/alloy -->
-<g id="t0-node1" class="node">
+<g id="t1-node1" class="node">
 <title>monitoring/alloy</title>
 <path fill="#ffffff" stroke="#cbcbce" d="M158.11,-65.6C158.11,-65.6 57.49,-65.6 57.49,-65.6 51.49,-65.6 45.49,-59.6 45.49,-53.6 45.49,-53.6 45.49,-36.4 45.49,-36.4 45.49,-30.4 51.49,-24.4 57.49,-24.4 57.49,-24.4 158.11,-24.4 158.11,-24.4 164.11,-24.4 170.11,-30.4 170.11,-36.4 170.11,-36.4 170.11,-53.6 170.11,-53.6 170.11,-59.6 164.11,-65.6 158.11,-65.6"/>
 <g class="driftwood-icon" transform="translate(57.29 -54.6) scale(0.83)" fill="none" stroke="#52525b" color="#52525b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6 20.6 7v10L12 21.4 3.4 17V7Z"/><path d="M8.4 12h7.2M12 8.4v7.2"/></g>
@@ -35,7 +83,7 @@
 <text xml:space="preserve" text-anchor="start" x="86.29" y="-34.2" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace" font-size="8.00" fill="#52525b">Compose service</text>
 </g>
 <!-- monitoring/loki -->
-<g id="t0-node5" class="node">
+<g id="t1-node5" class="node">
 <title>monitoring/loki</title>
 <path fill="#ffffff" stroke="#cbcbce" d="M359.21,-131.6C359.21,-131.6 258.59,-131.6 258.59,-131.6 252.59,-131.6 246.59,-125.6 246.59,-119.6 246.59,-119.6 246.59,-102.4 246.59,-102.4 246.59,-96.4 252.59,-90.4 258.59,-90.4 258.59,-90.4 359.21,-90.4 359.21,-90.4 365.21,-90.4 371.21,-96.4 371.21,-102.4 371.21,-102.4 371.21,-119.6 371.21,-119.6 371.21,-125.6 365.21,-131.6 359.21,-131.6"/>
 <g class="driftwood-icon" transform="translate(258.39 -120.6) scale(0.83)" fill="none" stroke="#52525b" color="#52525b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6 20.6 7v10L12 21.4 3.4 17V7Z"/><path d="M8.4 12h7.2M12 8.4v7.2"/></g>
@@ -43,7 +91,7 @@
 <text xml:space="preserve" text-anchor="start" x="287.39" y="-100.2" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace" font-size="8.00" fill="#52525b">Compose service</text>
 </g>
 <!-- monitoring/blackbox&#45;exporter -->
-<g id="t0-node2" class="node">
+<g id="t1-node2" class="node">
 <title>monitoring/blackbox&#45;exporter</title>
 <path fill="#ffffff" stroke="#cbcbce" d="M179.6,-131.6C179.6,-131.6 36,-131.6 36,-131.6 30,-131.6 24,-125.6 24,-119.6 24,-119.6 24,-102.4 24,-102.4 24,-96.4 30,-90.4 36,-90.4 36,-90.4 179.6,-90.4 179.6,-90.4 185.6,-90.4 191.6,-96.4 191.6,-102.4 191.6,-102.4 191.6,-119.6 191.6,-119.6 191.6,-125.6 185.6,-131.6 179.6,-131.6"/>
 <g class="driftwood-icon" transform="translate(35.8 -120.6) scale(0.83)" fill="none" stroke="#52525b" color="#52525b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6 20.6 7v10L12 21.4 3.4 17V7Z"/><path d="M8.4 12h7.2M12 8.4v7.2"/></g>
@@ -51,7 +99,7 @@
 <text xml:space="preserve" text-anchor="start" x="64.8" y="-100.2" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace" font-size="8.00" fill="#52525b">Compose service</text>
 </g>
 <!-- monitoring/cadvisor -->
-<g id="t0-node3" class="node">
+<g id="t1-node3" class="node">
 <title>monitoring/cadvisor</title>
 <path fill="#ffffff" stroke="#cbcbce" d="M158.11,-197.6C158.11,-197.6 57.49,-197.6 57.49,-197.6 51.49,-197.6 45.49,-191.6 45.49,-185.6 45.49,-185.6 45.49,-168.4 45.49,-168.4 45.49,-162.4 51.49,-156.4 57.49,-156.4 57.49,-156.4 158.11,-156.4 158.11,-156.4 164.11,-156.4 170.11,-162.4 170.11,-168.4 170.11,-168.4 170.11,-185.6 170.11,-185.6 170.11,-191.6 164.11,-197.6 158.11,-197.6"/>
 <g class="driftwood-icon" transform="translate(57.29 -186.6) scale(0.83)" fill="none" stroke="#52525b" color="#52525b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6 20.6 7v10L12 21.4 3.4 17V7Z"/><path d="M8.4 12h7.2M12 8.4v7.2"/></g>
@@ -59,7 +107,7 @@
 <text xml:space="preserve" text-anchor="start" x="86.29" y="-166.2" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace" font-size="8.00" fill="#52525b">Compose service</text>
 </g>
 <!-- monitoring/grafana -->
-<g id="t0-node4" class="node">
+<g id="t1-node4" class="node">
 <title>monitoring/grafana</title>
 <path fill="#ffffff" stroke="#cbcbce" d="M158.11,-263.6C158.11,-263.6 57.49,-263.6 57.49,-263.6 51.49,-263.6 45.49,-257.6 45.49,-251.6 45.49,-251.6 45.49,-234.4 45.49,-234.4 45.49,-228.4 51.49,-222.4 57.49,-222.4 57.49,-222.4 158.11,-222.4 158.11,-222.4 164.11,-222.4 170.11,-228.4 170.11,-234.4 170.11,-234.4 170.11,-251.6 170.11,-251.6 170.11,-257.6 164.11,-263.6 158.11,-263.6"/>
 <g class="driftwood-icon" transform="translate(57.29 -252.6) scale(0.83)" fill="none" stroke="#52525b" color="#52525b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6 20.6 7v10L12 21.4 3.4 17V7Z"/><path d="M8.4 12h7.2M12 8.4v7.2"/></g>
@@ -67,7 +115,7 @@
 <text xml:space="preserve" text-anchor="start" x="86.29" y="-232.2" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace" font-size="8.00" fill="#52525b">Compose service</text>
 </g>
 <!-- monitoring/prometheus -->
-<g id="t0-node8" class="node">
+<g id="t1-node8" class="node">
 <title>monitoring/prometheus</title>
 <path fill="#ffffff" stroke="#cbcbce" d="M360.2,-263.6C360.2,-263.6 257.6,-263.6 257.6,-263.6 251.6,-263.6 245.6,-257.6 245.6,-251.6 245.6,-251.6 245.6,-234.4 245.6,-234.4 245.6,-228.4 251.6,-222.4 257.6,-222.4 257.6,-222.4 360.2,-222.4 360.2,-222.4 366.2,-222.4 372.2,-228.4 372.2,-234.4 372.2,-234.4 372.2,-251.6 372.2,-251.6 372.2,-257.6 366.2,-263.6 360.2,-263.6"/>
 <g class="driftwood-icon" transform="translate(257.4 -252.6) scale(0.83)" fill="none" stroke="#52525b" color="#52525b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6 20.6 7v10L12 21.4 3.4 17V7Z"/><path d="M8.4 12h7.2M12 8.4v7.2"/></g>
@@ -75,7 +123,7 @@
 <text xml:space="preserve" text-anchor="start" x="286.4" y="-232.2" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace" font-size="8.00" fill="#52525b">Compose service</text>
 </g>
 <!-- monitoring/node&#45;exporter -->
-<g id="t0-node6" class="node">
+<g id="t1-node6" class="node">
 <title>monitoring/node&#45;exporter</title>
 <path fill="#ffffff" stroke="#cbcbce" d="M166.1,-329.6C166.1,-329.6 49.5,-329.6 49.5,-329.6 43.5,-329.6 37.5,-323.6 37.5,-317.6 37.5,-317.6 37.5,-300.4 37.5,-300.4 37.5,-294.4 43.5,-288.4 49.5,-288.4 49.5,-288.4 166.1,-288.4 166.1,-288.4 172.1,-288.4 178.1,-294.4 178.1,-300.4 178.1,-300.4 178.1,-317.6 178.1,-317.6 178.1,-323.6 172.1,-329.6 166.1,-329.6"/>
 <g class="driftwood-icon" transform="translate(49.3 -318.6) scale(0.83)" fill="none" stroke="#52525b" color="#52525b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6 20.6 7v10L12 21.4 3.4 17V7Z"/><path d="M8.4 12h7.2M12 8.4v7.2"/></g>
@@ -83,7 +131,7 @@
 <text xml:space="preserve" text-anchor="start" x="78.3" y="-298.2" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace" font-size="8.00" fill="#52525b">Compose service</text>
 </g>
 <!-- monitoring/postgres&#45;exporter -->
-<g id="t0-node7" class="node">
+<g id="t1-node7" class="node">
 <title>monitoring/postgres&#45;exporter</title>
 <path fill="#ffffff" stroke="#cbcbce" d="M179.1,-395.6C179.1,-395.6 36.5,-395.6 36.5,-395.6 30.5,-395.6 24.5,-389.6 24.5,-383.6 24.5,-383.6 24.5,-366.4 24.5,-366.4 24.5,-360.4 30.5,-354.4 36.5,-354.4 36.5,-354.4 179.1,-354.4 179.1,-354.4 185.1,-354.4 191.1,-360.4 191.1,-366.4 191.1,-366.4 191.1,-383.6 191.1,-383.6 191.1,-389.6 185.1,-395.6 179.1,-395.6"/>
 <g class="driftwood-icon" transform="translate(36.3 -384.6) scale(0.83)" fill="none" stroke="#52525b" color="#52525b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6 20.6 7v10L12 21.4 3.4 17V7Z"/><path d="M8.4 12h7.2M12 8.4v7.2"/></g>
@@ -91,7 +139,7 @@
 <text xml:space="preserve" text-anchor="start" x="65.3" y="-364.2" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace" font-size="8.00" fill="#52525b">Compose service</text>
 </g>
 <!-- monitoring/pve&#45;exporter -->
-<g id="t0-node9" class="node">
+<g id="t1-node9" class="node">
 <title>monitoring/pve&#45;exporter</title>
 <path fill="#ffffff" stroke="#cbcbce" d="M162.1,-461.6C162.1,-461.6 53.5,-461.6 53.5,-461.6 47.5,-461.6 41.5,-455.6 41.5,-449.6 41.5,-449.6 41.5,-432.4 41.5,-432.4 41.5,-426.4 47.5,-420.4 53.5,-420.4 53.5,-420.4 162.1,-420.4 162.1,-420.4 168.1,-420.4 174.1,-426.4 174.1,-432.4 174.1,-432.4 174.1,-449.6 174.1,-449.6 174.1,-455.6 168.1,-461.6 162.1,-461.6"/>
 <g class="driftwood-icon" transform="translate(53.3 -450.6) scale(0.83)" fill="none" stroke="#52525b" color="#52525b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6 20.6 7v10L12 21.4 3.4 17V7Z"/><path d="M8.4 12h7.2M12 8.4v7.2"/></g>
@@ -100,21 +148,21 @@
 </g>
 </g>
 </g>
-<g transform="translate(467.00 0.00)">
-<g id="t1-graph0" class="graph" transform="scale(1 1) rotate(0) translate(21.6 458.6)">
+<g transform="translate(1071.00 0.00)">
+<g id="t2-graph0" class="graph" transform="scale(1 1) rotate(0) translate(21.6 458.6)">
 <title>homelab</title>
-<g id="t1-clust1" class="cluster">
+<g id="t2-clust1" class="cluster">
 <title>cluster_0</title>
 <path fill="#dde9f6" stroke="#acccee" d="M20,-8C20,-8 331.22,-8 331.22,-8 337.22,-8 343.22,-14 343.22,-20 343.22,-20 343.22,-417 343.22,-417 343.22,-423 337.22,-429 331.22,-429 331.22,-429 20,-429 20,-429 14,-429 8,-423 8,-417 8,-417 8,-20 8,-20 8,-14 14,-8 20,-8"/>
 <text xml:space="preserve" text-anchor="start" x="16" y="-417" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace" font-size="8.00" fill="#52525b">downloads</text>
 </g>
-<g id="t1-edge1" class="edge">
+<g id="t2-edge1" class="edge">
 <title>downloads/qbittorrent&#45;&gt;downloads/gluetun</title>
 <path fill="none" stroke="#6b6b73" stroke-width="1.1" d="M149.08,-243C163.46,-243 178.88,-243 193.61,-243"/>
 <polygon fill="#6b6b73" stroke="#6b6b73" stroke-width="1.1" points="193.52,-245.45 200.52,-243 193.52,-240.55 193.52,-245.45"/>
 </g>
 <!-- downloads/cleanuparr -->
-<g id="t1-node1" class="node">
+<g id="t2-node1" class="node">
 <title>downloads/cleanuparr</title>
 <path fill="#ffffff" stroke="#cbcbce" d="M136.61,-65.6C136.61,-65.6 36,-65.6 36,-65.6 30,-65.6 24,-59.6 24,-53.6 24,-53.6 24,-36.4 24,-36.4 24,-30.4 30,-24.4 36,-24.4 36,-24.4 136.61,-24.4 136.61,-24.4 142.61,-24.4 148.61,-30.4 148.61,-36.4 148.61,-36.4 148.61,-53.6 148.61,-53.6 148.61,-59.6 142.61,-65.6 136.61,-65.6"/>
 <g class="driftwood-icon" transform="translate(35.8 -54.6) scale(0.83)" fill="none" stroke="#52525b" color="#52525b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6 20.6 7v10L12 21.4 3.4 17V7Z"/><path d="M8.4 12h7.2M12 8.4v7.2"/></g>
@@ -122,7 +170,7 @@
 <text xml:space="preserve" text-anchor="start" x="64.8" y="-34.2" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace" font-size="8.00" fill="#52525b">Compose service</text>
 </g>
 <!-- downloads/flaresolverr -->
-<g id="t1-node2" class="node">
+<g id="t2-node2" class="node">
 <title>downloads/flaresolverr</title>
 <path fill="#ffffff" stroke="#cbcbce" d="M136.61,-131.6C136.61,-131.6 36,-131.6 36,-131.6 30,-131.6 24,-125.6 24,-119.6 24,-119.6 24,-102.4 24,-102.4 24,-96.4 30,-90.4 36,-90.4 36,-90.4 136.61,-90.4 136.61,-90.4 142.61,-90.4 148.61,-96.4 148.61,-102.4 148.61,-102.4 148.61,-119.6 148.61,-119.6 148.61,-125.6 142.61,-131.6 136.61,-131.6"/>
 <g class="driftwood-icon" transform="translate(35.8 -120.6) scale(0.83)" fill="none" stroke="#52525b" color="#52525b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6 20.6 7v10L12 21.4 3.4 17V7Z"/><path d="M8.4 12h7.2M12 8.4v7.2"/></g>
@@ -130,7 +178,7 @@
 <text xml:space="preserve" text-anchor="start" x="64.8" y="-100.2" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace" font-size="8.00" fill="#52525b">Compose service</text>
 </g>
 <!-- downloads/gluetun -->
-<g id="t1-node3" class="node">
+<g id="t2-node3" class="node">
 <title>downloads/gluetun</title>
 <path fill="#ffffff" stroke="#cbcbce" d="M315.22,-263.6C315.22,-263.6 214.61,-263.6 214.61,-263.6 208.61,-263.6 202.61,-257.6 202.61,-251.6 202.61,-251.6 202.61,-234.4 202.61,-234.4 202.61,-228.4 208.61,-222.4 214.61,-222.4 214.61,-222.4 315.22,-222.4 315.22,-222.4 321.22,-222.4 327.22,-228.4 327.22,-234.4 327.22,-234.4 327.22,-251.6 327.22,-251.6 327.22,-257.6 321.22,-263.6 315.22,-263.6"/>
 <g class="driftwood-icon" transform="translate(214.41 -252.6) scale(0.83)" fill="none" stroke="#52525b" color="#52525b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6 20.6 7v10L12 21.4 3.4 17V7Z"/><path d="M8.4 12h7.2M12 8.4v7.2"/></g>
@@ -138,7 +186,7 @@
 <text xml:space="preserve" text-anchor="start" x="243.41" y="-232.2" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace" font-size="8.00" fill="#52525b">Compose service</text>
 </g>
 <!-- downloads/prowlarr -->
-<g id="t1-node4" class="node">
+<g id="t2-node4" class="node">
 <title>downloads/prowlarr</title>
 <path fill="#ffffff" stroke="#cbcbce" d="M136.61,-197.6C136.61,-197.6 36,-197.6 36,-197.6 30,-197.6 24,-191.6 24,-185.6 24,-185.6 24,-168.4 24,-168.4 24,-162.4 30,-156.4 36,-156.4 36,-156.4 136.61,-156.4 136.61,-156.4 142.61,-156.4 148.61,-162.4 148.61,-168.4 148.61,-168.4 148.61,-185.6 148.61,-185.6 148.61,-191.6 142.61,-197.6 136.61,-197.6"/>
 <g class="driftwood-icon" transform="translate(35.8 -186.6) scale(0.83)" fill="none" stroke="#52525b" color="#52525b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6 20.6 7v10L12 21.4 3.4 17V7Z"/><path d="M8.4 12h7.2M12 8.4v7.2"/></g>
@@ -146,7 +194,7 @@
 <text xml:space="preserve" text-anchor="start" x="64.8" y="-166.2" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace" font-size="8.00" fill="#52525b">Compose service</text>
 </g>
 <!-- downloads/qbittorrent -->
-<g id="t1-node5" class="node">
+<g id="t2-node5" class="node">
 <title>downloads/qbittorrent</title>
 <path fill="#ffffff" stroke="#cbcbce" d="M136.61,-263.6C136.61,-263.6 36,-263.6 36,-263.6 30,-263.6 24,-257.6 24,-251.6 24,-251.6 24,-234.4 24,-234.4 24,-228.4 30,-222.4 36,-222.4 36,-222.4 136.61,-222.4 136.61,-222.4 142.61,-222.4 148.61,-228.4 148.61,-234.4 148.61,-234.4 148.61,-251.6 148.61,-251.6 148.61,-257.6 142.61,-263.6 136.61,-263.6"/>
 <g class="driftwood-icon" transform="translate(35.8 -252.6) scale(0.83)" fill="none" stroke="#52525b" color="#52525b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6 20.6 7v10L12 21.4 3.4 17V7Z"/><path d="M8.4 12h7.2M12 8.4v7.2"/></g>
@@ -154,7 +202,7 @@
 <text xml:space="preserve" text-anchor="start" x="64.8" y="-232.2" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace" font-size="8.00" fill="#52525b">Compose service</text>
 </g>
 <!-- downloads/radarr -->
-<g id="t1-node6" class="node">
+<g id="t2-node6" class="node">
 <title>downloads/radarr</title>
 <path fill="#ffffff" stroke="#cbcbce" d="M136.61,-329.6C136.61,-329.6 36,-329.6 36,-329.6 30,-329.6 24,-323.6 24,-317.6 24,-317.6 24,-300.4 24,-300.4 24,-294.4 30,-288.4 36,-288.4 36,-288.4 136.61,-288.4 136.61,-288.4 142.61,-288.4 148.61,-294.4 148.61,-300.4 148.61,-300.4 148.61,-317.6 148.61,-317.6 148.61,-323.6 142.61,-329.6 136.61,-329.6"/>
 <g class="driftwood-icon" transform="translate(35.8 -318.6) scale(0.83)" fill="none" stroke="#52525b" color="#52525b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6 20.6 7v10L12 21.4 3.4 17V7Z"/><path d="M8.4 12h7.2M12 8.4v7.2"/></g>
@@ -162,7 +210,7 @@
 <text xml:space="preserve" text-anchor="start" x="64.8" y="-298.2" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace" font-size="8.00" fill="#52525b">Compose service</text>
 </g>
 <!-- downloads/sonarr -->
-<g id="t1-node7" class="node">
+<g id="t2-node7" class="node">
 <title>downloads/sonarr</title>
 <path fill="#ffffff" stroke="#cbcbce" d="M136.61,-395.6C136.61,-395.6 36,-395.6 36,-395.6 30,-395.6 24,-389.6 24,-383.6 24,-383.6 24,-366.4 24,-366.4 24,-360.4 30,-354.4 36,-354.4 36,-354.4 136.61,-354.4 136.61,-354.4 142.61,-354.4 148.61,-360.4 148.61,-366.4 148.61,-366.4 148.61,-383.6 148.61,-383.6 148.61,-389.6 142.61,-395.6 136.61,-395.6"/>
 <g class="driftwood-icon" transform="translate(35.8 -384.6) scale(0.83)" fill="none" stroke="#52525b" color="#52525b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6 20.6 7v10L12 21.4 3.4 17V7Z"/><path d="M8.4 12h7.2M12 8.4v7.2"/></g>
@@ -171,16 +219,16 @@
 </g>
 </g>
 </g>
-<g transform="translate(889.00 0.00)">
-<g id="t2-graph0" class="graph" transform="scale(1 1) rotate(0) translate(21.6 326.6)">
+<g transform="translate(0.00 574.00)">
+<g id="t3-graph0" class="graph" transform="scale(1 1) rotate(0) translate(21.6 392.6)">
 <title>homelab</title>
-<g id="t2-clust1" class="cluster">
+<g id="t3-clust1" class="cluster">
 <title>cluster_0</title>
-<path fill="#dde9f6" stroke="#acccee" d="M20,-8C20,-8 189.6,-8 189.6,-8 195.6,-8 201.6,-14 201.6,-20 201.6,-20 201.6,-285 201.6,-285 201.6,-291 195.6,-297 189.6,-297 189.6,-297 20,-297 20,-297 14,-297 8,-291 8,-285 8,-285 8,-20 8,-20 8,-14 14,-8 20,-8"/>
-<text xml:space="preserve" text-anchor="start" x="16" y="-285" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace" font-size="8.00" fill="#52525b">actions&#45;runner</text>
+<path fill="#dde9f6" stroke="#acccee" d="M20,-8C20,-8 189.6,-8 189.6,-8 195.6,-8 201.6,-14 201.6,-20 201.6,-20 201.6,-351 201.6,-351 201.6,-357 195.6,-363 189.6,-363 189.6,-363 20,-363 20,-363 14,-363 8,-357 8,-351 8,-351 8,-20 8,-20 8,-14 14,-8 20,-8"/>
+<text xml:space="preserve" text-anchor="start" x="16" y="-351" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace" font-size="8.00" fill="#52525b">actions&#45;runner</text>
 </g>
 <!-- actions&#45;runner/runner&#45;driftwood -->
-<g id="t2-node1" class="node">
+<g id="t3-node1" class="node">
 <title>actions&#45;runner/runner&#45;driftwood</title>
 <path fill="#ffffff" stroke="#cbcbce" d="M172.1,-65.6C172.1,-65.6 37.5,-65.6 37.5,-65.6 31.5,-65.6 25.5,-59.6 25.5,-53.6 25.5,-53.6 25.5,-36.4 25.5,-36.4 25.5,-30.4 31.5,-24.4 37.5,-24.4 37.5,-24.4 172.1,-24.4 172.1,-24.4 178.1,-24.4 184.1,-30.4 184.1,-36.4 184.1,-36.4 184.1,-53.6 184.1,-53.6 184.1,-59.6 178.1,-65.6 172.1,-65.6"/>
 <g class="driftwood-icon" transform="translate(37.3 -54.6) scale(0.83)" fill="none" stroke="#52525b" color="#52525b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6 20.6 7v10L12 21.4 3.4 17V7Z"/><path d="M8.4 12h7.2M12 8.4v7.2"/></g>
@@ -188,7 +236,7 @@
 <text xml:space="preserve" text-anchor="start" x="66.3" y="-34.2" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace" font-size="8.00" fill="#52525b">Compose service</text>
 </g>
 <!-- actions&#45;runner/runner&#45;guidebook -->
-<g id="t2-node2" class="node">
+<g id="t3-node2" class="node">
 <title>actions&#45;runner/runner&#45;guidebook</title>
 <path fill="#ffffff" stroke="#cbcbce" d="M173.6,-131.6C173.6,-131.6 36,-131.6 36,-131.6 30,-131.6 24,-125.6 24,-119.6 24,-119.6 24,-102.4 24,-102.4 24,-96.4 30,-90.4 36,-90.4 36,-90.4 173.6,-90.4 173.6,-90.4 179.6,-90.4 185.6,-96.4 185.6,-102.4 185.6,-102.4 185.6,-119.6 185.6,-119.6 185.6,-125.6 179.6,-131.6 173.6,-131.6"/>
 <g class="driftwood-icon" transform="translate(35.8 -120.6) scale(0.83)" fill="none" stroke="#52525b" color="#52525b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6 20.6 7v10L12 21.4 3.4 17V7Z"/><path d="M8.4 12h7.2M12 8.4v7.2"/></g>
@@ -196,7 +244,7 @@
 <text xml:space="preserve" text-anchor="start" x="64.8" y="-100.2" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace" font-size="8.00" fill="#52525b">Compose service</text>
 </g>
 <!-- actions&#45;runner/runner&#45;receipts -->
-<g id="t2-node3" class="node">
+<g id="t3-node3" class="node">
 <title>actions&#45;runner/runner&#45;receipts</title>
 <path fill="#ffffff" stroke="#cbcbce" d="M167.6,-197.6C167.6,-197.6 42,-197.6 42,-197.6 36,-197.6 30,-191.6 30,-185.6 30,-185.6 30,-168.4 30,-168.4 30,-162.4 36,-156.4 42,-156.4 42,-156.4 167.6,-156.4 167.6,-156.4 173.6,-156.4 179.6,-162.4 179.6,-168.4 179.6,-168.4 179.6,-185.6 179.6,-185.6 179.6,-191.6 173.6,-197.6 167.6,-197.6"/>
 <g class="driftwood-icon" transform="translate(41.8 -186.6) scale(0.83)" fill="none" stroke="#52525b" color="#52525b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6 20.6 7v10L12 21.4 3.4 17V7Z"/><path d="M8.4 12h7.2M12 8.4v7.2"/></g>
@@ -204,30 +252,38 @@
 <text xml:space="preserve" text-anchor="start" x="70.8" y="-166.2" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace" font-size="8.00" fill="#52525b">Compose service</text>
 </g>
 <!-- actions&#45;runner/runner&#45;sites -->
-<g id="t2-node4" class="node">
+<g id="t3-node4" class="node">
 <title>actions&#45;runner/runner&#45;sites</title>
 <path fill="#ffffff" stroke="#cbcbce" d="M157.1,-263.6C157.1,-263.6 52.5,-263.6 52.5,-263.6 46.5,-263.6 40.5,-257.6 40.5,-251.6 40.5,-251.6 40.5,-234.4 40.5,-234.4 40.5,-228.4 46.5,-222.4 52.5,-222.4 52.5,-222.4 157.1,-222.4 157.1,-222.4 163.1,-222.4 169.1,-228.4 169.1,-234.4 169.1,-234.4 169.1,-251.6 169.1,-251.6 169.1,-257.6 163.1,-263.6 157.1,-263.6"/>
 <g class="driftwood-icon" transform="translate(52.3 -252.6) scale(0.83)" fill="none" stroke="#52525b" color="#52525b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6 20.6 7v10L12 21.4 3.4 17V7Z"/><path d="M8.4 12h7.2M12 8.4v7.2"/></g>
 <text xml:space="preserve" text-anchor="start" x="81.3" y="-246.5" font-family="Helvetica,sans&#45;Serif" font-weight="bold" font-size="11.00" fill="#111114">runner&#45;sites</text>
 <text xml:space="preserve" text-anchor="start" x="81.3" y="-232.2" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace" font-size="8.00" fill="#52525b">Compose service</text>
 </g>
+<!-- actions&#45;runner/runner&#45;standby -->
+<g id="t3-node5" class="node">
+<title>actions&#45;runner/runner&#45;standby</title>
+<path fill="#ffffff" stroke="#cbcbce" d="M167.1,-329.6C167.1,-329.6 42.5,-329.6 42.5,-329.6 36.5,-329.6 30.5,-323.6 30.5,-317.6 30.5,-317.6 30.5,-300.4 30.5,-300.4 30.5,-294.4 36.5,-288.4 42.5,-288.4 42.5,-288.4 167.1,-288.4 167.1,-288.4 173.1,-288.4 179.1,-294.4 179.1,-300.4 179.1,-300.4 179.1,-317.6 179.1,-317.6 179.1,-323.6 173.1,-329.6 167.1,-329.6"/>
+<g class="driftwood-icon" transform="translate(42.3 -318.6) scale(0.83)" fill="none" stroke="#52525b" color="#52525b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6 20.6 7v10L12 21.4 3.4 17V7Z"/><path d="M8.4 12h7.2M12 8.4v7.2"/></g>
+<text xml:space="preserve" text-anchor="start" x="71.3" y="-312.5" font-family="Helvetica,sans&#45;Serif" font-weight="bold" font-size="11.00" fill="#111114">runner&#45;standby</text>
+<text xml:space="preserve" text-anchor="start" x="71.3" y="-298.2" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace" font-size="8.00" fill="#52525b">Compose service</text>
 </g>
 </g>
-<g transform="translate(0.00 574.00)">
-<g id="t3-graph0" class="graph" transform="scale(1 1) rotate(0) translate(21.6 194.6)">
+</g>
+<g transform="translate(281.00 574.00)">
+<g id="t4-graph0" class="graph" transform="scale(1 1) rotate(0) translate(21.6 194.6)">
 <title>homelab</title>
-<g id="t3-clust1" class="cluster">
+<g id="t4-clust1" class="cluster">
 <title>cluster_0</title>
 <path fill="#dde9f6" stroke="#acccee" d="M20,-8C20,-8 331.22,-8 331.22,-8 337.22,-8 343.22,-14 343.22,-20 343.22,-20 343.22,-153 343.22,-153 343.22,-159 337.22,-165 331.22,-165 331.22,-165 20,-165 20,-165 14,-165 8,-159 8,-153 8,-153 8,-20 8,-20 8,-14 14,-8 20,-8"/>
 <text xml:space="preserve" text-anchor="start" x="16" y="-153" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace" font-size="8.00" fill="#52525b">desktops</text>
 </g>
-<g id="t3-edge1" class="edge">
+<g id="t4-edge1" class="edge">
 <title>desktops/kali&#45;linux&#45;&gt;desktops/kali&#45;vpn</title>
 <path fill="none" stroke="#6b6b73" stroke-width="1.1" d="M149.08,-45C163.46,-45 178.88,-45 193.61,-45"/>
 <polygon fill="#6b6b73" stroke="#6b6b73" stroke-width="1.1" points="193.52,-47.45 200.52,-45 193.52,-42.55 193.52,-47.45"/>
 </g>
 <!-- desktops/kali&#45;linux -->
-<g id="t3-node1" class="node">
+<g id="t4-node1" class="node">
 <title>desktops/kali&#45;linux</title>
 <path fill="#ffffff" stroke="#cbcbce" d="M136.61,-65.6C136.61,-65.6 36,-65.6 36,-65.6 30,-65.6 24,-59.6 24,-53.6 24,-53.6 24,-36.4 24,-36.4 24,-30.4 30,-24.4 36,-24.4 36,-24.4 136.61,-24.4 136.61,-24.4 142.61,-24.4 148.61,-30.4 148.61,-36.4 148.61,-36.4 148.61,-53.6 148.61,-53.6 148.61,-59.6 142.61,-65.6 136.61,-65.6"/>
 <g class="driftwood-icon" transform="translate(35.8 -54.6) scale(0.83)" fill="none" stroke="#52525b" color="#52525b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6 20.6 7v10L12 21.4 3.4 17V7Z"/><path d="M8.4 12h7.2M12 8.4v7.2"/></g>
@@ -235,7 +291,7 @@
 <text xml:space="preserve" text-anchor="start" x="64.8" y="-34.2" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace" font-size="8.00" fill="#52525b">Compose service</text>
 </g>
 <!-- desktops/kali&#45;vpn -->
-<g id="t3-node2" class="node">
+<g id="t4-node2" class="node">
 <title>desktops/kali&#45;vpn</title>
 <path fill="#ffffff" stroke="#cbcbce" d="M315.22,-65.6C315.22,-65.6 214.61,-65.6 214.61,-65.6 208.61,-65.6 202.61,-59.6 202.61,-53.6 202.61,-53.6 202.61,-36.4 202.61,-36.4 202.61,-30.4 208.61,-24.4 214.61,-24.4 214.61,-24.4 315.22,-24.4 315.22,-24.4 321.22,-24.4 327.22,-30.4 327.22,-36.4 327.22,-36.4 327.22,-53.6 327.22,-53.6 327.22,-59.6 321.22,-65.6 315.22,-65.6"/>
 <g class="driftwood-icon" transform="translate(214.41 -54.6) scale(0.83)" fill="none" stroke="#52525b" color="#52525b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6 20.6 7v10L12 21.4 3.4 17V7Z"/><path d="M8.4 12h7.2M12 8.4v7.2"/></g>
@@ -243,7 +299,7 @@
 <text xml:space="preserve" text-anchor="start" x="243.41" y="-34.2" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace" font-size="8.00" fill="#52525b">Compose service</text>
 </g>
 <!-- desktops/sablier -->
-<g id="t3-node3" class="node">
+<g id="t4-node3" class="node">
 <title>desktops/sablier</title>
 <path fill="#ffffff" stroke="#cbcbce" d="M136.61,-131.6C136.61,-131.6 36,-131.6 36,-131.6 30,-131.6 24,-125.6 24,-119.6 24,-119.6 24,-102.4 24,-102.4 24,-96.4 30,-90.4 36,-90.4 36,-90.4 136.61,-90.4 136.61,-90.4 142.61,-90.4 148.61,-96.4 148.61,-102.4 148.61,-102.4 148.61,-119.6 148.61,-119.6 148.61,-125.6 142.61,-131.6 136.61,-131.6"/>
 <g class="driftwood-icon" transform="translate(35.8 -120.6) scale(0.83)" fill="none" stroke="#52525b" color="#52525b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6 20.6 7v10L12 21.4 3.4 17V7Z"/><path d="M8.4 12h7.2M12 8.4v7.2"/></g>
@@ -252,16 +308,16 @@
 </g>
 </g>
 </g>
-<g transform="translate(422.00 574.00)">
-<g id="t4-graph0" class="graph" transform="scale(1 1) rotate(0) translate(21.6 194.6)">
+<g transform="translate(703.00 574.00)">
+<g id="t5-graph0" class="graph" transform="scale(1 1) rotate(0) translate(21.6 194.6)">
 <title>homelab</title>
-<g id="t4-clust1" class="cluster">
+<g id="t5-clust1" class="cluster">
 <title>cluster_0</title>
 <path fill="#dde9f6" stroke="#acccee" d="M20,-8C20,-8 156.6,-8 156.6,-8 162.6,-8 168.6,-14 168.6,-20 168.6,-20 168.6,-153 168.6,-153 168.6,-159 162.6,-165 156.6,-165 156.6,-165 20,-165 20,-165 14,-165 8,-159 8,-153 8,-153 8,-20 8,-20 8,-14 14,-8 20,-8"/>
 <text xml:space="preserve" text-anchor="start" x="16" y="-153" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace" font-size="8.00" fill="#52525b">photos</text>
 </g>
 <!-- photos/heicpreview -->
-<g id="t4-node1" class="node">
+<g id="t5-node1" class="node">
 <title>photos/heicpreview</title>
 <path fill="#ffffff" stroke="#cbcbce" d="M140.6,-65.6C140.6,-65.6 36,-65.6 36,-65.6 30,-65.6 24,-59.6 24,-53.6 24,-53.6 24,-36.4 24,-36.4 24,-30.4 30,-24.4 36,-24.4 36,-24.4 140.6,-24.4 140.6,-24.4 146.6,-24.4 152.6,-30.4 152.6,-36.4 152.6,-36.4 152.6,-53.6 152.6,-53.6 152.6,-59.6 146.6,-65.6 140.6,-65.6"/>
 <g class="driftwood-icon" transform="translate(35.8 -54.6) scale(0.83)" fill="none" stroke="#52525b" color="#52525b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6 20.6 7v10L12 21.4 3.4 17V7Z"/><path d="M8.4 12h7.2M12 8.4v7.2"/></g>
@@ -269,7 +325,7 @@
 <text xml:space="preserve" text-anchor="start" x="64.8" y="-34.2" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace" font-size="8.00" fill="#52525b">Compose service</text>
 </g>
 <!-- photos/icloudpd -->
-<g id="t4-node2" class="node">
+<g id="t5-node2" class="node">
 <title>photos/icloudpd</title>
 <path fill="#ffffff" stroke="#cbcbce" d="M138.61,-131.6C138.61,-131.6 37.99,-131.6 37.99,-131.6 31.99,-131.6 25.99,-125.6 25.99,-119.6 25.99,-119.6 25.99,-102.4 25.99,-102.4 25.99,-96.4 31.99,-90.4 37.99,-90.4 37.99,-90.4 138.61,-90.4 138.61,-90.4 144.61,-90.4 150.61,-96.4 150.61,-102.4 150.61,-102.4 150.61,-119.6 150.61,-119.6 150.61,-125.6 144.61,-131.6 138.61,-131.6"/>
 <g class="driftwood-icon" transform="translate(37.79 -120.6) scale(0.83)" fill="none" stroke="#52525b" color="#52525b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6 20.6 7v10L12 21.4 3.4 17V7Z"/><path d="M8.4 12h7.2M12 8.4v7.2"/></g>
@@ -278,16 +334,16 @@
 </g>
 </g>
 </g>
-<g transform="translate(670.00 574.00)">
-<g id="t5-graph0" class="graph" transform="scale(1 1) rotate(0) translate(21.6 194.6)">
+<g transform="translate(951.00 574.00)">
+<g id="t6-graph0" class="graph" transform="scale(1 1) rotate(0) translate(21.6 194.6)">
 <title>homelab</title>
-<g id="t5-clust1" class="cluster">
+<g id="t6-clust1" class="cluster">
 <title>cluster_0</title>
 <path fill="#dde9f6" stroke="#acccee" d="M20,-8C20,-8 152.61,-8 152.61,-8 158.61,-8 164.61,-14 164.61,-20 164.61,-20 164.61,-153 164.61,-153 164.61,-159 158.61,-165 152.61,-165 152.61,-165 20,-165 20,-165 14,-165 8,-159 8,-153 8,-153 8,-20 8,-20 8,-14 14,-8 20,-8"/>
 <text xml:space="preserve" text-anchor="start" x="16" y="-153" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace" font-size="8.00" fill="#52525b">core</text>
 </g>
 <!-- core/portainer -->
-<g id="t5-node1" class="node">
+<g id="t6-node1" class="node">
 <title>core/portainer</title>
 <path fill="#ffffff" stroke="#cbcbce" d="M136.61,-65.6C136.61,-65.6 36,-65.6 36,-65.6 30,-65.6 24,-59.6 24,-53.6 24,-53.6 24,-36.4 24,-36.4 24,-30.4 30,-24.4 36,-24.4 36,-24.4 136.61,-24.4 136.61,-24.4 142.61,-24.4 148.61,-30.4 148.61,-36.4 148.61,-36.4 148.61,-53.6 148.61,-53.6 148.61,-59.6 142.61,-65.6 136.61,-65.6"/>
 <g class="driftwood-icon" transform="translate(35.8 -54.6) scale(0.83)" fill="none" stroke="#52525b" color="#52525b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6 20.6 7v10L12 21.4 3.4 17V7Z"/><path d="M8.4 12h7.2M12 8.4v7.2"/></g>
@@ -295,7 +351,7 @@
 <text xml:space="preserve" text-anchor="start" x="64.8" y="-34.2" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace" font-size="8.00" fill="#52525b">Compose service</text>
 </g>
 <!-- core/postgres -->
-<g id="t5-node2" class="node">
+<g id="t6-node2" class="node">
 <title>core/postgres</title>
 <path fill="#ffffff" stroke="#cbcbce" d="M136.61,-131.6C136.61,-131.6 36,-131.6 36,-131.6 30,-131.6 24,-125.6 24,-119.6 24,-119.6 24,-102.4 24,-102.4 24,-96.4 30,-90.4 36,-90.4 36,-90.4 136.61,-90.4 136.61,-90.4 142.61,-90.4 148.61,-96.4 148.61,-102.4 148.61,-102.4 148.61,-119.6 148.61,-119.6 148.61,-125.6 142.61,-131.6 136.61,-131.6"/>
 <g class="driftwood-icon" transform="translate(35.8 -120.6) scale(0.83)" fill="none" stroke="#52525b" color="#52525b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6 20.6 7v10L12 21.4 3.4 17V7Z"/><path d="M8.4 12h7.2M12 8.4v7.2"/></g>
@@ -304,16 +360,16 @@
 </g>
 </g>
 </g>
-<g transform="translate(914.00 574.00)">
-<g id="t6-graph0" class="graph" transform="scale(1 1) rotate(0) translate(21.6 194.6)">
+<g transform="translate(1195.00 574.00)">
+<g id="t7-graph0" class="graph" transform="scale(1 1) rotate(0) translate(21.6 194.6)">
 <title>homelab</title>
-<g id="t6-clust1" class="cluster">
+<g id="t7-clust1" class="cluster">
 <title>cluster_0</title>
 <path fill="#dde9f6" stroke="#acccee" d="M20,-8C20,-8 152.61,-8 152.61,-8 158.61,-8 164.61,-14 164.61,-20 164.61,-20 164.61,-153 164.61,-153 164.61,-159 158.61,-165 152.61,-165 152.61,-165 20,-165 20,-165 14,-165 8,-159 8,-153 8,-153 8,-20 8,-20 8,-14 14,-8 20,-8"/>
 <text xml:space="preserve" text-anchor="start" x="16" y="-153" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace" font-size="8.00" fill="#52525b">proxy</text>
 </g>
 <!-- proxy/adguard -->
-<g id="t6-node1" class="node">
+<g id="t7-node1" class="node">
 <title>proxy/adguard</title>
 <path fill="#ffffff" stroke="#cbcbce" d="M136.61,-65.6C136.61,-65.6 36,-65.6 36,-65.6 30,-65.6 24,-59.6 24,-53.6 24,-53.6 24,-36.4 24,-36.4 24,-30.4 30,-24.4 36,-24.4 36,-24.4 136.61,-24.4 136.61,-24.4 142.61,-24.4 148.61,-30.4 148.61,-36.4 148.61,-36.4 148.61,-53.6 148.61,-53.6 148.61,-59.6 142.61,-65.6 136.61,-65.6"/>
 <g class="driftwood-icon" transform="translate(35.8 -54.6) scale(0.83)" fill="none" stroke="#52525b" color="#52525b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6 20.6 7v10L12 21.4 3.4 17V7Z"/><path d="M8.4 12h7.2M12 8.4v7.2"/></g>
@@ -321,7 +377,7 @@
 <text xml:space="preserve" text-anchor="start" x="64.8" y="-34.2" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace" font-size="8.00" fill="#52525b">Compose service</text>
 </g>
 <!-- proxy/caddy -->
-<g id="t6-node2" class="node">
+<g id="t7-node2" class="node">
 <title>proxy/caddy</title>
 <path fill="#ffffff" stroke="#cbcbce" d="M136.61,-131.6C136.61,-131.6 36,-131.6 36,-131.6 30,-131.6 24,-125.6 24,-119.6 24,-119.6 24,-102.4 24,-102.4 24,-96.4 30,-90.4 36,-90.4 36,-90.4 136.61,-90.4 136.61,-90.4 142.61,-90.4 148.61,-96.4 148.61,-102.4 148.61,-102.4 148.61,-119.6 148.61,-119.6 148.61,-125.6 142.61,-131.6 136.61,-131.6"/>
 <g class="driftwood-icon" transform="translate(35.8 -120.6) scale(0.83)" fill="none" stroke="#52525b" color="#52525b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6 20.6 7v10L12 21.4 3.4 17V7Z"/><path d="M8.4 12h7.2M12 8.4v7.2"/></g>
@@ -330,21 +386,21 @@
 </g>
 </g>
 </g>
-<g transform="translate(0.00 818.00)">
-<g id="t7-graph0" class="graph" transform="scale(1 1) rotate(0) translate(21.6 128.6)">
+<g transform="translate(0.00 1016.00)">
+<g id="t8-graph0" class="graph" transform="scale(1 1) rotate(0) translate(21.6 128.6)">
 <title>homelab</title>
-<g id="t7-clust1" class="cluster">
+<g id="t8-clust1" class="cluster">
 <title>cluster_0</title>
 <path fill="#dde9f6" stroke="#acccee" d="M20,-8C20,-8 398.2,-8 398.2,-8 404.2,-8 410.2,-14 410.2,-20 410.2,-20 410.2,-87 410.2,-87 410.2,-93 404.2,-99 398.2,-99 398.2,-99 20,-99 20,-99 14,-99 8,-93 8,-87 8,-87 8,-20 8,-20 8,-14 14,-8 20,-8"/>
 <text xml:space="preserve" text-anchor="start" x="16" y="-87" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace" font-size="8.00" fill="#52525b">homeassistant</text>
 </g>
-<g id="t7-edge1" class="edge">
+<g id="t8-edge1" class="edge">
 <title>homeassistant/homeassistant&#45;&gt;homeassistant/homeassistant&#45;init</title>
 <path fill="none" stroke="#6b6b73" stroke-width="1.1" d="M169.81,-45C184.34,-45 199.82,-45 214.95,-45"/>
 <polygon fill="#6b6b73" stroke="#6b6b73" stroke-width="1.1" points="214.65,-47.45 221.65,-45 214.65,-42.55 214.65,-47.45"/>
 </g>
 <!-- homeassistant/homeassistant -->
-<g id="t7-node1" class="node">
+<g id="t8-node1" class="node">
 <title>homeassistant/homeassistant</title>
 <path fill="#ffffff" stroke="#cbcbce" d="M157.6,-65.6C157.6,-65.6 36,-65.6 36,-65.6 30,-65.6 24,-59.6 24,-53.6 24,-53.6 24,-36.4 24,-36.4 24,-30.4 30,-24.4 36,-24.4 36,-24.4 157.6,-24.4 157.6,-24.4 163.6,-24.4 169.6,-30.4 169.6,-36.4 169.6,-36.4 169.6,-53.6 169.6,-53.6 169.6,-59.6 163.6,-65.6 157.6,-65.6"/>
 <g class="driftwood-icon" transform="translate(35.8 -54.6) scale(0.83)" fill="none" stroke="#52525b" color="#52525b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6 20.6 7v10L12 21.4 3.4 17V7Z"/><path d="M8.4 12h7.2M12 8.4v7.2"/></g>
@@ -352,7 +408,7 @@
 <text xml:space="preserve" text-anchor="start" x="64.8" y="-34.2" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace" font-size="8.00" fill="#52525b">Compose service</text>
 </g>
 <!-- homeassistant/homeassistant&#45;init -->
-<g id="t7-node2" class="node">
+<g id="t8-node2" class="node">
 <title>homeassistant/homeassistant&#45;init</title>
 <path fill="#ffffff" stroke="#cbcbce" d="M382.2,-65.6C382.2,-65.6 235.6,-65.6 235.6,-65.6 229.6,-65.6 223.6,-59.6 223.6,-53.6 223.6,-53.6 223.6,-36.4 223.6,-36.4 223.6,-30.4 229.6,-24.4 235.6,-24.4 235.6,-24.4 382.2,-24.4 382.2,-24.4 388.2,-24.4 394.2,-30.4 394.2,-36.4 394.2,-36.4 394.2,-53.6 394.2,-53.6 394.2,-59.6 388.2,-65.6 382.2,-65.6"/>
 <g class="driftwood-icon" transform="translate(235.4 -54.6) scale(0.83)" fill="none" stroke="#52525b" color="#52525b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6 20.6 7v10L12 21.4 3.4 17V7Z"/><path d="M8.4 12h7.2M12 8.4v7.2"/></g>
@@ -361,21 +417,21 @@
 </g>
 </g>
 </g>
-<g transform="translate(489.00 818.00)">
-<g id="t8-graph0" class="graph" transform="scale(1 1) rotate(0) translate(21.6 128.6)">
+<g transform="translate(489.00 1016.00)">
+<g id="t9-graph0" class="graph" transform="scale(1 1) rotate(0) translate(21.6 128.6)">
 <title>homelab</title>
-<g id="t8-clust1" class="cluster">
+<g id="t9-clust1" class="cluster">
 <title>cluster_0</title>
 <path fill="#dde9f6" stroke="#acccee" d="M20,-8C20,-8 331.22,-8 331.22,-8 337.22,-8 343.22,-14 343.22,-20 343.22,-20 343.22,-87 343.22,-87 343.22,-93 337.22,-99 331.22,-99 331.22,-99 20,-99 20,-99 14,-99 8,-93 8,-87 8,-87 8,-20 8,-20 8,-14 14,-8 20,-8"/>
 <text xml:space="preserve" text-anchor="start" x="16" y="-87" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace" font-size="8.00" fill="#52525b">gateway</text>
 </g>
-<g id="t8-edge1" class="edge">
+<g id="t9-edge1" class="edge">
 <title>gateway/gateway&#45;&gt;gateway/verifier</title>
 <path fill="none" stroke="#6b6b73" stroke-width="1.1" d="M149.08,-45C163.46,-45 178.88,-45 193.61,-45"/>
 <polygon fill="#6b6b73" stroke="#6b6b73" stroke-width="1.1" points="193.52,-47.45 200.52,-45 193.52,-42.55 193.52,-47.45"/>
 </g>
 <!-- gateway/gateway -->
-<g id="t8-node1" class="node">
+<g id="t9-node1" class="node">
 <title>gateway/gateway</title>
 <path fill="#ffffff" stroke="#cbcbce" d="M136.61,-65.6C136.61,-65.6 36,-65.6 36,-65.6 30,-65.6 24,-59.6 24,-53.6 24,-53.6 24,-36.4 24,-36.4 24,-30.4 30,-24.4 36,-24.4 36,-24.4 136.61,-24.4 136.61,-24.4 142.61,-24.4 148.61,-30.4 148.61,-36.4 148.61,-36.4 148.61,-53.6 148.61,-53.6 148.61,-59.6 142.61,-65.6 136.61,-65.6"/>
 <g class="driftwood-icon" transform="translate(35.8 -54.6) scale(0.83)" fill="none" stroke="#52525b" color="#52525b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6 20.6 7v10L12 21.4 3.4 17V7Z"/><path d="M8.4 12h7.2M12 8.4v7.2"/></g>
@@ -383,7 +439,7 @@
 <text xml:space="preserve" text-anchor="start" x="64.8" y="-34.2" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace" font-size="8.00" fill="#52525b">Compose service</text>
 </g>
 <!-- gateway/verifier -->
-<g id="t8-node2" class="node">
+<g id="t9-node2" class="node">
 <title>gateway/verifier</title>
 <path fill="#ffffff" stroke="#cbcbce" d="M315.22,-65.6C315.22,-65.6 214.61,-65.6 214.61,-65.6 208.61,-65.6 202.61,-59.6 202.61,-53.6 202.61,-53.6 202.61,-36.4 202.61,-36.4 202.61,-30.4 208.61,-24.4 214.61,-24.4 214.61,-24.4 315.22,-24.4 315.22,-24.4 321.22,-24.4 327.22,-30.4 327.22,-36.4 327.22,-36.4 327.22,-53.6 327.22,-53.6 327.22,-59.6 321.22,-65.6 315.22,-65.6"/>
 <g class="driftwood-icon" transform="translate(214.41 -54.6) scale(0.83)" fill="none" stroke="#52525b" color="#52525b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6 20.6 7v10L12 21.4 3.4 17V7Z"/><path d="M8.4 12h7.2M12 8.4v7.2"/></g>
@@ -392,16 +448,16 @@
 </g>
 </g>
 </g>
-<g transform="translate(911.00 818.00)">
-<g id="t9-graph0" class="graph" transform="scale(1 1) rotate(0) translate(21.6 128.6)">
+<g transform="translate(911.00 1016.00)">
+<g id="t10-graph0" class="graph" transform="scale(1 1) rotate(0) translate(21.6 128.6)">
 <title>homelab</title>
-<g id="t9-clust1" class="cluster">
+<g id="t10-clust1" class="cluster">
 <title>cluster_0</title>
 <path fill="#dde9f6" stroke="#acccee" d="M20,-8C20,-8 165.6,-8 165.6,-8 171.6,-8 177.6,-14 177.6,-20 177.6,-20 177.6,-87 177.6,-87 177.6,-93 171.6,-99 165.6,-99 165.6,-99 20,-99 20,-99 14,-99 8,-93 8,-87 8,-87 8,-20 8,-20 8,-14 14,-8 20,-8"/>
 <text xml:space="preserve" text-anchor="start" x="16" y="-87" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace" font-size="8.00" fill="#52525b">mcp&#45;calendar</text>
 </g>
 <!-- mcp&#45;calendar/mcp&#45;calendar -->
-<g id="t9-node1" class="node">
+<g id="t10-node1" class="node">
 <title>mcp&#45;calendar/mcp&#45;calendar</title>
 <path fill="#ffffff" stroke="#cbcbce" d="M149.6,-65.6C149.6,-65.6 36,-65.6 36,-65.6 30,-65.6 24,-59.6 24,-53.6 24,-53.6 24,-36.4 24,-36.4 24,-30.4 30,-24.4 36,-24.4 36,-24.4 149.6,-24.4 149.6,-24.4 155.6,-24.4 161.6,-30.4 161.6,-36.4 161.6,-36.4 161.6,-53.6 161.6,-53.6 161.6,-59.6 155.6,-65.6 149.6,-65.6"/>
 <g class="driftwood-icon" transform="translate(35.8 -54.6) scale(0.83)" fill="none" stroke="#52525b" color="#52525b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6 20.6 7v10L12 21.4 3.4 17V7Z"/><path d="M8.4 12h7.2M12 8.4v7.2"/></g>
@@ -410,16 +466,16 @@
 </g>
 </g>
 </g>
-<g transform="translate(1168.00 818.00)">
-<g id="t10-graph0" class="graph" transform="scale(1 1) rotate(0) translate(21.6 128.6)">
+<g transform="translate(1168.00 1016.00)">
+<g id="t11-graph0" class="graph" transform="scale(1 1) rotate(0) translate(21.6 128.6)">
 <title>homelab</title>
-<g id="t10-clust1" class="cluster">
+<g id="t11-clust1" class="cluster">
 <title>cluster_0</title>
 <path fill="#dde9f6" stroke="#acccee" d="M20,-8C20,-8 160.6,-8 160.6,-8 166.6,-8 172.6,-14 172.6,-20 172.6,-20 172.6,-87 172.6,-87 172.6,-93 166.6,-99 160.6,-99 160.6,-99 20,-99 20,-99 14,-99 8,-93 8,-87 8,-87 8,-20 8,-20 8,-14 14,-8 20,-8"/>
 <text xml:space="preserve" text-anchor="start" x="16" y="-87" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace" font-size="8.00" fill="#52525b">matterbridge</text>
 </g>
 <!-- matterbridge/matterbridge -->
-<g id="t10-node1" class="node">
+<g id="t11-node1" class="node">
 <title>matterbridge/matterbridge</title>
 <path fill="#ffffff" stroke="#cbcbce" d="M144.6,-65.6C144.6,-65.6 36,-65.6 36,-65.6 30,-65.6 24,-59.6 24,-53.6 24,-53.6 24,-36.4 24,-36.4 24,-30.4 30,-24.4 36,-24.4 36,-24.4 144.6,-24.4 144.6,-24.4 150.6,-24.4 156.6,-30.4 156.6,-36.4 156.6,-36.4 156.6,-53.6 156.6,-53.6 156.6,-59.6 150.6,-65.6 144.6,-65.6"/>
 <g class="driftwood-icon" transform="translate(35.8 -54.6) scale(0.83)" fill="none" stroke="#52525b" color="#52525b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6 20.6 7v10L12 21.4 3.4 17V7Z"/><path d="M8.4 12h7.2M12 8.4v7.2"/></g>
@@ -428,16 +484,16 @@
 </g>
 </g>
 </g>
-<g transform="translate(0.00 996.00)">
-<g id="t11-graph0" class="graph" transform="scale(1 1) rotate(0) translate(21.6 128.6)">
+<g transform="translate(0.00 1194.00)">
+<g id="t12-graph0" class="graph" transform="scale(1 1) rotate(0) translate(21.6 128.6)">
 <title>homelab</title>
-<g id="t11-clust1" class="cluster">
+<g id="t12-clust1" class="cluster">
 <title>cluster_0</title>
 <path fill="#dde9f6" stroke="#acccee" d="M20,-8C20,-8 159.6,-8 159.6,-8 165.6,-8 171.6,-14 171.6,-20 171.6,-20 171.6,-87 171.6,-87 171.6,-93 165.6,-99 159.6,-99 159.6,-99 20,-99 20,-99 14,-99 8,-93 8,-87 8,-87 8,-20 8,-20 8,-14 14,-8 20,-8"/>
 <text xml:space="preserve" text-anchor="start" x="16" y="-87" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace" font-size="8.00" fill="#52525b">mcp</text>
 </g>
 <!-- mcp/mcp&#45;grafana -->
-<g id="t11-node1" class="node">
+<g id="t12-node1" class="node">
 <title>mcp/mcp&#45;grafana</title>
 <path fill="#ffffff" stroke="#cbcbce" d="M143.6,-65.6C143.6,-65.6 36,-65.6 36,-65.6 30,-65.6 24,-59.6 24,-53.6 24,-53.6 24,-36.4 24,-36.4 24,-30.4 30,-24.4 36,-24.4 36,-24.4 143.6,-24.4 143.6,-24.4 149.6,-24.4 155.6,-30.4 155.6,-36.4 155.6,-36.4 155.6,-53.6 155.6,-53.6 155.6,-59.6 149.6,-65.6 143.6,-65.6"/>
 <g class="driftwood-icon" transform="translate(35.8 -54.6) scale(0.83)" fill="none" stroke="#52525b" color="#52525b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6 20.6 7v10L12 21.4 3.4 17V7Z"/><path d="M8.4 12h7.2M12 8.4v7.2"/></g>
@@ -446,25 +502,7 @@
 </g>
 </g>
 </g>
-<g transform="translate(251.00 996.00)">
-<g id="t12-graph0" class="graph" transform="scale(1 1) rotate(0) translate(21.6 128.6)">
-<title>homelab</title>
-<g id="t12-clust1" class="cluster">
-<title>cluster_0</title>
-<path fill="#dde9f6" stroke="#acccee" d="M20,-8C20,-8 152.61,-8 152.61,-8 158.61,-8 164.61,-14 164.61,-20 164.61,-20 164.61,-87 164.61,-87 164.61,-93 158.61,-99 152.61,-99 152.61,-99 20,-99 20,-99 14,-99 8,-93 8,-87 8,-87 8,-20 8,-20 8,-14 14,-8 20,-8"/>
-<text xml:space="preserve" text-anchor="start" x="16" y="-87" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace" font-size="8.00" fill="#52525b">assistant</text>
-</g>
-<!-- assistant/assistant -->
-<g id="t12-node1" class="node">
-<title>assistant/assistant</title>
-<path fill="#ffffff" stroke="#cbcbce" d="M136.61,-65.6C136.61,-65.6 36,-65.6 36,-65.6 30,-65.6 24,-59.6 24,-53.6 24,-53.6 24,-36.4 24,-36.4 24,-30.4 30,-24.4 36,-24.4 36,-24.4 136.61,-24.4 136.61,-24.4 142.61,-24.4 148.61,-30.4 148.61,-36.4 148.61,-36.4 148.61,-53.6 148.61,-53.6 148.61,-59.6 142.61,-65.6 136.61,-65.6"/>
-<g class="driftwood-icon" transform="translate(35.8 -54.6) scale(0.83)" fill="none" stroke="#52525b" color="#52525b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6 20.6 7v10L12 21.4 3.4 17V7Z"/><path d="M8.4 12h7.2M12 8.4v7.2"/></g>
-<text xml:space="preserve" text-anchor="start" x="64.8" y="-48.5" font-family="Helvetica,sans&#45;Serif" font-weight="bold" font-size="11.00" fill="#111114">assistant</text>
-<text xml:space="preserve" text-anchor="start" x="64.8" y="-34.2" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace" font-size="8.00" fill="#52525b">Compose service</text>
-</g>
-</g>
-</g>
-<g transform="translate(495.00 996.00)">
+<g transform="translate(251.00 1194.00)">
 <g id="t13-graph0" class="graph" transform="scale(1 1) rotate(0) translate(21.6 128.6)">
 <title>homelab</title>
 <g id="t13-clust1" class="cluster">
@@ -482,7 +520,7 @@
 </g>
 </g>
 </g>
-<g transform="translate(739.00 996.00)">
+<g transform="translate(495.00 1194.00)">
 <g id="t14-graph0" class="graph" transform="scale(1 1) rotate(0) translate(21.6 128.6)">
 <title>homelab</title>
 <g id="t14-clust1" class="cluster">
@@ -500,7 +538,7 @@
 </g>
 </g>
 </g>
-<g transform="translate(983.00 996.00)">
+<g transform="translate(739.00 1194.00)">
 <g id="t15-graph0" class="graph" transform="scale(1 1) rotate(0) translate(21.6 128.6)">
 <title>homelab</title>
 <g id="t15-clust1" class="cluster">
@@ -518,7 +556,7 @@
 </g>
 </g>
 </g>
-<g transform="translate(1227.00 996.00)">
+<g transform="translate(983.00 1194.00)">
 <g id="t16-graph0" class="graph" transform="scale(1 1) rotate(0) translate(21.6 128.6)">
 <title>homelab</title>
 <g id="t16-clust1" class="cluster">
