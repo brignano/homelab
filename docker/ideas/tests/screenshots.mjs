@@ -15,9 +15,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const here = dirname(fileURLToPath(import.meta.url));
 const SITE = join(here, '..', 'site');
-const WORK = join(here, '..', '..', 'work', 'site');
 const DASH = join(here, '..', '..', 'dashboard');
-const ASSETS = join(DASH, 'assets');
 const OUT = process.argv[2] || join(here, 'out');
 mkdirSync(OUT, { recursive: true });
 const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
@@ -43,95 +41,124 @@ const LEDGER = [
 
 const browser = await chromium.launch();
 let failed = 0;
-for (const [name, width, scheme] of [['phone', 390, 'light'], ['phone', 390, 'dark'], ['desktop', 1280, 'light'], ['desktop', 1280, 'dark']]) {
-  const page = await browser.newPage({ viewport: { width, height: 900 }, deviceScaleFactor: 2, colorScheme: scheme });
-  const errors = [];
-  page.on('pageerror', e => errors.push(e.message));
-  let status = 200;
-  // Ideas and Work share the home origin (homelab#461), as the Caddyfile's home
-  // block serves it: /ideas/* from this site, /work/* from Work, the shell's
-  // files from the dashboard.
-  await page.route('http://home.test/**', async route => {
-    const url = new URL(route.request().url());
-    if (url.pathname === '/api/ledger.json') return status === 200 ? route.fulfill({ contentType: 'application/json', body: JSON.stringify(LEDGER) }) : route.fulfill({ status, body: '{}' });
-    const file = url.pathname.startsWith('/assets/') ? join(ASSETS, url.pathname.slice(8))
-      : url.pathname.startsWith('/icons/') ? join(DASH, 'icons', url.pathname.slice(7))
-      : url.pathname.startsWith('/platform/') || url.pathname === '/services.json' ? join(DASH, 'site', url.pathname.slice(1))
-      : url.pathname.startsWith('/ideas/') ? join(SITE, url.pathname === '/ideas/' ? 'index.html' : url.pathname.slice(7))
-      : url.pathname.startsWith('/work/') ? join(WORK, url.pathname.slice(6))
-      : join(WORK, 'nope');
+await Promise.all([[320, 'light'], [390, 'light'], [390, 'dark'], [1280, 'light'], [1280, 'dark']].map(async ([width, scheme]) => {
+  const phone = width < 700;
+  const ctx = await browser.newContext({ viewport: { width, height: 844 }, deviceScaleFactor: 2, colorScheme: scheme, isMobile: phone, hasTouch: phone });
+  await ctx.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: { writeText: async t => { window.copied = t; } } }));
+  const page = await ctx.newPage(), errors = [];
+  page.on('pageerror', e => { if (!/Transition was/.test(e.message)) errors.push(e.message); });
+  const expect = (ok, msg) => { if (!ok) { failed++; console.error(`FAIL ${width}/${scheme}: ${msg}`); } };
+  let status = 200, ledger = LEDGER;
+  await page.route('http://home.test/**', route => {
+    const p = new URL(route.request().url()).pathname;
+    if (p === '/api/ledger.json') return route.fulfill({ status, contentType: 'application/json', body: status === 200 ? JSON.stringify(ledger) : '{}' });
+    const file = p.startsWith('/assets/') || p.startsWith('/icons/') ? join(DASH, p)
+      : p.startsWith('/platform/') || p === '/services.json' ? join(DASH, 'site', p)
+      : join(SITE, p === '/ideas/' ? 'index.html' : p.slice(7));
     if (!existsSync(file)) return route.fulfill({ status: 404, body: 'not found' });
     return route.fulfill({ contentType: TYPES[extname(file)] || 'application/octet-stream', body: readFileSync(file) });
   });
-  const expect = (ok, msg) => { if (!ok) { failed++; console.error(`FAIL ${name}/${scheme}: ${msg}`); } };
+  const text = s => page.textContent(s), qs = () => page.evaluate(() => location.search);
+  const shot = n => page.screenshot({ path: join(OUT, `ideas-${n}-${width}-${scheme}.png`) });
+  const titles = () => page.$$eval('#list b', l => l.map(x => x.textContent));
+  const fits = async at => {
+    expect(await page.evaluate(() => { const m = document.querySelector('.app-main'); return m.scrollWidth <= m.clientWidth && document.documentElement.scrollWidth <= innerWidth; }), 'scrolls sideways ' + at);
+    expect(await page.evaluate(() => { scrollTo(0, 9999); return scrollY === 0; }), 'the whole page scrolls behind its frame ' + at);
+  };
+  const open = async (at = '') => {
+    await page.goto('about:blank');
+    await page.goto('http://home.test/ideas/' + at);
+    await page.waitForFunction(() => !/Reading/.test(document.getElementById('sub').textContent));
+    await page.waitForTimeout(100);
+    await fits(at);
+  };
 
   // No token / no ledger yet: the page says what to set, not a blank screen.
-  for (const [code, words] of [[401, 'READ_GITHUB_TOKEN'], [404, 'IDEAS_LEDGER_REPO']]) {
+  for (const [code, want] of [[401, 'READ_GITHUB_TOKEN'], [404, 'IDEAS_LEDGER_REPO']]) {
     status = code;
-    await page.goto('http://home.test/ideas/');
-    await page.waitForSelector('.state.err');
-    const t = await page.textContent('.state.err');
-    expect(t.includes(words), `${code} did not name ${words}: ${t}`);
+    await open();
+    expect((await text('#sub')).includes(want) && await page.isHidden('#page'), `${code} did not name ${want}: ${await text('#sub')}`);
   }
   status = 200;
-  await page.goto('http://home.test/ideas/');
-  await page.waitForSelector('.row');
-  await page.waitForTimeout(300);
 
-  const got = await page.evaluate(() => ({
-    counts: [...document.querySelectorAll('.count b')].map(b => +b.textContent),
-    sections: [...document.querySelectorAll('#lists section h2')].map(h => h.textContent.replace(/\s+/g, ' ').trim()),
-    work: document.querySelector('.app-sidebar a[href="/work/"]').href,
-    current: document.querySelector('.app-sidebar [aria-current=page]').getAttribute('href'),
-    repoLink: (document.querySelector('a.repo') || {}).href || '',
-    select: document.querySelectorAll('select').length,
-    scroll: document.documentElement.scrollWidth,
-  }));
-  // Go: calendar (accepted -> proposals), gift list, demo kit. Building: the two
-  // with a repo. Proposals: calendar, gift list, writing helper. Untested: the
-  // E0/E1 ideas still in play.
-  expect(JSON.stringify(got.counts) === '[3,2,3,8]', 'counts were ' + JSON.stringify(got.counts) + ', expected [3,2,3,8]');
-  expect(JSON.stringify(got.sections) === '["Building 2","Proposals 3","Inbox 7"]', 'sections were ' + JSON.stringify(got.sections));
-  expect(got.work === 'http://home.test/work/', 'Work link was ' + got.work);
-  expect(got.current === '/ideas/', 'rail marked ' + got.current);
-  expect(got.repoLink === 'http://home.test/work/?repo=sites', 'repo link was ' + got.repoLink);
-  expect(got.select === 0, 'a native <select> is on the page');
-  expect(got.scroll <= width, 'page scrolls sideways: ' + got.scroll);
+  await open();
+  await shot('new');
+  expect(await text('#sub') === '12 in play, 2 archived.' && await text('#tosort') === 'Sort 7 new ideas', 'title: ' + await text('.title'));
+  // Ready to move: the calendar and the gift list. The demo kit is already being built.
+  expect((await page.$$eval('#picks b', l => l.map(b => +b.textContent).join())) === '7,2,3,2,2', 'counts: ' + await text('#picks'));
+  expect(await page.$$eval('#picks, #picks button', l => l.every(e => e.scrollWidth <= e.clientWidth + 1)), 'a pick is cut off');
+  for (const [k, n] of [['go', 2], ['proposals', 3], ['building', 2], ['archive', 2]]) {
+    await page.click(`#picks [data-tab=${k}]`);
+    expect(await qs() === '?stage=' + k && await page.locator('#list > li').count() === n, k + ': ' + await titles());
+    const row = page.locator('#list [data-open]').last(), y = (await row.boundingBox()).y;
+    await row.click();
+    expect(Math.abs((await row.boundingBox()).y - y) < 2 && /Where it stands:/.test(await text('#list .inside')), k + ': the row moved or did not open');
+    if (k === 'building') { await shot('open'); expect(await page.getAttribute('#list .inside a', 'href') === '/work/?q=driftwood', 'work link'); }
+    if (k === 'proposals') expect(await page.locator('#list .inside').count() === 1, 'the row opens nothing');
+    await row.click();
+  }
+  await page.goBack();
+  expect(await qs() === '?stage=building', 'Back did not return: ' + await qs());
+  await page.fill('#q', 'trip agent');
+  expect((await titles()).join() === 'Trip planner agent' && /1 found, archive included/.test(await text('#said')), 'find: ' + await titles());
+  await page.fill('#q', 'zzz');
+  expect(/No idea matches/.test(await text('#said')) && await page.isHidden('#list'), 'find nothing');
 
-  // Inbox shows five, then "Show all".
-  expect(await page.locator('#inboxall').count() === 1, 'inbox has no Show all');
+  // Links from Home, search and old bookmarks.
+  for (const [at, want, n] of [['?count=go', 'go'], ['?stage=go', 'go'], ['?open=3', 'proposals', 3], ['?open=12', 'archive', 12]]) {
+    await open(at);
+    expect(await page.getAttribute(`[data-tab=${want}]`, 'aria-pressed') === 'true', at + ' did not show ' + want);
+    if (n) expect(await page.evaluate(n => { const a = document.activeElement, r = a.getBoundingClientRect(); return a.dataset.open === String(n) && a.ariaExpanded === 'true' && r.top >= 57 && r.bottom <= innerHeight; }, n), at + ' is not open and in view');
+  }
 
-  // Kind menu: a real menu, and picking a kind filters.
-  // On a phone the filters sit behind the Filter button.
-  if (await page.isVisible('#filterbtn')) await page.click('#filterbtn');
-  await page.click('#kindbtn');
-  expect(await page.isVisible('#kindmenu'), 'kind menu did not open');
-  await page.screenshot({ path: join(OUT, `${name}-${scheme}-menu.png`) });
-  await page.click('#kindmenu [data-k="People"]');
-  const people = await page.locator('#lists .row').count();
-  expect(people === 2, 'People filter showed ' + people + ' rows, expected 2');
-  await page.click('#kindbtn');
-  await page.click('#kindmenu [data-k="All"]');
+  // Sort the new ones, one at a time.
+  await open();
+  await page.click('#tosort');
+  await page.waitForTimeout(100);
+  expect(await qs() === '?sort=1' && await text('#sortsum') === '1 of 7' && await text('#onetitle') === 'Price drop watcher', 'sort did not start: ' + await text('#sort'));
+  await shot('sort'); await fits('sort');
+  const at = async () => (await page.locator('[data-pick=Keep]').boundingBox()).y, y0 = await at();
+  await page.click('[data-pick=Keep]');
+  expect(await text('#onetitle') === 'Concert ticket watcher' && Math.abs(await at() - y0) < 2, 'the answers moved, or the next idea did not come');
+  expect(await page.evaluate(() => document.activeElement.id) === 'onetitle', 'the next idea is not read out');
+  await page.click('[data-pick=Park]');
+  expect(await text('[data-undo]') === 'Undo park', 'undo: ' + await text('[data-undo]'));
+  await page.click('[data-undo]');
+  expect(await text('#onetitle') === 'Concert ticket watcher', 'undo did not go back one');
+  await page.click('[data-pick=Archive]');
+  // Leaving and coming back, or a refresh, keeps what was picked.
+  await page.click('#back');
+  expect(await text('#tosort') === 'Keep sorting, 5 left' && await qs() === '', 'back to Ideas: ' + await text('#tosort'));
+  await open('?sort=1');
+  expect(await text('#sortsum') === '3 of 7', 'a refresh lost the picks: ' + await text('#sortsum'));
+  for (let i = 0; i < 5; i++) await page.click(`[data-pick=${i % 2 ? 'Park' : 'Keep'}]`);
+  expect(await text('#sorttitle') === 'All sorted.' && await page.locator('.was').count() === 7, 'the end: ' + await text('#sort'));
+  await page.waitForTimeout(100);
+  await shot('sorted'); await fits('sorted');
+  await page.click('#sort [data-copy]');
+  expect(await page.evaluate(() => window.copied) === 'Sort the ideas inbox:\n\nKeep, to work on next:\n- Price drop watcher\n- Game helper: idle alerts\n- Food scanner\n- Old receipts finder\n\nPark, for later:\n- Game helper: reminders\n- Safer roads at night\n\nArchive:\n- Concert ticket watcher', 'copied: ' + await page.evaluate(() => window.copied));
+  expect(await page.isVisible('#toast'), 'no word that it copied');
+  // Once Claude has filed them, the picks are gone with them.
+  ledger = LEDGER.map(d => d.stage === 'inbox' && d.title !== 'Food scanner' ? { ...d, stage: 'proposals' } : d).concat(I('A brand new idea', 'inbox', '📚 Craft', 'E0', 'none', ''));
+  await open();
+  expect(await text('#tosort') === 'Keep sorting, 1 left', 'after filing: ' + await text('#tosort'));
+  await page.click('#tosort');
+  expect(await text('#onetitle') === 'A brand new idea', 'after filing, next: ' + await text('#onetitle'));
+  await page.click('[data-pick=Park]');
+  await page.click('[data-restart]');
+  expect(await text('#sortsum') === '1 of 2', 'start again: ' + await text('#sortsum'));
+  await page.goBack();
+  expect(await page.isVisible('#browse') && await page.isHidden('#sort'), 'Back did not leave sorting');
 
-  // Proof: "Someone wants it" keeps E2+ only.
-  await page.click('#proof [data-v=wanted]');
-  const wanted = await page.locator('#lists .row').count();
-  expect(wanted === 4, '"Someone wants it" showed ' + wanted + ' rows, expected 4');
-  await page.click('#proof [data-v=any]');
-
-  // Second visit draws the cached copy at once.
-  await page.reload();
-  const early = await page.evaluate(() => document.querySelectorAll('.row').length);
-  expect(early > 0, 'cached copy not drawn at once');
-  await page.waitForFunction(() => !/updating/.test(document.getElementById('sub').textContent), null, { timeout: 5000 });
-
-  await page.click('.row[data-id="3"] .t');
-  expect(await page.locator('.det a[href*="gift-list"]').count() === 1, 'expanded row has no GitHub link');
+  // An old copy says so.
+  status = 502;
+  await page.evaluate(() => { const c = JSON.parse(localStorage.getItem('ideas.cache.v1')); c.at -= 3 * 86400000; localStorage.setItem('ideas.cache.v1', JSON.stringify(c)); });
+  await open('?a');
+  expect(/Can’t read the ledger, so this is from [A-Z][a-z]{2} \d/.test(await text('#sub')) && (await titles()).length === 2, 'old copy: ' + await text('#sub'));
+  expect(await page.locator('select').count() === 0, 'a native <select> is on the page');
   expect(!errors.length, 'page errors: ' + errors.join('; '));
-  await page.screenshot({ path: join(OUT, `${name}-${scheme}.png`), fullPage: true });
-  await page.evaluate(() => { try { localStorage.clear(); } catch (_) {} });
-  await page.close();
-}
+  await ctx.close();
+}));
 await browser.close();
 console.log(failed ? `${failed} check(s) failed` : 'all checks passed', '— screenshots in', OUT);
 process.exit(failed ? 1 : 0);

@@ -12,7 +12,7 @@ minutes to stay in sync (#384, ai-tools#109). Issue: #386.
 
 ```mermaid
 flowchart LR
-  B[Browser on LAN / tailnet] -- "GET /, /app.js, /data.js, /assets/*" --> C[Caddy]
+  B[Browser on LAN / tailnet] -- "GET /work/*, /platform/*, /assets/*" --> C[Caddy]
   B -- "POST /api/graphql" --> C
   C -- "files: docker/work/site, dashboard/assets" --> B
   C -- "POST /graphql + read-only token" --> G[api.github.com]
@@ -41,40 +41,42 @@ Refresh sits in the bar's page-actions slot. `work.<domain>` is a 308 to
 `/work/`, keeping the query string.
 
 Caddy serves this folder with `handle_path /work/*`, so Work's own files use
-**relative** paths (`app.css`, `data.js`, `config.json`); an absolute `/app.css`
-would be the home page's. The Ideas page (`docker/ideas/`) loads this page's
-stylesheet at `/work/app.css`. One origin is what lets the browser cross-fade
+**relative** paths (`data.js`, `app.js`); an absolute `/app.js` would be the home
+page's. Its styles are all shared: `/platform/page.css`. One origin is what lets the browser cross-fade
 between pages (`@view-transition`, from the vendored `platform-shell.css`, off
 under reduced motion), keep the bar and rail still, share one copy of the
 stylesheet, tokens and font, and prerender the next page on hover. This page's
 layout follows the main area's width (`@container page`), not the screen's,
 because the rail takes 15rem of a desktop. Ideas links to
-`?repo=<name>`, which opens Work filtered to that repo.
+`?q=<name>`, which finds that project.
 
 ## What it shows
 
-Status follows the fleet standard's table ("Status, priority and blocked" in
-brignano/ai-tools `fleet/README.md`), computed from labels in `site/data.js` (shared with the home page, which loads it as `/work-data.js` so its lists follow the same rules; `site/app.js` draws the page):
+The title, a find box, and four lists to pick from (homelab#535): **Needs you**,
+**Being built**, **Ready** and **On hold**. Status follows the fleet standard's
+table ("Status, priority and blocked" in brignano/ai-tools `fleet/README.md`),
+computed from labels in `site/data.js` (shared with the home page and search,
+which load it as `/work-data.js`; `site/app.js` draws the page):
 
-| Labels | Section | Pill |
+| Labels | List | Says |
 |---|---|---|
-| `needs:anthony` | Waiting on you | Needs you, or Ready to merge for a PR with green checks. On a PR that closes listed issues, one of their rows carries it, once |
-| `agent:working` + an open PR that closes it | In progress | In review, or Checks failing |
-| `agent:working`, no PR | In progress | Building, or Stalled after 24h with no activity |
-| open PR, not held | In progress | In review / Draft / Checks failing |
-| `blocked` / `agent:pause` / `lead` | Blocked or held | Blocked (with its `Blocked by` line) / Paused / Lead |
-| no `## Decisions` (filed since 2026-11-02), a `Release plan:`, a bot or outsider | Blocked or held | Proposed |
-| anything else | Up next | Start button |
+| `needs:anthony` | Needs you | Ready to merge for a PR with green checks. On a PR that closes listed issues, one of their rows carries it, once |
+| `agent:working` + an open PR that closes it | Being built | In review, or checks failing |
+| `agent:working`, no PR | Being built | Building, or stalled after 24h with no activity |
+| open PR, not held | Being built | In review, draft or checks failing |
+| `blocked` / `agent:pause` / `lead` | On hold | Blocked, with its `Blocked by` line; paused; or someone who asked for a site |
+| no `## Decisions` (filed since 2026-11-02), a `Release plan:`, a bot or outsider | On hold | Not decided yet, a release plan, or who suggested it |
+| anything else | Ready | "Do first" for p1, and its size |
 
-Tap a row for its Problem, Acceptance criteria and last comment. Group by
-status or repo, sort six ways, filter by repo or by tapping a count. Rows idle
-for 30+ days say so (the same 30 days as Fleet backlog health). Closed and
-merged items drop off on the next load and show under "Done this week".
+Needs you is the home page's cards (`/platform/asks.js`): the question in one
+plain sentence and answers to copy into the Build project. In the other lists a
+row opens in place with what it's about, its number and a link to GitHub. Being
+built is newest activity first; the rest by priority, then oldest. Anything
+untouched for 30 days says so.
 
-**Start** copies `build <repo>#N` for pasting into that repo's Claude project.
-`site/config.json` maps repo names to project URLs for the toast's "Open
-project" link; a repo without an entry links to claude.ai/code. A real one-tap
-start is #387.
+**Copy to start it** copies `build <repo>#N` for the Build project. A real
+one-tap start is #387. **Find** searches every list; a project's name puts that
+project first.
 
 life, people and ideas are never shown: the page drops anything outside
 `board.yml` `repos:` (and anything under `never:`). The token is never

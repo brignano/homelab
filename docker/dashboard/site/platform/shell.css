@@ -236,10 +236,3 @@ body { font-family: var(--sans); -webkit-font-smoothing: antialiased; }
   translate: none;
 }
 .platform-theme .menu-item > svg { margin-inline-start: auto; }
-/* Work and Ideas have their own unlayered .menu (their sort and filter
-   menus, /work/app.css), which beats the design's layered one. Inside the
-   theme menu, roll those back to the design's. */
-.platform-theme .menu,
-.platform-theme .menu .menu-item,
-.platform-theme .menu .menu-item::before,
-.platform-theme .menu .menu-item small { all: revert-layer; }

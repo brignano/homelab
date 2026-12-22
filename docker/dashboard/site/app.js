@@ -43,22 +43,14 @@ function sentence(t) {
   const s = clean(t), m = s.match(/^(.{20,220}?[.?!])(\s|$)/);
   return m ? m[1] : s.length > 200 ? s.slice(0, 200).replace(/\s\S*$/, '') + '…' : s;
 }
-const answers = it => it.pill[0] === 'Ready to merge'
-  ? [['Merge it', 'Merge it: ' + it.link], ['Not yet', 'Don’t merge this yet: ' + it.link + '. Ask me what should change.']]
-  : [['Help me decide', 'Help me decide this: ' + it.link + '. Explain it in plain words and recommend one answer.'], ['Not now', 'Not now: pause ' + it.link + ' and take it off my list.']];
 function renderYou() {
-  const list = work ? work.filter(d => d.s === 'you').sort((a, b) => (b.pill[0] === 'Ready to merge') - (a.pill[0] === 'Ready to merge') || a.p - b.p || b.c - a.c) : [];
+  const list = work ? Asks.mine(work) : [];
   $('yousum').hidden = false;
   // An empty list only means something when it was just read.
   $('yousum').textContent = !work ? (workErr ? 'Can’t read GitHub, so this list is missing. ' + workErr : 'Reading GitHub…')
     : fresh() ? (list.length ? 'Tap an answer to copy it, then paste it to Claude.' : 'You’re caught up.')
     : (workErr ? 'Can’t read GitHub. ' : 'Reading GitHub… ') + (list.length ? 'This list is from ' + clock(workAt) + '.' : 'Nothing was waiting at ' + clock(workAt) + '.');
-  put('you', list.slice(0, ASKS_SHOWN).map(it => {
-    it.link = it.askUrl || it.url;
-    return '<li class="ask"><small>' + esc(it.repo) + (it.pill[0] === 'Ready to merge' ? ', ready to merge' : '') + '</small><h3>' + esc(it.title) + '</h3><p>' + esc(WorkData.question(it)) + '</p><div class="acts">'
-      + answers(it).map(([label, text], i) => '<button type="button" class="btn ' + (i ? 'btn-secondary' : 'btn-primary') + '" data-key="' + esc(it.id + i) + '" data-copy="' + esc(text) + '">' + label + '</button>').join('')
-      + '<a class="btn btn-ghost" data-key="' + esc(it.id) + '" href="' + esc(it.link) + '" target="_blank" rel="noopener">Look first' + OUT + '</a></div></li>';
-  }).join('') + (list.length > ASKS_SHOWN ? '<li><a class="btn" href="/work/?status=you">All ' + list.length + ' in Work</a></li>' : ''));
+  put('you', list.slice(0, ASKS_SHOWN).map(Asks.card).join('') + (list.length > ASKS_SHOWN ? '<li><a class="btn" href="/work/">All ' + list.length + ' in Work</a></li>' : ''));
 }
 
 // ── The rest ────────────────────────────────────────────────────────────────
@@ -101,10 +93,9 @@ function renderDoing() {
 // Same rule as the Ideas page: scored Go, not archived. The ones already being
 // built are left out, because they have moved.
 function renderIdeas() {
-  const all = (ideas || []).filter(d => d.tone === 'good' && d.stage !== 'archive');
-  const list = all.filter(d => !d.repo && d.stage !== 'building');
+  const list = (ideas || []).filter(d => d.tone === 'good' && !d.repo && d.stage !== 'archive' && d.stage !== 'building');
   $('gosec').hidden = !list.length;
-  $('goall').textContent = 'All ' + all.length;
+  $('goall').textContent = 'All ' + list.length;
   put('go', list.slice(0, 3).map(d => row('/ideas/?open=' + d.i, d.title || 'Untitled', sentence(d.summary) || 'No description yet')).join(''));
 }
 function render() {
@@ -135,18 +126,6 @@ async function loadIdeas() {
   } catch (_) { /* keep the last copy, or leave the section out */ }
   render();
 }
-
-$('you').addEventListener('click', async e => {
-  const c = e.target.closest('[data-copy]');
-  if (!c) return;
-  let ok = true;
-  try { await navigator.clipboard.writeText(c.dataset.copy); } catch (_) { ok = false; }
-  const t = $('toast');
-  t.textContent = ok ? 'Copied. Paste it into the Build project.' : 'Couldn’t copy. The text: ' + c.dataset.copy;
-  t.hidden = false;
-  clearTimeout(t.timer);
-  t.timer = setTimeout(() => { t.hidden = true; }, ok ? 4000 : 12000);
-});
 
 (function start() {
   const w = store.get('work.cache.v1'), i = store.get('ideas.cache.v1');

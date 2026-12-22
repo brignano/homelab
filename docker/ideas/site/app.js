@@ -1,248 +1,219 @@
-// Ideas — every idea in the ledger, read live from GitHub on each load. The
-// only call is GET /api/ledger.json, which Caddy answers by reading one JSON
-// file from the ledger's repo with a read-only token it holds. The browser
-// never sees the token, the repo name or the path.
+// Ideas — every idea in the ledger, read live from GitHub, and a way to sort
+// the new ones one at a time (homelab#535). The only call is GET
+// /api/ledger.json, which Caddy answers by reading one JSON file from the
+// ledger's repo with a read-only token it holds. The browser never sees the
+// token, the repo name or the path, so sorting ends in text to paste to Claude.
 //
-// ledger.json is an array of ideas (or { "ideas": [...] }), one object each:
-//   title, summary, stage (inbox|proposals|accepted|building|archive),
-//   cls (kind, may start with an emoji), ev (E0-E4 or ""), tone
-//   (good|side|bet|park|none), verdict, and optionally repo (the fleet repo
-//   it is being built in) and url (its page on GitHub).
-// An idea that names a repo counts as Building, whatever its stage says.
+// ledger.json is an array of ideas (or { "ideas": [...] }): docker/ideas/README.md.
 'use strict';
 
-const PROOF = { E0: 'Just an idea', E1: 'Researched', E2: 'Someone wants it', E3: 'Someone committed', E4: 'Proven', '': 'Not scored' };
-const WANTED = ['E2', 'E3', 'E4'];
-const TONE = { good: ['ok', 'Go'], side: ['att', 'Look'], bet: ['info', 'Bet'], park: ['', 'Parked'], none: ['', 'Unscored'] };
-const KINDS = [
-  ['Income', 'Could earn money'], ['Quality of life', 'Makes my days easier'], ['People', 'For people I know'],
-  ['Public good', 'Helps strangers'], ['Craft', 'Fun to build'], ['Unclassified', 'Not sorted yet'],
-];
-const SECTIONS = [
-  ['building', 'Building', 'Being built now'],
-  ['proposals', 'Proposals', 'Written up, waiting on evidence or a yes'],
-  ['inbox', 'Inbox', 'Captured, not yet worked'],
-];
-const STAGE_NAME = { building: 'Building', proposals: 'Proposals', inbox: 'Inbox', archive: 'Archive' };
-// [key, label, the short word for the one-line counts on a phone]
-const COUNTS = [['go', 'Go: ready to move', 'go'], ['building', 'Building', 'building'], ['proposals', 'Proposals', 'proposals'], ['untested', 'Untested: nobody has asked yet', 'untested']];
-const INBOX_SHOWN = 5;
-
+const LEDGER_S = 300;
+const TABS = [['inbox', 'New'], ['go', 'Ready to move'], ['proposals', 'Written up'], ['building', 'Building'], ['archive', 'Archive']];
+const PROOF = { E0: 'just an idea', E1: 'researched', E2: 'someone wants it', E3: 'someone committed', E4: 'proven' };
+const PICKS = [['Keep', 'Keep, to work on next'], ['Park', 'Park, for later'], ['Archive', 'Archive']];
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const OUT = '<span class="visually-hidden"> (opens in a new tab)</span>';
 
-// Work is /work/ on this origin and this page is /ideas/ (homelab#414, #461).
-const WORK = '/work';
+let ideas = null, readAt = 0, err = null, readOk = false, loading = false;
+const opened = new Set();
+let reveal = null;              // an idea named in the address, shown once
 
-let ideas = [], loadedAt = null, updating = false;
-const DEFAULTS = { kind: 'All', proof: 'any', count: null, stage: 'All', open: null, q: '' };
-const st = { ...DEFAULTS, inboxAll: false };
-// An idea named in the address (search, a bookmark) is brought into view once.
-let reveal = null;
-// The view lives in the URL (?kind=&proof=&count=&stage=&open=&q=), so refresh,
-// Back/Forward and bookmarks land on the same view. Defaults are left out.
+// ── The address ─────────────────────────────────────────────────────────────
+// ?stage=&q=&open=&sort= hold the view. Older links used ?count=.
+const st = { tab: 'inbox', q: '', sort: false };
 function readUrl() {
-  const p = new URLSearchParams(location.search);
-  const pick = (k, ok, d) => (ok.includes(p.get(k)) ? p.get(k) : d);
-  Object.assign(st, {
-    kind: p.get('kind') || DEFAULTS.kind,
-    proof: pick('proof', ['any', 'wanted'], 'any'),
-    count: pick('count', COUNTS.map(c => c[0]), null),
-    stage: pick('stage', ['All', ...Object.keys(STAGE_NAME)], 'All'),
-    open: p.get('open') === null ? null : Number(p.get('open')),
-    q: p.get('q') || '',
-  });
+  const p = new URLSearchParams(location.search), tab = p.get('stage') || p.get('count');
+  st.tab = TABS.some(t => t[0] === tab) ? tab : 'inbox';
+  st.q = p.get('q') || '';
+  st.sort = p.get('sort') === '1';
   $('q').value = st.q;
-  reveal = st.open;
+  reveal = p.get('open') === null ? null : Number(p.get('open'));
+  if (reveal !== null) opened.add(reveal);
 }
-function nav(push = true) {
+function go(push) {
   const p = new URLSearchParams();
-  for (const k of Object.keys(DEFAULTS)) if (st[k] !== null && st[k] !== '' && st[k] !== DEFAULTS[k]) p.set(k, st[k]);
-  const u = location.pathname + (p.toString() ? '?' + p.toString() : '');
+  if (st.tab !== 'inbox') p.set('stage', st.tab);
+  if (st.q.trim()) p.set('q', st.q.trim());
+  if (st.sort) p.set('sort', '1');
+  const u = location.pathname + (p.toString() ? '?' + p : '');
   if (u !== location.pathname + location.search) history[push ? 'pushState' : 'replaceState'](null, '', u);
   render();
 }
-window.addEventListener('popstate', () => { readUrl(); render(); });
-const CACHE = 'ideas.cache.v1';
 
+// ── The ledger ──────────────────────────────────────────────────────────────
 function normalise(raw) {
   const list = Array.isArray(raw) ? raw : (raw && Array.isArray(raw.ideas) ? raw.ideas : null);
   if (!list) throw new Error('ledger.json is not a list of ideas');
-  return list.map((d, i) => {
-    const kind = String(d.cls || d.kind || 'Unclassified').replace(/^\S+\s(?=[A-Z])/u, '').trim() || 'Unclassified';
+  // The position in the file is the id that search and Home open by.
+  return list.map((d, id) => {
+    const repo = /^[A-Za-z0-9._-]+$/.test(d.repo || '') ? d.repo : '';
     let stage = String(d.stage || 'inbox').toLowerCase();
     if (stage === 'accepted') stage = 'proposals';
-    if (d.repo && stage !== 'archive') stage = 'building';
-    if (!STAGE_NAME[stage]) stage = 'inbox';
-    const ev = PROOF[d.ev] ? d.ev : '';
-    const tone = TONE[d.tone] ? d.tone : 'none';
-    const url = /^https:\/\/github\.com\//.test(d.url || '') ? d.url : '';
-    const repo = /^[A-Za-z0-9._-]+$/.test(d.repo || '') ? d.repo : '';
-    return { id: i, title: d.title || 'Untitled', summary: d.summary || '', verdict: d.verdict || '', kind, stage, ev, tone, url, repo };
+    // An idea that names a repo is being built, whatever its stage says.
+    if (repo && stage !== 'archive') stage = 'building';
+    if (!TABS.some(t => t[0] === stage && stage !== 'go')) stage = 'inbox';
+    return {
+      id, repo, stage, title: d.title || 'Untitled', summary: d.summary || '', verdict: d.verdict || '',
+      kind: String(d.cls || d.kind || '').replace(/^\S+\s(?=[A-Z])/u, '').trim() || 'Unclassified',
+      proof: PROOF[d.ev] || 'not scored', go: d.tone === 'good' && (stage === 'inbox' || stage === 'proposals'),
+      url: /^https:\/\/github\.com\//.test(d.url || '') ? d.url : '',
+    };
   });
 }
+const inTab = k => ideas.filter(d => k === 'go' ? d.go : d.stage === k);
 
-function apply(c) { ideas = normalise(c.data); loadedAt = new Date(c.at); render(); }
+// ── What was picked ─────────────────────────────────────────────────────────
+// Kept in this browser, in the order it was picked, until the ledger moves the
+// idea out of New. By title: a position changes when the file does.
+const PICKED = 'ideas.sort.v1';
+let picked = [];
+try { const p = JSON.parse(localStorage.getItem(PICKED) || '[]'); if (Array.isArray(p)) picked = p.filter(x => Array.isArray(x) && PICKS.some(k => k[0] === x[1])); } catch (_) { /* start again */ }
+const savePicks = () => { try { localStorage.setItem(PICKED, JSON.stringify(picked)); } catch (_) { /* this visit only */ } };
+const pickOf = d => (picked.find(p => p[0] === d.title) || [])[1];
 
+// ── Drawing ─────────────────────────────────────────────────────────────────
+const clock = t => new Date(t).toLocaleString([], new Date(t).toDateString() === new Date().toDateString() ? { hour: 'numeric', minute: '2-digit' } : { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const fresh = () => readOk && Date.now() - readAt < 3 * LEDGER_S * 1000;
+// Redraw only on a change, and keep the keyboard where it was.
+function put(id, html) {
+  const el = $(id), was = document.activeElement, key = el.contains(was) && was.dataset.key;
+  if (el.innerHTML === html) return;
+  el.innerHTML = html;
+  if (key) [...el.querySelectorAll('[data-key]')].find(x => x.dataset.key === key)?.focus({ preventScroll: true });
+}
+const CHEV = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>';
+const stands = d => d.verdict ? '<p><b>Where it stands:</b> ' + esc(d.verdict) + '</p>' : '';
+function row(d) {
+  const on = opened.has(d.id), name = (TABS.find(t => t[0] === d.stage) || [])[1];
+  const btn = '<button type="button" data-open="' + d.id + '" data-key="row ' + d.id + '" aria-expanded="' + on + '"><b>' + esc(d.title) + '</b><small class="' + (on ? '' : 'clip') + '">'
+    + esc(on || !d.summary ? d.kind + ', ' + d.proof : d.summary) + '</small>' + CHEV + '</button>';
+  if (!on) return '<li>' + btn + '</li>';
+  return '<li>' + btn + '<div class="inside"><p>' + esc(d.summary || 'No description yet.') + '</p>' + stands(d)
+    + '<p class="soft">' + esc(d.go ? 'Ready to move' : name) + (d.repo ? ', in ' + esc(d.repo) : '') + '</p>'
+    + (d.url || d.repo ? '<div class="acts">' + (d.repo ? '<a class="btn btn-secondary" data-key="work ' + d.id + '" href="/work/?q=' + encodeURIComponent(d.repo) + '">See its work</a>' : '')
+      + (d.url ? '<a class="btn btn-secondary" data-key="gh ' + d.id + '" href="' + esc(d.url) + '" target="_blank" rel="noopener">Open on GitHub' + OUT + '</a>' : '') + '</div>' : '') + '</div></li>';
+}
+function renderSort() {
+  const list = inTab('inbox'), left = list.filter(d => !pickOf(d)), done = list.length - left.length, d = left[0];
+  $('sorttitle').textContent = d ? 'Sort new ideas' : list.length ? 'All sorted.' : 'Nothing new to sort.';
+  $('sortsum').textContent = d ? done + 1 + ' of ' + list.length : list.length ? 'Copy this and paste it to Claude, who files them.' : '';
+  $('sortbar').hidden = !d;
+  $('sortbar').firstElementChild.style.width = done / list.length * 100 + '%';
+  if (d) {
+    put('sortbody', '<div class="one"><small>' + esc(d.kind) + '</small><h2 id="onetitle" tabindex="-1">' + esc(d.title) + '</h2><p>' + esc(d.summary || 'No description yet.') + '</p>' + stands(d) + '</div>'
+      + '<div class="three">' + PICKS.map(([k], i) => '<button type="button" class="btn ' + (i ? 'btn-secondary' : 'btn-primary') + '" data-pick="' + k + '">' + k + '</button>').join('') + '</div>'
+      + '<p class="soft">Keep it to work on next, park it for later, or archive it.</p>'
+      + (done ? '<button type="button" class="btn btn-ghost" data-undo>Undo ' + esc((picked.filter(p => list.some(x => x.title === p[0])).pop() || [])[1].toLowerCase()) + '</button>' : ''));
+    return;
+  }
+  const text = 'Sort the ideas inbox:\n' + PICKS.map(([k, head]) => [head, list.filter(x => pickOf(x) === k)]).filter(g => g[1].length)
+    .map(([head, g]) => '\n' + head + ':\n' + g.map(x => '- ' + x.title).join('\n') + '\n').join('');
+  put('sortbody', !list.length ? '' : '<ul class="list">' + list.map(x => '<li class="was"><b>' + esc(x.title) + '</b><span>' + pickOf(x) + '</span></li>').join('') + '</ul>'
+    + '<div class="acts"><button type="button" class="btn btn-primary" data-copy="' + esc(text.trim()) + '">Copy for Claude</button><button type="button" class="btn btn-secondary" data-undo>Undo the last one</button><button type="button" class="btn btn-ghost" data-restart>Start again</button></div>');
+}
+function render() {
+  const old = ideas && !fresh(), n = ideas ? inTab('archive').length : 0;
+  const from = old ? (err ? ' Can’t read the ledger, so this is from ' : ' Reading the ledger… This is from ') + clock(readAt) + '.' : '';
+  $('sub').textContent = !ideas ? (err ? 'Can’t read the ledger. ' + err : 'Reading the ledger…') : ideas.length - n + ' in play, ' + n + ' archived.' + from;
+  $('browse').hidden = st.sort && !!ideas;
+  $('sort').hidden = !st.sort || !ideas;
+  $('page').hidden = !ideas;
+  $('tosort').hidden = !ideas || !inTab('inbox').length;
+  if (!ideas) return;
+  if (st.sort) { renderSort(); return; }
+  const all = inTab('inbox'), left = all.filter(d => !pickOf(d)).length;
+  $('tosort').textContent = !left ? 'See what you picked' : left < all.length ? 'Keep sorting, ' + left + ' left' : 'Sort ' + left + (left === 1 ? ' new idea' : ' new ideas');
+  const w = st.q.toLowerCase().split(/\s+/).filter(Boolean);
+  $('picks').hidden = w.length > 0;
+  put('picks', TABS.map(([k, name]) => '<button type="button" data-tab="' + k + '" data-key="' + k + '" aria-pressed="' + (st.tab === k) + '"><b>' + inTab(k).length + '</b>' + name + '</button>').join(''));
+  const title = d => w.every(x => d.title.toLowerCase().includes(x));
+  const list = !w.length ? inTab(st.tab)
+    : ideas.filter(d => { const h = [d.title, d.summary, d.verdict, d.kind, d.repo].join(' ').toLowerCase(); return w.every(x => h.includes(x)); })
+      .sort((a, b) => (a.stage === 'archive') - (b.stage === 'archive') || title(b) - title(a));
+  $('list').hidden = !list.length;
+  put('list', list.map(row).join(''));
+  $('said').textContent = w.length ? (list.length ? list.length + ' found, archive included' : 'No idea matches that.') : list.length ? '' : 'Nothing here.';
+  $('said').hidden = !$('said').textContent;
+  if (reveal !== null) show();
+}
+// Brings the idea named in the address into view, once.
+function show() {
+  const id = reveal, d = ideas[id];
+  reveal = null;
+  if (!d) return;
+  st.q = ''; $('q').value = '';
+  if (!(st.tab === 'go' && d.go)) st.tab = d.stage;
+  go(false);
+  const el = document.querySelector('#list [data-open="' + id + '"]');
+  el.scrollIntoView({ block: 'center' });
+  el.focus({ preventScroll: true });
+}
+
+// ── Loading ─────────────────────────────────────────────────────────────────
+const CACHE = 'ideas.cache.v1';  // Home and search read and write it too
+const apply = c => { ideas = normalise(c.data); readAt = c.at; };
 async function fetchLedger() {
-  const r = await fetch('/api/ledger.json', { headers: { Accept: 'application/json' }, cache: 'no-store' });
+  const r = await fetch('/api/ledger.json', { headers: { Accept: 'application/json' }, cache: 'no-store', signal: AbortSignal.timeout(20000) })
+    .catch(e => { throw new Error(e.name === 'TimeoutError' ? 'GitHub took too long.' : 'No connection.'); });
   if (r.status === 401 || r.status === 403) throw new Error('GitHub refused the token. Set READ_GITHUB_TOKEN in docker/proxy/.env (docker/ideas/README.md).');
   if (r.status === 404) throw new Error('No ledger.json yet. Set IDEAS_LEDGER_REPO in docker/proxy/.env, and have the ledger build write ledger.json (docker/ideas/README.md).');
   if (!r.ok) throw new Error('GitHub answered ' + r.status + '.');
   return { data: await r.json(), at: Date.now() };
 }
-
 async function load() {
-  updating = true;
-  if (!loadedAt) {
-    try { const c = JSON.parse(localStorage.getItem(CACHE) || 'null'); if (c && c.data) apply(c); } catch (_) {}
-  }
-  if (loadedAt) render();
+  if (loading) return;
+  loading = true;
   try {
     const c = await fetchLedger();
-    updating = false;
     apply(c);
-    try { localStorage.setItem(CACHE, JSON.stringify(c)); } catch (_) {}
-  } catch (e) {
-    updating = false;
-    if (loadedAt) { render(); $('sub').textContent += ' · could not refresh: ' + e.message; return; }
-    $('sub').textContent = 'Could not read the ledger';
-    $('lists').innerHTML = '<div class="state err" role="alert">' + esc(e.message) + '</div>';
-  }
+    err = null; readOk = true;
+    try { localStorage.setItem(CACHE, JSON.stringify(c)); } catch (_) { /* no room: the next visit starts empty */ }
+  } catch (e) { err = e.message; readOk = false; }
+  loading = false;
+  render();
 }
 
-// ── Rendering ───────────────────────────────────────────────────────────────
-
-const isGo = d => d.tone === 'good' && d.stage !== 'archive';
-const isWanted = d => WANTED.includes(d.ev);
-const COUNT_TEST = {
-  go: isGo,
-  building: d => d.stage === 'building',
-  proposals: d => d.stage === 'proposals',
-  untested: d => d.stage !== 'archive' && !isWanted(d),
-};
-
-function visible() {
-  const q = st.q.trim().toLowerCase();
-  return ideas.filter(d =>
-    (st.kind === 'All' || d.kind === st.kind) &&
-    (st.proof === 'any' || isWanted(d)) &&
-    (!st.count || COUNT_TEST[st.count](d)) &&
-    (st.stage === 'All' || d.stage === st.stage) &&
-    (!q || (d.title + ' ' + d.summary + ' ' + d.verdict).toLowerCase().includes(q)));
-}
-
-function row(d) {
-  const [pc, pw] = TONE[d.tone];
-  const open = st.open === d.id;
-  let h = '<div class="row" role="button" tabindex="0" data-id="' + d.id + '" aria-expanded="' + open + '">' +
-    '<span class="t">' + esc(d.title) + '<span class="chev">' + (open ? '⌄' : '›') + '</span></span>' +
-    '<span class="pill ' + pc + '">' + pw + '</span>' +
-    '<div class="facts"><span class="proof' + (isWanted(d) ? '' : ' weak') + '"><span class="fl">Proof</span>' + esc(PROOF[d.ev]) + '</span>' +
-    '<span class="kind"><span class="fl">Kind</span>' + esc(d.kind) + '</span>' +
-    (d.repo ? '<a class="repo" href="' + esc(WORK + '/?repo=' + encodeURIComponent(d.repo)) + '">Building in ' + esc(d.repo) + ' →</a>' : '') + '</div>' +
-    '<div class="verdict">' + esc(d.verdict) + '</div>';
-  if (open) {
-    h += '<div class="det">' + (d.summary ? '<div><h3>What it is</h3><p>' + esc(d.summary) + '</p></div>' : '') +
-      (d.url ? '<div class="acts"><a class="btn" href="' + esc(d.url) + '" target="_blank" rel="noopener">Open in GitHub</a></div>' : '') + '</div>';
-  }
-  return h + '</div>';
-}
-
-function render() {
-  const vis = visible();
-  const live = ideas.filter(d => d.stage !== 'archive');
-  const when = loadedAt ? loadedAt.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
-  $('sub').textContent = ideas.length + ' ideas · ' + live.length + ' still in play' + (when ? ' · read ' + when : '') + (updating ? ' · updating…' : '');
-
-  $('counts').innerHTML = COUNTS.map(([k, l, sh]) => '<button type="button" class="count' + (k === 'go' ? ' go' : '') + '" data-c="' + k + '" aria-pressed="' + (st.count === k) + '"><b>' + ideas.filter(COUNT_TEST[k]).length + '</b><span><span class="long">' + l + '</span><span class="short">' + sh + '</span></span></button>').join('');
-
-  const stageRow = (s, list) => '<tr tabindex="0" data-s="' + s + '"' + (st.stage === s ? ' class="sel"' : '') + '><td>' + (s === 'All' ? 'All' : STAGE_NAME[s]) + '</td><td' + (list.length ? '' : ' class="z"') + '>' + list.length + '</td><td' + (list.filter(isWanted).length ? '' : ' class="z"') + '>' + list.filter(isWanted).length + '</td><td' + (list.filter(isGo).length ? '' : ' class="z"') + '>' + list.filter(isGo).length + '</td></tr>';
-  $('stagetab').innerHTML = stageRow('All', ideas) + Object.keys(STAGE_NAME).map(s => stageRow(s, ideas.filter(d => d.stage === s))).join('');
-
-  $('kindlbl').textContent = st.kind === 'All' ? 'All kinds' : st.kind;
-  $('kindmenu').innerHTML = '<button type="button" role="menuitemradio" data-k="All" aria-checked="' + (st.kind === 'All') + '"><b>All kinds</b></button>' +
-    KINDS.filter(([k]) => ideas.some(d => d.kind === k)).map(([k, hint]) => '<button type="button" role="menuitemradio" data-k="' + esc(k) + '" aria-checked="' + (st.kind === k) + '"><b>' + esc(k) + '</b><small>' + hint + '</small></button>').join('');
-  document.querySelectorAll('#proof button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === st.proof));
-
-  const f = $('filt');
-  const parts = [];
-  if (st.count) parts.push(COUNTS.find(c => c[0] === st.count)[1]);
-  if (st.stage !== 'All') parts.push(STAGE_NAME[st.stage]);
-  f.hidden = !parts.length;
-  if (parts.length) f.innerHTML = 'Only ' + esc(parts.join(', ')) + ' <button type="button" id="clearf" aria-label="Clear this filter">×</button>';
-
-  const sections = SECTIONS.filter(([k]) => st.stage === 'All' || st.stage === k).map(([k, l, why]) => {
-    const list = vis.filter(d => d.stage === k);
-    if (!list.length && st.stage === 'All' && (st.count || st.q || st.kind !== 'All' || st.proof !== 'any')) return '';
-    const cut = k === 'inbox' && !st.inboxAll && list.length > INBOX_SHOWN + 1 ? INBOX_SHOWN : list.length;
-    return '<section><h2>' + l + ' <span class="n">' + list.length + '</span></h2><p class="why">' + why + '</p><div class="list">' +
-      (list.length ? list.slice(0, cut).map(row).join('') : '<div class="empty">Nothing here.</div>') +
-      (cut < list.length ? '<button class="more" type="button" id="inboxall">Show all ' + list.length + '</button>' : '') + '</div></section>';
-  }).join('');
-  const arch = vis.filter(d => d.stage === 'archive');
-  $('lists').innerHTML = sections ? '<div class="grid3">' + sections + '</div>' : (arch.length ? '' : '<div class="state">No ideas match. Clear a filter or the search to see more.</div>');
-  $('archbox').hidden = !arch.length;
-  $('archsum').textContent = 'Archive · ' + arch.length + ' parked with a reason';
-  $('arch').innerHTML = arch.map(row).join('');
-  if (st.stage === 'archive') $('archbox').open = true;
-  if (reveal !== null && ideas[reveal]) {
-    if (ideas[reveal].stage === 'archive') $('archbox').open = true;
-    const el = document.querySelector('.row[data-id="' + reveal + '"]');
-    if (!el && !st.inboxAll) { st.inboxAll = true; render(); return; }
-    reveal = null;
-    if (el) el.scrollIntoView({ block: 'center' });
-  }
-}
-
-// ── Events ──────────────────────────────────────────────────────────────────
-
-function closeMenu() { $('kindmenu').hidden = true; $('kindbtn').setAttribute('aria-expanded', 'false'); }
-
-document.addEventListener('click', e => {
-  const t = e.target;
-  if (t.closest('#kindbtn')) {
-    const m = $('kindmenu'); m.hidden = !m.hidden; $('kindbtn').setAttribute('aria-expanded', String(!m.hidden));
-    if (!m.hidden) (m.querySelector('[aria-checked=true]') || m.querySelector('button')).focus();
-    return;
-  }
-  const k = t.closest('#kindmenu [data-k]');
-  if (k) { st.kind = k.dataset.k; closeMenu(); nav(); $('kindbtn').focus(); return; }
-  if (!t.closest('.menu')) closeMenu();
-  const p = t.closest('#proof [data-v]');
-  if (p) { st.proof = p.dataset.v; nav(); return; }
-  const c = t.closest('.count[data-c]');
-  if (c) { st.count = st.count === c.dataset.c ? null : c.dataset.c; nav(); return; }
-  const s = t.closest('#stagetab [data-s]');
-  if (s) { st.stage = s.dataset.s; nav(); return; }
-  if (t.closest('#clearf')) { st.count = null; st.stage = 'All'; nav(); return; }
-  if (t.closest('#inboxall')) { st.inboxAll = true; render(); return; }
-  if (t.closest('#refresh')) { load(); return; }
-  if (t.closest('a, .det')) return;
-  const r = t.closest('.row[data-id]');
-  if (r) { const id = Number(r.dataset.id); st.open = st.open === id ? null : id; nav(false); }
+// ── Taps ────────────────────────────────────────────────────────────────────
+const top0 = () => { document.querySelector('.app-main').scrollTop = 0; };
+$('picks').addEventListener('click', e => {
+  const b = e.target.closest('[data-tab]');
+  if (b) { st.tab = b.dataset.tab; go(true); }
 });
-
-document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && !$('kindmenu').hidden) { closeMenu(); $('kindbtn').focus(); return; }
-  if (!$('kindmenu').hidden && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
-    const items = [...$('kindmenu').querySelectorAll('button')];
-    const i = items.indexOf(document.activeElement);
-    items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus();
-    e.preventDefault();
-    return;
-  }
-  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.row[data-id], #stagetab tr')) { e.preventDefault(); e.target.click(); }
+$('list').addEventListener('click', e => {
+  const b = e.target.closest('[data-open]');
+  if (!b) return;
+  const id = Number(b.dataset.open);
+  if (opened.has(id)) opened.delete(id); else opened.add(id);
+  render();
 });
-
-$('q').addEventListener('input', e => { st.q = e.target.value; nav(false); });
-
-readUrl();
-load();
-
-// On a phone the filters sit behind one Filter button (homelab#461); from
-// 960px of room they always show and the button is hidden.
-$('filterbtn').addEventListener('click', e => {
-  const open = $('toolbar').classList.toggle('open');
-  e.currentTarget.setAttribute('aria-expanded', String(open));
+$('q').addEventListener('input', e => { st.q = e.target.value; go(false); });
+$('refresh').addEventListener('click', load);
+$('tosort').addEventListener('click', () => { st.sort = true; go(true); top0(); $('sorttitle').focus({ preventScroll: true }); });
+$('back').addEventListener('click', () => { st.sort = false; go(true); top0(); $('tosort').focus({ preventScroll: true }); });
+$('sortbody').addEventListener('click', e => {
+  const b = e.target.closest('[data-pick], [data-undo], [data-restart]');
+  if (!b) return;
+  const inbox = inTab('inbox');
+  // Forget picks for ideas that have moved on, so Undo is always about this list.
+  picked = picked.filter(p => inbox.some(d => d.title === p[0]));
+  if (b.dataset.pick) picked.push([inbox.find(d => !pickOf(d)).title, b.dataset.pick]);
+  else if ('undo' in b.dataset) picked.pop();
+  else picked = [];
+  savePicks();
+  render();
+  top0();
+  ($('onetitle') || $('sorttitle')).focus({ preventScroll: true });
 });
+window.addEventListener('popstate', () => { readUrl(); render(); });
+
+(function start() {
+  readUrl();
+  try { const c = JSON.parse(localStorage.getItem(CACHE) || 'null'); if (c && c.data) apply(c); } catch (_) { /* an old copy in another shape */ }
+  render();
+  load();
+  let asked = Date.now();
+  const due = () => { if (document.hidden) return; render(); if (Date.now() - asked >= LEDGER_S * 1000 - 5000) { asked = Date.now(); load(); } };
+  setInterval(due, 30000);
+  document.addEventListener('visibilitychange', due);
+})();

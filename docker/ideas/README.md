@@ -1,21 +1,24 @@
 # ideas — the idea ledger beside Work
 
 `https://$HOMELAB_DOMAIN/ideas/` (the old `ideas.` and `work.<domain>/ideas/`
-addresses redirect there): every idea in the ledger on one page, grouped
-by stage (Building, Proposals, Inbox, with the archive folded away), with the
-ones ready to move counted first. It is one of four first-party pages on the
-home origin, inside the design system's platform shell (homelab#461): top bar,
-left rail of the pages, Refresh in the bar. The shell markup is static in
-`site/index.html` and the same on every page (`docker/dashboard/tests/`);
-`/platform/shell.js` brings it to life. Its layout is Work's stylesheet
-(`/work/app.css`), and the home page lists the ones ready to move (from the same route). It reads the ledger live on every load (and on Refresh); the browser
-keeps its last load and draws it at once on the next visit.
+addresses redirect there): every idea in the ledger, in five lists: New, Ready
+to move, Written up, Building and Archive. It is one of four first-party pages
+on the home origin, inside the design system's platform shell (homelab#461),
+with the same find box and rows as Work (`/platform/page.css`). It reads the
+ledger live on every load, every five minutes while open, and on Refresh; the
+browser keeps its last load, draws it at once on the next visit and says how old
+it is until the new one arrives.
+
+**Sorting (homelab#535).** "Sort N new ideas" shows the new ones one at a time:
+Keep, Park or Archive, with Undo. The page can only read, so it ends in one text
+to paste to Claude, who files them in the ledger. What was picked stays in this
+browser (`ideas.sort.v1`, by title) until the idea leaves New.
 
 ```mermaid
 flowchart LR
-  B[Browser on LAN / tailnet] -- "GET /ideas/*, /work/app.css, /assets/*" --> C[Caddy]
+  B[Browser on LAN / tailnet] -- "GET /ideas/*, /platform/*, /assets/*" --> C[Caddy]
   B -- "GET /api/ledger.json" --> C
-  C -- "files: docker/ideas/site at /ideas/, work/site, dashboard/assets" --> B
+  C -- "files: docker/ideas/site at /ideas/, dashboard/site/platform, dashboard/assets" --> B
   C -- "GET /repos/$IDEAS_LEDGER_REPO/contents/$IDEAS_LEDGER_PATH + read-only token" --> G[api.github.com]
 ```
 
@@ -43,11 +46,11 @@ The ledger's build writes this file into its repo. An array of ideas, or
 | `title`, `summary` | What it is |
 | `stage` | `inbox`, `proposals`, `accepted` (shown with proposals), `building` or `archive` |
 | `cls` | Kind: Income, Quality of life, People, Public good, Craft or Unclassified. A leading emoji is dropped |
-| `ev` | Proof grade `E0`-`E4` (or `""`). The page shows words, never the code: Just an idea, Researched, Someone wants it, Someone committed, Proven |
-| `tone` | Verdict pill: `good` Go, `side` Look, `bet` Bet, `park` Parked, `none` Unscored |
-| `verdict` | The one-line verdict under the title |
-| `repo` (optional) | The fleet repo it is being built in. The idea shows under Building, with a "Building in <repo> →" link to Work filtered to that repo |
-| `url` (optional) | Its page on github.com, for "Open in GitHub" |
+| `ev` | Proof grade `E0`-`E4` (or `""`). The page shows words, never the code: just an idea, researched, someone wants it, someone committed, proven |
+| `tone` | `good` puts a new or written-up idea under Ready to move. `side`, `bet`, `park` and `none` aren't shown: the verdict says it in words |
+| `verdict` | "Where it stands" |
+| `repo` (optional) | The fleet repo it is being built in. The idea shows under Building, with a "See its work" link to that project on Work |
+| `url` (optional) | Its page on github.com, for "Open on GitHub" |
 
 The page stays in step with the file: no field is read from anywhere else.
 
@@ -75,6 +78,6 @@ page says which one is missing instead of showing nothing.
 node docker/ideas/tests/screenshots.mjs [outdir]
 ```
 
-Demo ledger, stubbed route, no network: checks the counts, sections, the kind
-menu (no native `<select>`), the proof filter, the error states and the cached
-copy, and writes phone and desktop screenshots in light and dark.
+Demo ledger, stubbed route, no network: opens every list and row, finds, sorts
+the new ideas to the end, follows the links from Home and search, checks the
+error states and the old copy, and writes screenshots in light and dark.

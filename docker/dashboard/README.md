@@ -36,7 +36,7 @@ look could only be changed by overriding its markup, which broke on its updates.
 | Path | What it is | Served at |
 |---|---|---|
 | `site/index.html`, `app.css`, `app.js` | The page. | `/` |
-| `site/platform/` | The shell's glue (`shell.js`, `shell.css`, `search.js`), the checks (`health.js`, `health.css`) and the sections and lists Home and Status share (`page.css`). | `/platform/...` |
+| `site/platform/` | The shell's glue (`shell.js`, `shell.css`, `search.js`), the checks (`health.js`, `health.css`) and the cards with answers to copy (`asks.js`, Home and Work) and the sections, lists and find box all four pages share (`page.css`). | `/platform/...` |
 | `site/status/`, `site/architecture/` | The Status page and a redirect from the old Architecture address. | `/status/`, `/architecture/` |
 | `tests/home-screenshots.mjs`, `tests/status-screenshots.mjs` | Draw each page with demo data and use its controls (needs Playwright). | |
 | `tests/shell.test.mjs` | The shell is identical on all four pages (`node --test docker/dashboard/tests/shell.test.mjs`). | CI |

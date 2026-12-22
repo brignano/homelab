@@ -1,6 +1,6 @@
 // Renders the Work page against a stubbed GitHub API with demo data and writes
-// phone (390) and desktop (1280) screenshots in light and dark, plus a sanity
-// check that each status lands in the right section. No token, no network.
+// phone (390) and desktop (1280) screenshots in light and dark, plus every
+// list, answer, link and address used once. No token, no network.
 //
 //   node docker/work/tests/screenshots.mjs [outdir]
 //
@@ -15,7 +15,6 @@ const { chromium } = require('playwright');
 const here = dirname(fileURLToPath(import.meta.url));
 const SITE = join(here, '..', 'site');
 const DASH = join(here, '..', '..', 'dashboard');
-const ASSETS = join(DASH, 'assets');
 const OUT = process.argv[2] || join(here, 'out');
 mkdirSync(OUT, { recursive: true });
 
@@ -92,123 +91,135 @@ function answer(body) {
 const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
 const browser = await chromium.launch();
 let failed = 0;
-for (const [name, width, scheme] of [['phone', 390, 'light'], ['phone', 390, 'dark'], ['desktop', 1280, 'light'], ['desktop', 1280, 'dark']]) {
-  const page = await browser.newPage({ viewport: { width, height: 900 }, deviceScaleFactor: 2, colorScheme: scheme });
-  const errors = [];
-  page.on('pageerror', e => errors.push(e.message));
+await Promise.all([[320, 'light'], [390, 'light'], [390, 'dark'], [1280, 'light'], [1280, 'dark']].map(async ([width, scheme]) => {
+  const phone = width < 700;
+  const ctx = await browser.newContext({ viewport: { width, height: 844 }, deviceScaleFactor: 2, colorScheme: scheme, isMobile: phone, hasTouch: phone });
+  // The stub is plain http, where browsers offer no clipboard.
+  await ctx.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: { writeText: async t => { window.copied = t; } } }));
+  const page = await ctx.newPage(), errors = [];
+  page.on('pageerror', e => { if (!/Transition was/.test(e.message)) errors.push(e.message); });
+  const expect = (ok, msg) => { if (!ok) { failed++; console.error(`FAIL ${width}/${scheme}: ${msg}`); } };
   let slow = 0, fail = false;
-  // One origin, as the Caddyfile's home block serves it (homelab#461): Work is
-  // /work/, and the shell's own files come from the dashboard.
+  // One origin, as the Caddyfile's home block serves it (homelab#461).
   await page.route('http://home.test/**', async route => {
-    const url = new URL(route.request().url());
-    if (url.pathname === '/api/graphql' && fail) return route.fulfill({ status: 502, body: 'down' });
-    if (url.pathname === '/api/graphql' && slow) await new Promise(r => setTimeout(r, slow));
-    if (url.pathname === '/api/graphql') return route.fulfill({ contentType: 'application/json', body: JSON.stringify(answer(route.request().postData())) });
-    const p = url.pathname;
-    const file = p.startsWith('/assets/') ? join(ASSETS, p.slice(8))
-      : p.startsWith('/icons/') ? join(DASH, 'icons', p.slice(7))
-      : p.startsWith('/platform/') || p === '/services.json' ? join(DASH, 'site', p.slice(1))
+    const p = new URL(route.request().url()).pathname;
+    if (p === '/api/graphql') {
+      if (fail) return route.fulfill({ status: 502, body: 'down' });
+      if (slow) await new Promise(r => setTimeout(r, slow));
+      return route.fulfill({ contentType: 'application/json', body: JSON.stringify(answer(route.request().postData())) }).catch(() => {});
+    }
+    const file = p.startsWith('/assets/') || p.startsWith('/icons/') ? join(DASH, p)
+      : p.startsWith('/platform/') || p === '/services.json' ? join(DASH, 'site', p)
       : join(SITE, p === '/work/' ? 'index.html' : p.slice(6));
     if (!existsSync(file)) return route.fulfill({ status: 404, body: 'not found' });
     return route.fulfill({ contentType: TYPES[extname(file)] || 'application/octet-stream', body: readFileSync(file) });
   });
-  await page.goto('http://home.test/work/');
-  await page.waitForSelector('.count');
-  await page.waitForTimeout(400);
+  const text = s => page.textContent(s), qs = () => page.evaluate(() => location.search);
+  const shot = n => page.screenshot({ path: join(OUT, `work-${n}-${width}-${scheme}.png`) });
+  const titles = () => page.$$eval('#list b, #list h3', l => l.map(x => x.textContent));
+  const open = async (at = '') => {
+    await page.goto('about:blank');
+    await page.goto('http://home.test/work/' + at);
+    await page.waitForSelector('#page:not([hidden])');
+    await page.waitForFunction(() => !/Reading GitHub/.test(document.getElementById('sub').textContent));
+    await page.waitForTimeout(100);
+    expect(await page.evaluate(() => { const m = document.querySelector('.app-main'); return m.scrollWidth <= m.clientWidth && document.documentElement.scrollWidth <= innerWidth; }), 'scrolls sideways ' + at);
+    expect(await page.evaluate(() => { scrollTo(0, 9999); return scrollY === 0; }), 'the whole page scrolls behind its frame ' + at);
+  };
 
-  const got = await page.evaluate(() => ({
-    counts: [...document.querySelectorAll('.count b')].map(b => +b.textContent),
-    text: document.body.innerText,
-    scroll: document.documentElement.scrollWidth,
-  }));
-  const expect = (ok, msg) => { if (!ok) { failed++; console.error(`FAIL ${name}/${scheme}: ${msg}`); } };
-  expect(JSON.stringify(got.counts) === '[3,4,7,4]', 'counts were ' + JSON.stringify(got.counts) + ', expected [3,4,7,4]');
-  expect(!got.text.includes('Must never appear'), 'a repo outside board.yml was shown');
-  expect(got.scroll <= width, 'page scrolls sideways: ' + got.scroll);
-  expect(!errors.length, 'page errors: ' + errors.join('; '));
+  await open();
+  await shot('you');
+  expect(await text('#sub') === '18 open across 8 projects.', 'title: ' + await text('#sub'));
+  expect((await page.$$eval('#picks b', l => l.map(b => +b.textContent).join())) === '3,4,7,4', 'counts: ' + await text('#picks'));
+  expect(!/Must never/.test(await page.evaluate(() => JSON.stringify([...items.map(d => d.title)]))), 'a repo outside board.yml is read in');
+  expect(await page.locator('#list .ask').count() === 3 && (await titles())[0] === 'Run the board sync by hand only', 'ready to merge is not first: ' + await titles());
+  await page.click('#list .ask .btn-primary');
+  expect(await page.evaluate(() => window.copied) === 'Merge it: https://github.com/demo/ai-tools/pull/112', 'copied: ' + await page.evaluate(() => window.copied));
+  expect(await page.isVisible('#toast') && await page.evaluate(() => { const t = document.getElementById('toast').getBoundingClientRect(); return t.top > 57 && t.bottom <= innerHeight - 8 && t.left >= 0 && t.right <= innerWidth; }), 'the Copied note runs off the screen');
+  // The picks share the width: nothing to scroll sideways, nothing cut off.
+  expect(await page.$$eval('#picks, #picks button', l => l.every(e => e.scrollWidth <= e.clientWidth + 1)), 'a pick is cut off');
 
-  // Second visit: the last load is drawn from this browser's copy before
-  // GitHub answers, then replaced.
-  slow = 3000;
-  await page.reload();
-  await page.waitForSelector('.count', { timeout: 1000 }).catch(() => {});
-  const early = await page.evaluate(() => ({ n: document.querySelectorAll('.count b').length, sub: document.getElementById('sub').textContent }));
-  expect(early.n === 4 && /updating/.test(early.sub), 'cached copy not drawn at once: ' + JSON.stringify(early));
-  await page.waitForFunction(() => !/updating/.test(document.getElementById('sub').textContent), null, { timeout: 10000 });
-  slow = 0;
+  // Each list opens its rows in place and the row that was tapped stays put.
+  for (const [k, n] of [['doing', 4], ['next', 7], ['held', 4]]) {
+    await page.click(`#picks [data-tab=${k}]`);
+    expect(await qs() === '?status=' + k && await page.locator('#list > li').count() === n, k + ': ' + await qs() + ' ' + await titles());
+    if (k !== 'doing') await shot(k);
+    const row = page.locator('#list [data-open]').nth(1);
+    await row.scrollIntoViewIfNeeded();
+    const y = (await row.boundingBox()).y;
+    await row.click();
+    expect(Math.abs((await row.boundingBox()).y - y) < 2 && await row.getAttribute('aria-expanded') === 'true' && await page.isVisible('#list .inside a[target=_blank]'), k + ': the row moved or did not open');
+    if (k === 'next') {
+      await shot('open');
+      await page.click('#list .inside [data-copy]');
+      expect(/^build [\w.-]+#\d+$/.test(await page.evaluate(() => window.copied)), 'start copied: ' + await page.evaluate(() => window.copied));
+    }
+    await row.click();
+    expect(await page.locator('#list .inside').count() === 0, k + ': the row did not close');
+  }
+  expect(/blocked by homelab#362/.test(await text('#list')) && /paused/.test(await text('#list')) && /not decided yet/.test(await text('#list')), 'on hold does not say why: ' + await text('#list'));
+  await page.goBack(); await page.goBack();
+  expect(await qs() === '?status=doing' && await page.getAttribute('[data-tab=doing]', 'aria-pressed') === 'true' && /checks failing/.test(await text('#list')), 'Back did not return: ' + await qs());
 
-  // An old copy plus a failed refresh must say its date, not just a time.
-  await page.evaluate(() => { const c = JSON.parse(localStorage.getItem('work.cache.v1')); c.at -= 3 * 86400000; localStorage.setItem('work.cache.v1', JSON.stringify(c)); });
-  fail = true;
-  await page.reload();
-  await page.waitForFunction(() => /could not refresh/.test(document.getElementById('sub').textContent), null, { timeout: 5000 }).catch(() => {});
-  const stale = await page.evaluate(() => document.getElementById('sub').textContent);
-  await page.screenshot({ path: join(OUT, `${name}-${scheme}-stale.png`) });
-  expect(/could not refresh/.test(stale) && /[A-Z][a-z]{2} \d/.test(stale), 'old cached copy did not show its date: ' + stale);
-  fail = false;
-  await page.reload();
-  await page.waitForFunction(() => /read from GitHub at/.test(document.getElementById('sub').textContent), null, { timeout: 10000 });
+  // Find: the project you name first, any list, every word.
+  await page.fill('#q', 'driftwood');
+  expect((await titles()).join() === 'Spec the AWS provider,Validate CI output format' && await text('#said') === '2 found' && await page.isHidden('#picks'), 'find: ' + await titles());
+  await shot('find');
+  await page.fill('#q', 'focus ring');
+  expect((await titles())[0] === 'Focus ring on dark cards', 'find two words: ' + await titles());
+  await page.fill('#q', 'zzz');
+  expect(/Nothing matches/.test(await text('#said')) && await page.isHidden('#list'), 'find nothing: ' + await text('#said'));
+  await page.fill('#q', '');
+  expect(await page.isVisible('#picks'), 'clearing find did not bring the lists back');
 
-  await page.click('.row[data-id="homelab#372"] .t');
-  await page.screenshot({ path: join(OUT, `${name}-${scheme}.png`), fullPage: true });
-  await page.click('.row[data-id="homelab#390"] .t');
-  const bot = await page.evaluate(() => document.querySelector('.row[data-id="homelab#390"]').innerText);
-  expect(!/<\/?(details|summary|a|code|blockquote|p|ul|li)\b/i.test(bot), 'bot body still shows raw HTML: ' + bot.slice(0, 120));
-  expect(/Bumps the npm_and_yarn group/.test(bot) && !/Release notes|7da442b/.test(bot), 'bot body should be the short summary only: ' + bot.slice(0, 200));
-  await page.screenshot({ path: join(OUT, `${name}-${scheme}-bot.png`), fullPage: true });
-  await page.click('.row[data-id="homelab#390"] .t');
-  // On a phone the filters sit behind the Filter button.
-  if (await page.isVisible('#filterbtn')) await page.click('#filterbtn');
-  await page.click('#group button[data-v=repo]');
-  await page.screenshot({ path: join(OUT, `${name}-${scheme}-by-repo.png`), fullPage: true });
+  // Bot bodies are HTML inside Markdown: one plain sentence, no markup.
+  await open('?open=homelab%23390');
+  const bot = await text('#list .inside p');
+  expect(/^Bumps the npm_and_yarn group/.test(bot) && !/<|7da442b/.test(bot), 'bot body: ' + bot);
 
-  // The view lives in the URL: it changes with each tap, Back undoes it, and a
-  // refresh or a bookmark lands on the same view.
-  const qs = () => page.evaluate(() => location.search);
-  expect((await qs()) === '?group=repo', 'group not in URL: ' + await qs());
-  await page.click('#counts .count[data-s=held]');
-  expect((await qs()) === '?group=repo&status=held', 'status not in URL: ' + await qs());
-  await page.evaluate(() => document.querySelector('#repotab tr[data-r=homelab]').click());
-  expect((await qs()) === '?repo=homelab&group=repo&status=held', 'repo not in URL: ' + await qs());
-  await page.reload();
-  await page.waitForSelector('.count');
-  const back = await page.evaluate(() => ({ g: document.querySelector('#group [aria-pressed=true]').dataset.v, f: document.getElementById('filt').textContent, r: document.getElementById('repolbl').textContent }));
-  expect(back.g === 'repo' && /Blocked or held/.test(back.f) && back.r === 'homelab', 'refresh lost the view: ' + JSON.stringify(back));
-  await page.goBack();
-  await page.waitForFunction(() => location.search === '?group=repo&status=held');
-  expect((await page.evaluate(() => document.getElementById('repolbl').textContent)) === 'All repos', 'Back did not restore the repo');
-  await page.goto('http://home.test/work/#you');
-  await page.waitForSelector('.count');
-  expect((await qs()) === '?status=you', 'old #you link not turned into a query: ' + await qs());
-  await page.goto('http://home.test/work/#repo=design');
-  await page.waitForSelector('.count');
-  expect((await qs()) === '?repo=design', 'old #repo= link not turned into a query: ' + await qs());
+  // Links from Home, search, Ideas and old bookmarks.
+  for (const [at, want] of [['#you', 'you'], ['#held', 'held'], ['?status=doing', 'doing'], ['?open=guidebook%2366', 'next'], ['?open=homelab%23386', 'you']]) {
+    await open(at);
+    expect(await page.getAttribute(`[data-tab=${want}]`, 'aria-pressed') === 'true', at + ' did not show ' + want);
+    if (at.includes('open=')) expect(await page.evaluate(() => { const r = document.activeElement.getBoundingClientRect(); return document.activeElement.closest('#list') && r.top >= 57 && r.bottom <= innerHeight; }), at + ' is not in view');
+  }
+  await open('?repo=design');
+  expect(await page.inputValue('#q') === 'design' && (await titles()).slice(0, 2).every(t => /colour|Focus/.test(t)), '?repo= link: ' + await titles());
+  await open('?open=homelab%231');
+  expect(/homelab#1 isn’t open any more/.test(await text('#said')), 'a closed item: ' + await text('#said'));
 
-  // The "Copied" note stays on the screen.
-  await page.goto('http://home.test/work/');
-  await page.waitForSelector('.start');
-  await page.evaluate(() => { document.getElementById('toast').hidden = false; });
-  const clear = await page.evaluate(() => { const t = document.getElementById('toast').getBoundingClientRect(); return t.top > 57 && t.bottom <= innerHeight - 8 && t.left >= 0 && t.right <= innerWidth; });
-  expect(clear, 'the Copied note runs off the screen');
+  // The last copy is drawn at once, and never passes for new.
+  slow = 1500;
+  await page.goto('http://home.test/work/?a');
+  await page.waitForSelector('#list .ask', { timeout: 1000 }).catch(() => {});
+  expect(await page.locator('#list .ask').count() === 3 && /Reading GitHub… This is from/.test(await text('#sub')), 'cached copy: ' + await text('#sub'));
+  slow = 0; fail = true;
+  await page.evaluate(() => { const c = JSON.parse(localStorage.getItem('work.cache.v1')); c.at -= 3 * 86400000; c.nodes = c.nodes.filter(n => !n.labels.nodes.some(l => l.name === 'needs:anthony')); localStorage.setItem('work.cache.v1', JSON.stringify(c)); });
+  await page.goto('http://home.test/work/?b');
+  await page.waitForFunction(() => /Can’t read GitHub/.test(document.getElementById('sub').textContent));
+  expect(/from [A-Z][a-z]{2} \d/.test(await text('#sub')) && !/caught up/.test(await text('main')) && /Nothing was waiting at/.test(await text('#said')), 'old copy: ' + await text('#sub') + ' / ' + await text('#said'));
+  await shot('stale');
+  await page.evaluate(() => localStorage.clear());
+  await page.goto('http://home.test/work/?c');
+  await page.waitForFunction(() => /Can’t read GitHub\. /.test(document.getElementById('sub').textContent));
+  expect(await page.isHidden('#page'), 'shows empty lists with nothing read');
 
   // Search: results that arrive late push the list down, and the one the
   // arrows picked stays picked.
-  await page.evaluate(() => localStorage.clear());
-  slow = 1500;
-  await page.reload();
+  fail = false; slow = 800;
+  await page.goto('http://home.test/work/?d');
   await page.keyboard.press('/');
   await page.waitForSelector('.platform-hit');
   await page.fill('#platform-q', 'home');
   await page.keyboard.press('ArrowDown');
   const chosen = () => page.evaluate(() => { const l = [...document.querySelectorAll('.platform-hit')], i = l.findIndex(e => e.getAttribute('aria-selected') === 'true'); return { i, href: l[i].getAttribute('href') }; });
   const first = await chosen();
-  await page.waitForSelector('.platform-hit[href^="/work/?"]', { timeout: 5000 }).catch(() => {});
+  await page.waitForSelector('.platform-hit[href^="/work/?"]', { timeout: 6000 }).catch(() => {});
   const later = await chosen();
   expect(later.i > first.i && later.href === first.href, 'late results moved the search selection: ' + JSON.stringify([first, later]));
-  slow = 0;
-  await page.evaluate(() => { try { localStorage.clear(); } catch (_) {} });
-  await page.close();
-}
+  expect(!errors.length, 'page errors: ' + errors.join('; '));
+  await ctx.close();
+}));
 await browser.close();
 console.log(failed ? `${failed} check(s) failed` : 'all checks passed', '— screenshots in', OUT);
 process.exit(failed ? 1 : 0);
