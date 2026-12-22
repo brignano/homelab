@@ -65,7 +65,8 @@ await Promise.all([0, 1].map(async half => {
     // The stub is plain http, where browsers offer no clipboard.
     await ctx.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: { writeText: async t => { window.copied = t; } } }));
     const page = await ctx.newPage(), errors = [];
-    let mode = 'good';
+    let mode = 'good', key = false;
+    const sent = [];
     page.on('pageerror', e => { if (!/Transition was/.test(e.message)) errors.push(e.message); });
     const expect = (ok, msg) => { if (!ok) { failed++; console.error(`FAIL ${width}/${scheme}/${mode}: ${msg}`); } };
     await page.route('**/*', route => {
@@ -74,6 +75,8 @@ await Promise.all([0, 1].map(async half => {
       const json = o => route.fulfill({ contentType: 'application/json', body: JSON.stringify(o) });
       if (p.startsWith('/api/prom')) return mode === 'dead' ? route.fulfill({ status: 502, body: '' }) : json({ status: 'success', data: { result: answer(url.searchParams.get('query'), mode) } });
       if (p === '/api/graphql') return mode === 'dead' ? route.fulfill({ status: 502, body: '' }) : json(github(route.request().postData(), mode === 'quiet'));
+      if (p === '/api/ask/ready') return route.fulfill({ status: key ? 204 : 404 });
+      if (p.startsWith('/api/ask/')) { sent.push(p.slice(9)); return json({ claude_code_session_url: 'https://claude.ai/code/session_demo' }); }
       if (p === '/api/ledger.json') return mode === 'dead' ? route.fulfill({ status: 502, body: '' }) : json(IDEAS);
       const file = /^\/(work|ideas)\//.test(p) ? join(DASH, '..', p.slice(1).replace('/', '/site/') + (p.endsWith('/') ? 'index.html' : '')) : p === '/work-data.js' ? join(DASH, '../work/site/data.js') : p.startsWith('/assets/') || p.startsWith('/icons/') ? join(DASH, p) : join(DASH, 'site', p.endsWith('/') ? p + 'index.html' : p);
       if (!existsSync(file)) return route.fulfill({ status: 404, body: '' });
@@ -101,6 +104,20 @@ await Promise.all([0, 1].map(async half => {
       ['Choose the photo for the demo site', 'The demo site still shows a grey box where the photo goes.', 'Explain it to me/Not now'],
       ['Pick the focus colour for dark cards', 'The outline that shows which card the keyboard is on.', 'Lime/White/Explain it to me'],
     ]), 'asks: ' + JSON.stringify(asks));
+    // An answer goes straight out from here too, after a moment to take it back.
+    key = true;
+    await go('good');
+    await page.waitForFunction(() => /goes straight to Claude/.test(document.getElementById('yousum').textContent)).catch(() => expect(false, 'the key is there and Home still copies'));
+    const ask = page.locator('#you .ask').nth(2);
+    await ask.locator('button:text-is("White")').click();
+    expect(/Sending “White”/.test(await ask.textContent()), 'a press on Home does not show');
+    await ask.locator('button:text-is("Undo")').click();
+    expect(await ask.locator('button:text-is("White")').count() === 1 && !sent.length, 'Undo on Home: ' + sent);
+    await ask.locator('button:text-is("White")').click();
+    await ask.locator('text=Claude has it').waitFor({ timeout: 7000 }).catch(() => expect(false, 'Home does not say it was sent'));
+    expect(sent.join() === 'answer-2/design/44' && await ask.locator('button:text-is("White")').count() === 0, 'sent from Home: ' + sent);
+    key = false;
+    await go('good');
     // The mark follows the theme, and on a phone the pages are behind the page's
     // name in the bar, never along the bottom (homelab#533).
     const mark = await page.$eval('.platform-mark', m => getComputedStyle(m).color);

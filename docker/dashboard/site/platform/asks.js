@@ -22,16 +22,16 @@
   // What went out, kept a day in this browser and shared by every open tab:
   // key → { how, label, words, at, step: 'out' | 'in', url }. It's written before
   // the send, so a page that closes mid-send never offers the same yes again.
-  let book = {};
+  let book = {}, full = false;  // full: storage refused a write, so this page's memory is all there is
   const read = () => {
-    try { book = JSON.parse(localStorage.getItem(SENT) || '{}') || {}; } catch (_) { /* private window: this page's own memory */ }
+    if (!full) try { book = JSON.parse(localStorage.getItem(SENT) || '{}') || {}; } catch (_) { /* private window: this page's own memory */ }
     for (const k of Object.keys(book)) if (!(Date.now() - book[k].at < DAY)) delete book[k];
     return book;
   };
   const note = (k, rec) => {
     read();
     if (rec) book[k] = rec; else delete book[k];
-    try { localStorage.setItem(SENT, JSON.stringify(book)); } catch (_) { /* private window */ }
+    try { localStorage.setItem(SENT, JSON.stringify(book)); full = false; } catch (_) { full = true; }
   };
   const redraw = () => document.dispatchEvent(new Event('asks'));
 
@@ -56,7 +56,8 @@
     const k = key(it), n = now[k], s = read()[k];
     if (n && n.step === 'wait') return said(k, 'Sending “' + n.label + '”', 'You have ' + UNDO_S + ' seconds to take it back.', small(k, 'undo', 'Undo'));
     if (n && n.step === 'send') return said(k, 'Sending “' + n.label + '”', '', '');
-    if (n) return said(k, 'Not sent: “' + n.label + '”', n.why, '<div class="acts">' + small(k, 'again', 'Try again') + '<button type="button" class="btn btn-secondary" data-key="' + esc(k + 'copy') + '" data-copy="' + esc(n.words) + '">Copy it instead</button></div>');
+    // A record means it went out after all, from another tab.
+    if (n && !(s && s.step)) return said(k, 'Not sent: “' + n.label + '”', n.why, '<div class="acts">' + small(k, 'again', 'Try again') + '<button type="button" class="btn btn-secondary" data-key="' + esc(k + 'copy') + '" data-copy="' + esc(n.words) + '">Copy it instead</button></div>');
     // Changed on GitHub since the press: whatever it asks now is a new question.
     if (s && it.at < s.at + 60000) {
       if (s.step !== 'in') return said(k, 'Probably sent: “' + s.label + '”', 'No reply came back. Look in the Build project before you try again.', '<div class="acts">' + small(k, 'again', 'Try again') + small(k, 'reset', 'Answer again').replace('after"', 'reset"') + '</div>');
@@ -125,9 +126,17 @@
     const k = c.dataset.ask, does = c.dataset.does;
     if (does === 'undo') { clearTimeout(now[k].timer); const back = now[k].how; delete now[k]; redraw(); focus(k + back); return; }
     if (does === 'reset') { note(k, null); redraw(); return; }
-    if (does === 'again') { const r = now[k] || read()[k]; note(k, null); if (r) now[k] = { how: r.how, label: r.label, words: r.words, step: 'wait' }; send(k); redraw(); return; }
     // From an old list the same button could mean another answer by now, so it
     // is copied, in words.
+    if (does === 'again') {
+      const mine = now[k], rec = read()[k], r = mine || rec;
+      if (!r || (mine && rec) || (rec && rec.step === 'in')) { delete now[k]; redraw(); return; }
+      if (!on || !Asks.fresh()) { copy(r.words); return; }
+      note(k, null);
+      now[k] = { how: r.how, label: r.label, words: r.words, step: 'wait' };
+      send(k);
+      return;
+    }
     if (!on || !k || !Asks.fresh()) { copy(c.dataset.copy); return; }
     note(k, null);
     now[k] = { how: c.dataset.how, label: c.dataset.label, words: c.dataset.copy, step: 'wait', timer: setTimeout(() => send(k), UNDO_S * 1000) };

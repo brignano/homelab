@@ -28,6 +28,7 @@ let workOk = false;             // the last read of GitHub worked
 // Trusted only while it is recent: a phone reopened hours later starts from old.
 const fresh = () => workOk && Date.now() - workAt < 2 * WORK_S * 1000;
 Asks.fresh = fresh;
+document.addEventListener('asks', () => renderYou());
 const clock = t => new Date(t).toLocaleString([], new Date(t).toDateString() === new Date().toDateString() ? { hour: 'numeric', minute: '2-digit' } : { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
 // Redraw only on a change, and keep the keyboard where it was.

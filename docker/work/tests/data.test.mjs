@@ -30,7 +30,7 @@ test('with two PRs on one issue, the one that waits is the one shown', () => {
   assert.deepEqual(rows([issue(1, 'agent:working'), pr(3, [1], 'SUCCESS', 'needs:anthony'), pr(4, [1], 'SUCCESS', 'needs:anthony')]).map(r => r.slice(0, 2)), [['r#1', 'you'], ['r#4', 'you']]);
 });
 
-const explain = (said, body = '', askBody) => WorkData.explain({ last: said && { author: { login: 'me' }, bodyText: said }, body, askBody, ours: true });
+const explain = (said, body = '', askBody) => WorkData.explain({ last: said && { author: { login: 'me' }, bodyText: said }, body, askBody, askUrl: askBody === undefined ? '' : 'x', ours: true });
 test('a card reads its own words from the comment, then the description', () => {
   const lines = '**What it is:** A page.\r\n\r\n- **Why it matters:** You see `it` first.\n**If you say yes:** It gets built.\n';
   const want = { what: 'A page.', why: 'You see it first.', yes: 'It gets built.', answers: [] };
@@ -46,6 +46,11 @@ test('a stranger cannot fill in a card or its buttons', () => {
   assert.deepEqual(WorkData.explain(it).answers, []);
   const [theirs] = WorkData.classify([{ ...issue(1, 'needs:anthony'), comments: { nodes: [] }, authorAssociation: 'NONE', body: lines + '\nhttps://claude.ai/code/project/a?thread=b' }]);
   assert.deepEqual([WorkData.explain(theirs).what, theirs.thread], ['', '']);
+});
+test('a PR does not borrow its issue’s answers', () => {
+  const list = [issue(1, 'agent:working'), pr(3, [1], 'SUCCESS', 'needs:anthony')];
+  list[0].body = 'What it is: X.\nWhat happens: Y.\nAnswers: Keep it / Drop it';
+  assert.deepEqual(WorkData.explain(WorkData.classify(list)[0]).answers, []);
 });
 test('a PR brings the thread it came from', () => {
   const list = [issue(1, 'agent:working'), pr(3, [1], 'SUCCESS', 'needs:anthony')];

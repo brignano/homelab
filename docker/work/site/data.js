@@ -255,11 +255,12 @@ function question(it) {
 // does, and the answers to choose from. Whoever asks writes them, as lines in
 // the last comment or the description (ai-tools fleet/README.md, "Asking
 // Anthony"). A comment that has them wins over the description. Strangers' words
-// never count (OURS).
+// never count (OURS). A pull request that rides on its issue's row speaks for
+// itself: the issue's own answers were for an earlier question.
 const LINES = { what: /^What (?:it is|you.re approving):\s*(.+)$/im, why: /^Why it matters:\s*(.+)$/im, yes: /^(?:If you say yes|What happens):\s*(.+)$/im, answers: /^Answers:\s*(.+)$/im };
 function explain(it) {
   const bot = it.last && it.last.author && BOT_LOGIN.test(it.last.author.login);
-  const texts = [it.last && !bot ? it.last.bodyText : '', it.askBody || '', it.ours && it.body || ''].map(t => unmark(t.replace(/\r\n?/g, '\n')));
+  const texts = [it.last && !bot ? it.last.bodyText : '', it.askUrl ? it.askBody : it.ours && it.body || ''].map(t => unmark(t.replace(/\r\n?/g, '\n')));
   const read = t => Object.fromEntries(Object.entries(LINES).map(([k, re]) => [k, ((t.match(re) || [])[1] || '').trim()]));
   const best = texts.map(read).find(w => w.what && (w.why || w.yes)) || { what: '', why: '', yes: '', answers: '' };
   return { ...best, answers: best.answers.split(/\s+\/\s+/).filter(Boolean).slice(0, 4) };

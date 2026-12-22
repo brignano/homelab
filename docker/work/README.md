@@ -113,7 +113,7 @@ and never sends again by itself. From a list that wasn't just
 read, a button copies its answer in words instead.
 
 **Whose words.** Several repos are public. Only a comment or description by
-someone who can write to the repo fills in a card or its buttons.
+someone who can write to the repo fills in the lines above or the buttons.
 
 **Merging is never sent.** "Merge it in Claude" copies the words and opens the
 pull request's own thread, where he pastes them. The task's instructions also

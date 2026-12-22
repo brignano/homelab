@@ -215,6 +215,30 @@ await Promise.all([[320, 'light'], [390, 'light'], [390, 'dark'], [1280, 'light'
   await page.evaluate(() => { readAt -= 3600000; render(); });
   await cardOf(58).locator('button:text-is("Not now")').click();
   expect(!sent.length && /^Not now: pause/.test(await page.evaluate(() => window.copied)) && !/straight to Claude/.test(await text('#said')), 'an old list still sends');
+  // "Try again" follows the same rules: words from an old list, and nothing at
+  // all once another tab got through.
+  const put58 = step => page.evaluate(s => { localStorage.setItem('asks.sent.v1', JSON.stringify({ 'driftwood/58': { how: 'start', label: 'Yes, start it', words: 'Yes, start it: demo', at: Date.now(), step: s, url: '' } })); render(); }, step);
+  await put58('out');
+  await cardOf(58).locator('button:text-is("Try again")').click();
+  expect(!sent.length && await page.evaluate(() => window.copied) === 'Yes, start it: demo', 'Try again sent from an old list');
+  await page.evaluate(() => { localStorage.clear(); readAt += 3600000; render(); });
+  reply = 429;
+  await cardOf(58).locator('button:text-is("Not now")').click();
+  await page.clock.runFor(5100);
+  await cardOf(58).locator('text=Not sent').waitFor();
+  sent.length = 0;
+  await put58('in');
+  expect(/Claude has it/.test(await cardOf(58).textContent()), 'another tab got through, and this one still says Not sent');
+  // Storage that is full doesn't make it forget.
+  reply = 200;
+  await page.evaluate(() => { localStorage.clear(); Storage.prototype.setItem = () => { throw new Error('full'); }; });
+  await open();
+  await page.evaluate(() => { Storage.prototype.setItem = () => { throw new Error('full'); }; });
+  await page.waitForFunction(() => /goes straight to Claude/.test(document.getElementById('said').textContent));
+  await cardOf(58).locator('button:text-is("Not now")').click();
+  await page.clock.runFor(5100);
+  await cardOf(58).locator('text=Claude has it').waitFor({ timeout: 3000 }).catch(() => expect(false, 'full storage forgot the press'));
+  sent.length = 0;
   // A PR that isn't ready to merge offers no yes.
   expect(await page.evaluate(() => { const it = { ...items.find(d => d.n === 58), url: 'https://github.com/demo/driftwood/pull/59', thread: '' }; return !/data-how="start"/.test(Asks.buttons(it)) && /data-how="explain"/.test(Asks.buttons(it)); }), 'a pull request offers a yes');
   expect(!sent.some(s => /ai-tools|merge/.test(s)), 'a merge was sent: ' + sent);
