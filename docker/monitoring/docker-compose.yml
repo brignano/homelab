@@ -146,17 +146,6 @@ services:
     networks:
       - monitoring
 
-  # --- PostgreSQL metrics (read-only monitoring role on the core stack DB) ---
-  postgres-exporter:
-    image: quay.io/prometheuscommunity/postgres-exporter:latest
-    container_name: postgres-exporter
-    restart: unless-stopped
-    environment:
-      DATA_SOURCE_NAME: ${POSTGRES_EXPORTER_DSN:?required}
-    networks:
-      - monitoring
-      - core
-
   # --- Endpoint uptime probing ---
   blackbox-exporter:
     image: prom/blackbox-exporter:latest

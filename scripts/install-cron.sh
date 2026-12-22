@@ -36,7 +36,7 @@ REPO="${HL_REPO:-$(cd "$(dirname "$0")/.." && pwd)}"
 # run that cannot *reach* Discord (unreadable .env, curl failing, the webhook
 # rejected) says so on stderr and nowhere else.
 #
-# The existing pg-backup entry on CT 100 already did this by hand; this makes it
+# One old entry on CT 100 already did this by hand; this makes it
 # the default rather than a thing each line remembers. All three are quiet on a
 # healthy run — one line a day from repo-sync, nothing at all from heartbeat —
 # so the files stay small enough not to need rotating.
@@ -54,8 +54,6 @@ JOBS="*/5 * * * *|heartbeat.sh|dead man's switch -> Healthchecks
 0 4 * * *|repo-sync.sh|pull, restart stale stacks, report
 */5 * * * *|autoheal.sh|restart containers Docker reports unhealthy, max 3 per 6h (#252)
 */5 * * * *|auto-deploy.sh|deploy what merged to main, pull-based (docs/design/tsd-auto-deploy.md)
-0 2 * * *|pg-backup.sh|nightly pg_dumpall, 14-day retention
-0 3 * * 0|pg-restore-test.sh|weekly: restore the newest dump into a scratch Postgres
 30 3 * * *|offsite-backup.sh|nightly restic copy to B2 (no-op until restic.env exists)
 */5 * * * *|blink-clips.sh|move Blink clips HA saved into Jellyfin's library (no-op until HA saves any)
 0 1 * * *|photos-sync.sh|nightly iCloud Photos mirror to the media drive (no-op until docker/photos/.env exists)
@@ -169,7 +167,7 @@ for script in $(echo "$JOBS" | cut -d'|' -f2); do
     # read .env or reach the Discord webhook.
     #
     # Found on CT 100 on 2026-09-19: heartbeat and repo-sync had no redirection,
-    # pg-backup did, and `--check` called all three ok.
+    # a third job did, and `--check` called all three ok.
     case "$existing" in
       *'>'*)
         echo "ok       $script is already scheduled: $existing"

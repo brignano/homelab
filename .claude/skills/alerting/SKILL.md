@@ -37,11 +37,10 @@ that pings Healthchecks.io from cron, so *silence* is the signal. See
   been installed, and the box drifted three weeks behind `main` while every
   signal said fine. It now pings `HEALTHCHECKS_REPO_SYNC_URL` on every run, and
   `scripts/install-cron.sh` makes installing the schedule a command rather than
-  a ritual (`--check` reports what is missing). `pg-backup.sh` was the last job
-  without one; it now pings `HEALTHCHECKS_PG_BACKUP_URL`, and every job's
-  crontab entry is a metric (`homelab_cron_job_installed`), so an uninstalled
+  a ritual (`--check` reports what is missing). Every job's
+  crontab entry is also a metric (`homelab_cron_job_installed`), so an uninstalled
   job alerts rather than waiting to be noticed.
-- **A dead man's switch has to prove it is armed.** `HEALTHCHECKS_PG_BACKUP_URL`
+- **A dead man's switch has to prove it is armed.** A nightly dump's ping URL
   spent its first hours holding `https://hc-ping.com/your-uuid` — the
   placeholder from `.env.example`. Non-empty, so the script's "unset" warning
   never fired; pinged with `|| true`, so the 404 went nowhere; and no check

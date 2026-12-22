@@ -14,7 +14,7 @@
 # ---------------------------
 # Only when the nightly image is gone too — box and backup drive lost together.
 # If the backup drive survived, `pct restore` of the newest vzdump archive gives
-# back all of CT 100 in one step, Postgres included, and none of this is needed.
+# back all of CT 100 in one step, and none of this is needed.
 #
 # What it restores
 # ----------------
@@ -23,16 +23,12 @@
 #     Compose would have given it, so `up` adopts it instead of warning
 #   - the SQLite databases from their consistent copies, over the live-file
 #     copies (which offsite-backup.sh excluded in any case)
-#   - the newest Postgres dump, left in $TARGET/postgres for the replay below
 #
 # What it never does
 # ------------------
 # Overwrite. An .env that exists stays; a volume that already exists is
 # skipped and named. A half-restored box re-run is safe, and a live box is
 # untouched — which matters, because the playbook runs against the live box.
-#
-# Postgres is not replayed here: it needs the core stack up. The last lines it
-# prints are the command.
 set -euo pipefail
 umask 077
 
@@ -120,18 +116,4 @@ for _from in "$SNAPVOLS"/*/_data; do
   fi
 done
 
-# 3. Postgres: left for the replay.
-_dump=$(ls -1t "$SRC"/postgres/pgdumpall_*.sql.gz 2>/dev/null | head -n1 || true)
 say "done."
-if [ -n "$_dump" ]; then
-  cat <<EOF
-
-Postgres is not restored yet. Once the core stack is up and healthy, on an
-EMPTY postgres_data (a fresh box), replay the dump. One "role postgres already
-exists" error is expected (scripts/pg-restore-test.sh explains why):
-
-  gunzip -c $_dump | docker exec -i -u postgres postgres psql -q -d postgres
-EOF
-else
-  echo "No Postgres dump in the snapshot."
-fi

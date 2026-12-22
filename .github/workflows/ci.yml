@@ -131,7 +131,6 @@ jobs:
         # stay on this step: on the job they would reach the service smoke
         # tests, which read the same names.
         env:
-          POSTGRES_PASSWORD: ci
           DESKTOP_USER: ci
           DESKTOP_PASSWORD: ci
           GRAFANA_SERVICE_ACCOUNT_TOKEN: ci
@@ -139,7 +138,6 @@ jobs:
           PVE_USER: ci
           PVE_TOKEN_NAME: ci
           PVE_TOKEN_VALUE: ci
-          POSTGRES_EXPORTER_DSN: ci
           DISCORD_ALERT_WEBHOOK: https://discord.invalid/api/webhooks/ci
           HOMELAB_DOMAIN: example.com
           CLOUDFLARE_API_TOKEN: ci

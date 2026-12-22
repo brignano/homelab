@@ -64,7 +64,6 @@ if [ "$_hl_local" = 1 ]; then
 	hl-ps()          { hl_ps; }
 	hl-logs()        { hl_logs "$@"; }
 	hl-restart()     { hl_restart "$@"; }
-	hl-backup()      { hl_backup; }
 	hl-reload-prom() { hl_reload_prom; }
 	hl-kali-shell()  { hl_kali_shell "$@"; }
 else
@@ -79,7 +78,6 @@ else
 	hl-ps()          { _hl_rcall "hl_ps"; }
 	hl-logs()        { _hl_rtty  "hl_logs $*"; }
 	hl-restart()     { _hl_rcall "hl_restart $*"; }
-	hl-backup()      { _hl_rcall "hl_backup"; }
 	hl-reload-prom() { _hl_rcall "hl_reload_prom"; }
 	hl-kali-shell()  { _hl_rtty  "hl_kali_shell $*"; }
 fi
@@ -175,7 +173,6 @@ homelab hl-* commands  (same names on Mac, Windows & the server)
     hl-ps                all containers
     hl-logs <svc> [n]    tail & follow logs
     hl-restart <svc>     restart one container
-    hl-backup            pg_dumpall (scripts/pg-backup.sh)
     hl-reload-prom       reload Prometheus config (SIGHUP, no downtime)
     hl-kali-shell [cmd]  terminal in Kali (starts it, stops it on exit)
 EOF
@@ -198,7 +195,6 @@ restart       <svc>                restart one container
 up            [stack]              whole lab (boot order) or one stack
 down          [stack]              whole lab (reverse) or one stack
 stack         <up|down|restart> <stack>
-backup        -                    pg_dumpall (scripts/pg-backup.sh)
 reload-prom   -                    reload Prometheus config (no downtime)
 ssh           [cmd]                ssh into the Docker LXC (CT 100), in the repo
 host          [cmd]                ssh into the Proxmox host (m5)

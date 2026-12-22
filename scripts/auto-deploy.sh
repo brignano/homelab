@@ -64,7 +64,7 @@ NO_AUTOHEAL="${HL_NO_AUTOHEAL:-proxy matterbridge}"
 # ROLLBACK: stacks where "put the previous commit's compose files back" really
 # is a rollback, because they hold no data the new version could have migrated
 # (docs/design/tsd-self-healing-remediation.md). Never core (one-way Portainer
-# and Postgres migrations), monitoring (breaking Grafana upgrades) or any stack
+# migrations), monitoring (breaking Grafana upgrades) or any stack
 # with a database or a state directory the app rewrites. A stack on
 # HL_NO_AUTOHEAL is never rolled back either: it is never deployed here at all.
 ROLLBACK="${HL_ROLLBACK_STACKS:-clipreview epg mcp mcp-calendar}"

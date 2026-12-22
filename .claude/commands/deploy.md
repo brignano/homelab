@@ -273,12 +273,12 @@ curl -s 'localhost:9090/api/v1/query?query=probe_success' \
 ls -l /var/lib/node_exporter/textfile/
 ```
 
-`heartbeat.prom` appears within five minutes. `repo_sync.prom` and
-`pg_backup.prom` only after their nightly runs, so on a first deploy run both by
-hand rather than waiting a day to find out whether they work:
+`heartbeat.prom` appears within five minutes. `repo_sync.prom` only
+after its nightly run, so on a first deploy run it by hand rather than waiting a
+day to find out whether it works:
 
 ```bash
-./scripts/repo-sync.sh && ./scripts/pg-backup.sh
+./scripts/repo-sync.sh
 ```
 
 If the pull touched Grafana metric names or panels, re-run the metric-name check

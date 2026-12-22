@@ -6,8 +6,6 @@ behind it are in
 
 | Layer | What | Where it runs | Watched by |
 |---|---|---|---|
-| Postgres dump | `pg_dumpall`, 02:00 nightly | CT 100 (`scripts/pg-backup.sh`) | Healthchecks + `hl-backup-stale` |
-| Restore test B | the newest dump replayed into a scratch Postgres, Sun 03:00 | CT 100 (`scripts/pg-restore-test.sh`) | Healthchecks + `hl-restore-test-failed` |
 | **Image** (Phase 1) | `vzdump` of all of CT 100 to the 2 TB drive, 02:30 nightly, verified with `zstd -t` | Proxmox host (`scripts/host/hl-vzdump-hook`) | Healthchecks + `hl-backup-drive-full` + `hl-backup-drive-offline` |
 | **Offsite** (Phase 2) | restic to Backblaze B2, 03:30 nightly; `restic check` 5% on Sundays | CT 100 (`scripts/offsite-backup.sh`) | Healthchecks + `hl-offsite-failed` |
 
@@ -83,7 +81,7 @@ Then the dead man's switch and the first run:
 4. Check it from the other side: `restic snapshots` (after the `set -a` line
    above) lists one snapshot with host `homelab`.
 
-What goes up: every `docker/*/.env`, the newest Postgres dump, and the volumes
+What goes up: every `docker/*/.env`, and the volumes
 for Open WebUI, Grafana, Home Assistant, Kali, Portainer, Jellyfin's
 config, Matterbridge, and the Sonarr, Radarr, Prowlarr, qBittorrent and Cleanuparr configs,
 without caches. SQLite databases are copied with
@@ -264,8 +262,7 @@ pvesh create /cluster/backup --id hl-ct100 --schedule '02:30' \
 pvesh get /cluster/backup/hl-ct100
 ```
 
-02:30: after the Postgres dump at 02:00 (so it is inside the image), before
-repo-sync at 04:00 and the Sunday `fstrim` at 05:00.
+02:30: before repo-sync at 04:00 and the Sunday `fstrim` at 05:00.
 
 ## 3. Drive day: the media drive (5 TB, not encrypted)
 
@@ -303,7 +300,7 @@ Then Jellyfin: [`docker/jellyfin/README.md`](../docker/jellyfin/README.md)
 
 | Question | Where |
 |---|---|
-| Did tonight's backups run? | Healthchecks: **vzdump**, **pg-backup**, **offsite-backup** all green |
+| Did tonight's backups run? | Healthchecks: **vzdump** and **offsite-backup** both green |
 | How big are the archives? | Host: `ls -lh /mnt/hl-backup/dump/` |
 | What is offsite? | CT 100: `set -a; . /root/.config/homelab/restic.env; set +a; restic snapshots` |
 | Logs | CT 100: `/var/log/offsite-backup.log`. Host: `journalctl -u pvescheduler` and the task log in the Proxmox UI |
@@ -368,7 +365,6 @@ restic restore latest --target /root/restore --include /var/lib/homelab/offsite-
 The layout inside a snapshot:
 
 - `/var/lib/homelab/offsite-staging/env/<stack>.env`
-- `/var/lib/homelab/offsite-staging/postgres/`: the newest dump
 - `/var/lib/homelab/offsite-staging/sqlite/<volume>/<path>`: consistent
   copies of each SQLite database. Copy these over the live file **with the
   container stopped**.

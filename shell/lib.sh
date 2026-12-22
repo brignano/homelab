@@ -123,12 +123,6 @@ hl_kali_shell() {
 	return "$_hl_rc"
 }
 
-# hl_backup          — nightly pg_dumpall script (also runnable on demand)
-hl_backup() {
-	sh "$HL_REPO/scripts/pg-backup.sh"
-}
-
-
 # hl_heartbeat       — run the dead man's switch once (same as the 5-min cron)
 hl_heartbeat() {
 	sh "$HL_REPO/scripts/heartbeat.sh" && echo "heartbeat: pinged ok"

@@ -26,9 +26,9 @@
 #
 # Usage:
 #   . "$REPO/scripts/metrics.sh"
-#   metrics_open pg_backup                       # -> pg_backup.prom
-#   metric_help homelab_pg_backup_success gauge "1 if the last dump succeeded"
-#   metric homelab_pg_backup_success 1
+#   metrics_open offsite_backup                  # -> offsite_backup.prom
+#   metric_help homelab_offsite_success gauge "1 if the last run succeeded"
+#   metric homelab_offsite_success 1
 #   metric homelab_stack_running 1 "stack=$(metric_label "$stack")"
 #   metrics_close
 #

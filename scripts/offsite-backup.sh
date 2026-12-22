@@ -19,7 +19,6 @@
 # What it copies
 # --------------
 #   - every docker/*/.env (the lab's secrets; not in git by design)
-#   - the newest Postgres dump
 #   - the named volumes in VOLUMES below, minus caches
 #
 # SQLite databases are NOT read live. A file-level copy of a database that is
@@ -66,7 +65,6 @@ ENV_FILE="$REPO/docker/monitoring/.env"
 RESTIC_ENV="${HL_RESTIC_ENV:-/root/.config/homelab/restic.env}"
 STAGING="${HL_OFFSITE_STAGING:-/var/lib/homelab/offsite-staging}"
 STATE_DIR="${HL_OFFSITE_STATE_DIR:-/var/lib/homelab/offsite}"
-DUMPS="${HL_BACKUP_DIR:-/opt/backups/postgres}"
 PHOTOS_DIR="${HL_OFFSITE_PHOTOS_DIR:-/media/photos/icloud}"
 PHOTOS_ON="${HL_OFFSITE_PHOTOS:-0}"
 PHOTOS_VIDEOS_ONLY="${HL_OFFSITE_PHOTOS_VIDEOS_ONLY:-0}"
@@ -146,7 +144,7 @@ finish() {
   metric homelab_offsite_duration_seconds "$(( $(date +%s) - START ))"
 
   # From a marker file, not "now", so a failing run cannot hide the age of the
-  # last good one (same reasoning as pg-backup.sh).
+  # last good one.
   if [ -f "$STATE_DIR/last-success" ]; then
     metric_help homelab_offsite_timestamp_seconds gauge \
       "When an offsite backup last succeeded"
@@ -227,16 +225,7 @@ for _f in "$REPO"/docker/*/.env; do
   cp -p "$_f" "$STAGING/env/$_stack.env"
 done
 
-# 2. The newest Postgres dump.
-_dump=$(ls -1t "$DUMPS"/pgdumpall_*.sql.gz 2>/dev/null | head -n1 || true)
-if [ -n "$_dump" ]; then
-  mkdir -p "$STAGING/postgres"
-  cp -p "$_dump" "$STAGING/postgres/"
-else
-  echo "offsite-backup: no Postgres dump in $DUMPS — continuing without one" >&2
-fi
-
-# 3. Volumes, with SQLite databases copied consistently. Loops read from files
+# 2. Volumes, with SQLite databases copied consistently. Loops read from files
 # rather than pipes, so a failure inside one stops the script instead of dying
 # in a subshell while the next volume carries on.
 # tr drops NUL bytes: a binary *.db that is not SQLite would otherwise make bash
@@ -277,7 +266,7 @@ done < "$STAGING/.volumes"
 
 echo "$STAGING" >> "$STAGING/.paths"
 
-# 4. Back up. Niced: this shares CT 100's six cores with Ollama and Jellyfin.
+# 3. Back up. Niced: this shares CT 100's six cores with Ollama and Jellyfin.
 # Exit 3 means "snapshot made, some files unreadable" — a backup with holes in
 # it, so it counts as a failure here rather than a success with a footnote.
 _summary=$(nice -n 19 ionice -c3 restic backup --quiet --json \
@@ -348,14 +337,14 @@ photos_backup() {
 }
 photos_backup
 
-# 5. Retention, as the TSD sets it. Grouped by host and paths (restic default),
+# 4. Retention, as the TSD sets it. Grouped by host and paths (restic default),
 # so the photo snapshots are pruned on their own and never crowd out the lab's.
 nice -n 19 restic forget --quiet --host homelab \
   --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune \
   || fail "restic forget/prune failed"
 SNAPSHOTS=$(restic snapshots --quiet --json --host homelab | grep -o '"short_id"' | wc -l | tr -d ' ')
 
-# 6. Sundays: read back a random 5% of the stored data.
+# 5. Sundays: read back a random 5% of the stored data.
 if [ "$(date +%u)" = 7 ]; then
   CHECKED=1
   if nice -n 19 restic check --quiet --read-data-subset=5%; then

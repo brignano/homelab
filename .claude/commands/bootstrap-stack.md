@@ -40,7 +40,9 @@ services use, which was checked on CT 100 (Compose v5.1.4) on 2026-10-10.
 ## Steps
 
 0. **Decide which stacks.** A stack with no `docker/<stack>/.env` is not
-   deployed (`tunnel`, until cloudflared is set up). Ask the user whether to set
+   deployed (`tunnel`, until cloudflared is set up), except `core` and
+   `clipreview`, which need none. Always include `core`: it owns a network the
+   others join. For the rest, ask the user whether to set
    it up or leave it out, then run the planner naming the stacks that are in.
    If it exits 1, stop and show its output — leaving out a stack whose network
    another one needs is not something to work around.

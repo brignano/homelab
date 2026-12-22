@@ -15,7 +15,7 @@
       }
     ]
   },
-  "description": "Did the scheduled work actually happen, and is what it produced any good? Covers the cron entries themselves (a job that was never installed reports here forever), the nightly pg_dumpall, and the age of everything that runs on a timer.",
+  "description": "Did the scheduled work actually happen, and is what it produced any good? Covers the cron entries themselves (a job that was never installed reports here forever), the nightly offsite copy, and the age of everything that runs on a timer.",
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 1,
@@ -153,15 +153,15 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "time() - homelab_pg_backup_timestamp_seconds",
+          "expr": "time() - homelab_offsite_timestamp_seconds",
           "instant": true,
           "range": false,
           "refId": "A"
         }
       ],
-      "title": "Last good backup",
+      "title": "Last good offsite copy",
       "type": "stat",
-      "description": "Age of the last pg_dumpall that SUCCEEDED. A failed run deliberately does not move this clock, so a nightly failure shows up as an ageing backup rather than a fresh one."
+      "description": "Age of the last offsite backup that SUCCEEDED. A failed run does not move this clock, so a nightly failure shows up as an ageing backup rather than a fresh one."
     },
     {
       "datasource": {
@@ -218,15 +218,15 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "homelab_pg_backup_size_bytes",
+          "expr": "homelab_offsite_bytes_added",
           "instant": true,
           "range": false,
           "refId": "A"
         }
       ],
-      "title": "Newest dump",
+      "title": "Added last night",
       "type": "stat",
-      "description": "A dump that silently shrinks \u2014 a broken DSN, a database that stopped being written to \u2014 still runs successfully every night. Only the size series would ever tell you."
+      "description": "New data the last run sent to Backblaze B2. Zero for days means the data it reads stopped changing, or it stopped reading it."
     },
     {
       "datasource": {
@@ -291,15 +291,15 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "homelab_pg_backup_files",
+          "expr": "homelab_offsite_snapshots",
           "instant": true,
           "range": false,
           "refId": "A"
         }
       ],
-      "title": "Dumps retained",
+      "title": "Snapshots kept",
       "type": "stat",
-      "description": "14-day retention, so this should sit at 14 once steady."
+      "description": "Copies you can go back to. scripts/offsite-backup.sh sets how many are kept."
     },
     {
       "datasource": {
@@ -356,13 +356,13 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "homelab_pg_backup_duration_seconds",
+          "expr": "homelab_offsite_duration_seconds",
           "instant": true,
           "range": false,
           "refId": "A"
         }
       ],
-      "title": "Backup duration",
+      "title": "Offsite duration",
       "type": "stat"
     },
     {
@@ -439,13 +439,13 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "homelab_pg_backup_success",
+          "expr": "homelab_offsite_success",
           "instant": true,
           "range": false,
           "refId": "A"
         }
       ],
-      "title": "Last backup result",
+      "title": "Last offsite result",
       "type": "stat"
     },
     {
@@ -659,11 +659,11 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "time() - homelab_pg_backup_timestamp_seconds",
+          "expr": "time() - homelab_offsite_timestamp_seconds",
           "instant": false,
           "range": true,
           "refId": "B",
-          "legendFormat": "pg-backup (nightly)"
+          "legendFormat": "offsite-backup (nightly)"
         },
         {
           "datasource": {
@@ -765,16 +765,16 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "homelab_pg_backup_size_bytes",
+          "expr": "homelab_offsite_bytes_added",
           "instant": false,
           "range": true,
           "refId": "A",
-          "legendFormat": "newest dump"
+          "legendFormat": "added"
         }
       ],
-      "title": "Dump size",
+      "title": "Added per night",
       "type": "timeseries",
-      "description": "Watch for a cliff. A dump that drops by an order of magnitude and keeps succeeding is the failure mode that makes people discover their backups are empty at restore time."
+      "description": "Watch for a cliff. A backup that stops growing and keeps succeeding may have stopped reading what matters."
     },
     {
       "datasource": {
@@ -859,16 +859,16 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "homelab_pg_backup_duration_seconds",
+          "expr": "homelab_offsite_duration_seconds",
           "instant": false,
           "range": true,
           "refId": "A",
-          "legendFormat": "pg_dumpall"
+          "legendFormat": "offsite-backup"
         }
       ],
-      "title": "Backup duration",
+      "title": "Offsite duration",
       "type": "timeseries",
-      "description": "Creeping upward is the early warning for a database outgrowing a logical dump."
+      "description": "Creeping upward means the nightly copy is outgrowing its window."
     },
     {
       "datasource": {
@@ -892,7 +892,7 @@
           "showLineNumbers": false,
           "showMiniMap": false
         },
-        "content": "This dashboard watches the jobs that **exist**. It cannot watch the ones that do not.\n\nA nightly image (on the host) and a nightly offsite copy (B2) back up the lab, but a **full restore has never been tested** (`docs/design/tsd-backups-and-monitoring.md`). Until it is, a green row here means \"the backup ran\", not \"the lab is recoverable\".\n\nOff-box coverage lives in Healthchecks: `heartbeat.sh`, `repo-sync.sh` and `pg-backup.sh` each ping on every run, so silence \u2014 the one signal a dead box can still send \u2014 is alerted from outside.",
+        "content": "This dashboard watches the jobs that **exist**. It cannot watch the ones that do not.\n\nA nightly image (on the host) and a nightly offsite copy (B2) back up the lab, but a **full restore has never been tested** (`docs/design/tsd-backups-and-monitoring.md`). Until it is, a green row here means \"the backup ran\", not \"the lab is recoverable\".\n\nOff-box coverage lives in Healthchecks: `heartbeat.sh`, `repo-sync.sh` and `offsite-backup.sh` each ping on every run, so silence \u2014 the one signal a dead box can still send \u2014 is alerted from outside.",
         "mode": "markdown"
       },
       "targets": [],

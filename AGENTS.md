@@ -123,13 +123,11 @@ every page down for a few seconds — do it deliberately and verify Caddy is bac
 |---------|-----------|-----------------|
 | Proxmox VE | bare-metal hypervisor | Tailscale only (host mgmt) |
 | Portainer | `docker/core/` | LAN + tailnet (`apps.`) |
-| PostgreSQL 16 | `docker/core/` | internal only (`127.0.0.1` + Docker network) |
 | Prometheus | `docker/monitoring/` | LAN + tailnet |
 | Grafana | `docker/monitoring/` | LAN + tailnet (`stats.`) |
 | node-exporter | `docker/monitoring/` | internal |
 | cAdvisor | `docker/monitoring/` | internal |
 | pve-exporter | `docker/monitoring/` | internal (Proxmox API) |
-| postgres-exporter | `docker/monitoring/` | internal (+ `core_core`) |
 | blackbox-exporter | `docker/monitoring/` | internal (+ `core`/`proxy`) |
 | Loki | `docker/monitoring/` | internal (log store) |
 | Alloy | `docker/monitoring/` | internal (log shipper). Also the OTLP receiver for Claude Code telemetry (homelab#466): `alloy:4318`, host port on 127.0.0.1 only (for `scripts/claude-relay-pull.sh`, which pulls cloud sessions from the `claude-relay` Worker), otherwise reached only through Caddy at `otel.$HOMELAB_DOMAIN` (bearer `CLAUDE_OTEL_TOKEN`, POST `/v1/metrics` + `/v1/logs` only, LAN + tailnet, never the tunnel) |
@@ -162,7 +160,7 @@ every page down for a few seconds — do it deliberately and verify Caddy is bac
 - **Remote access:** the Proxmox host runs Tailscale as a subnet router advertising `10.0.0.0/24`, so tailnet devices reach the LXC and its services at `10.0.0.201`. (Tailscale runs on the host, not in the LXC. `/dev/net/tun` is passed in as `dev1` only for gluetun, `docker/downloads/`; Tailscale stays on the host.)
 - **Domain:** `HOMELAB_DOMAIN` is `home.brignano.io`, so services are at `https://<name>.home.brignano.io` (e.g. `review.home.brignano.io`). Use real URLs in replies, not placeholders.
 - **Service names (`*.$HOMELAB_DOMAIN`):** a real domain with real Let's Encrypt certificates. A single wildcard DNS record (`*.<base> → 10.0.0.201`, Cloudflare proxy **off**) covers every service; Caddy routes by Host header. **These are not public** — the name resolves publicly but the address is private, so only LAN/tailnet devices can reach it. Certificates come via the ACME **DNS-01** challenge (Caddy writes a TXT record to the zone), so no inbound connection is ever needed. Adding a service needs only a Caddyfile block — the wildcard already covers it.
-- **Port bindings:** admin UIs and the metrics services (Portainer, Grafana, Prometheus) bind to all interfaces — reachable over LAN + tailnet, **not** public. Home Assistant runs on **host networking** (HomeKit/discovery need LAN multicast), so its `:8123` is on all interfaces too; hand out `ha.$HOMELAB_DOMAIN`, not the plain-HTTP port. Matterbridge is host-networked for the same reason, but its web UI binds to `127.0.0.1` only: it can install npm packages as root and authenticates by client IP, so behind Caddy one login would unlock it for everyone (`docker/matterbridge/README.md` → "The web UI"). PostgreSQL stays on `127.0.0.1` (apps reach it over the internal Docker network).
+- **Port bindings:** admin UIs and the metrics services (Portainer, Grafana, Prometheus) bind to all interfaces — reachable over LAN + tailnet, **not** public. Home Assistant runs on **host networking** (HomeKit/discovery need LAN multicast), so its `:8123` is on all interfaces too; hand out `ha.$HOMELAB_DOMAIN`, not the plain-HTTP port. Matterbridge is host-networked for the same reason, but its web UI binds to `127.0.0.1` only: it can install npm packages as root and authenticates by client IP, so behind Caddy one login would unlock it for everyone (`docker/matterbridge/README.md` → "The web UI").
 - **Public access:** only through the secure gateway (#362, [`docs/runbook-gateway.md`](docs/runbook-gateway.md)): Cloudflare Access → tunnel → `cloudflared` (Protect with Access) → `docker/gateway/` (verifier, exact routes) → one upstream with its own least-privilege credential. Private (LAN, tailnet, the `life` Remote Control session) stays the first choice; a new endpoint follows the runbook's checklist and nothing else. Never budget, admin UIs, media, Matterbridge or Kali (CI denylist). Hostnames are random first-level names under `brignano.io`, kept in `docker/gateway/.env`, never in this public repo. **Not for Jellyfin:** Cloudflare's terms require non-Enterprise plans to use paid products (Stream) to serve video through its network. Whether a personal tunnel counts is disputed, but enforcement would land on the account that also serves `life` and `hoststats`. Jellyfin is reached over Tailscale like every other service here. `cloudflared` joins only `gateway_edge` (it used to join `core_core` and `ai_ai`); a tunnel route to anything but `http://gateway:8080` does not resolve. The calendar MCP is not public.
 
 ## No local model (since 2026-11)
@@ -366,7 +364,7 @@ Fleet board sync any more (#420, ai-tools#126).
 - When I describe a problem with a container, check `docker logs`, `docker inspect`, and the compose file before suggesting fixes.
 - When writing setup log entries, use the template in `docs/setup-log.md` and today's date.
 - Prefer `docker compose` (v2) over `docker-compose` (v1).
-- Don't suggest exposing admin services (Portainer, Grafana, PostgreSQL) via Cloudflare Tunnel.
+- Don't suggest exposing admin services (Portainer, Grafana) via Cloudflare Tunnel.
 
 ## Token usage rules
 
