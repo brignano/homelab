@@ -127,7 +127,7 @@ the frozen list cannot serve — the fix makes the symptom worse.
 | File | What it is |
 |---|---|
 | `brignano.svg` | The "ab" mark brignano.io carries (path data from brignano/design `logo/favicon.svg`, homelab#483). Letters in one ink, inlined and re-inked to `currentColor` by the home page and the apps pop-out; the cursor block is `var(--mark)`. |
-| `grafana.svg`, `adguard-home.svg`, `kali-linux.svg` | Vendored verbatim from [dashboard-icons](https://github.com/homarr-labs/dashboard-icons). |
+| `grafana.svg`, `kali-linux.svg` | Vendored verbatim from [dashboard-icons](https://github.com/homarr-labs/dashboard-icons). |
 | `portainer-on-light.svg`, `portainer-on-dark.svg` | **Generated**: each upstream drawing on its own. What the tiles actually show — `config/custom.css` picks one by the dashboard's theme. |
 | `portainer.svg` | **Generated**: both drawings in one file, switched by the OS. The name the tile still points at, and the fallback. |
 | `SOURCE` | The upstream repo and commit every vendored icon came from. |
@@ -139,7 +139,7 @@ the frozen list cannot serve — the fix makes the symptom worse.
 
 `icon: grafana.png` would make the *browser* fetch each one from a CDN on every
 load — a poor dependency for the page you open because the internet broke, and
-one AdGuard rule from a grid of blank squares. They are fetched once and
+one DNS rule from a grid of blank squares. They are fetched once and
 committed, and they stay exactly as their projects draw them: recognising
 Grafana's G at a glance is the whole job of a tile icon.
 

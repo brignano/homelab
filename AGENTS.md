@@ -113,19 +113,19 @@ systemctl restart docker
 for f in docker/*/docker-compose.yml; do docker compose -f "$f" up -d --force-recreate; done
 ```
 
-`proxy` is on `HL_NO_AUTOHEAL` for a reason and a recreate of it takes the
-household's DNS down for a few seconds — do it deliberately and verify with two
-`dig`s, not one (see `.claude/commands/deploy.md`).
+`proxy` is on `HL_NO_AUTOHEAL` for a reason and a recreate of it takes
+every page down for a few seconds — do it deliberately and verify Caddy is back
+(see `.claude/commands/deploy.md`).
 
 ## Stack overview
 
 | Service | Stack file | Network exposure |
 |---------|-----------|-----------------|
 | Proxmox VE | bare-metal hypervisor | Tailscale only (host mgmt) |
-| Portainer | `docker/core/` | LAN + tailnet (`apps.home`) |
+| Portainer | `docker/core/` | LAN + tailnet (`apps.`) |
 | PostgreSQL 16 | `docker/core/` | internal only (`127.0.0.1` + Docker network) |
 | Prometheus | `docker/monitoring/` | LAN + tailnet |
-| Grafana | `docker/monitoring/` | LAN + tailnet (`stats.home`) |
+| Grafana | `docker/monitoring/` | LAN + tailnet (`stats.`) |
 | node-exporter | `docker/monitoring/` | internal |
 | cAdvisor | `docker/monitoring/` | internal |
 | pve-exporter | `docker/monitoring/` | internal (Proxmox API) |
@@ -135,12 +135,11 @@ household's DNS down for a few seconds — do it deliberately and verify with tw
 | Alloy | `docker/monitoring/` | internal (log shipper). Also the OTLP receiver for Claude Code telemetry (homelab#466): `alloy:4318`, host port on 127.0.0.1 only (for `scripts/claude-relay-pull.sh`, which pulls cloud sessions from the `claude-relay` Worker), otherwise reached only through Caddy at `otel.$HOMELAB_DOMAIN` (bearer `CLAUDE_OTEL_TOKEN`, POST `/v1/metrics` + `/v1/logs` only, LAN + tailnet, never the tunnel) |
 | mcp-calendar | `docker/mcp-calendar/` | internal: no ports; reached from outside CT 100 only through Caddy at `mcp.$HOMELAB_DOMAIN/calendar/mcp` (same bearer token as Grafana MCP, LAN + tailnet). Read-only iCloud calendars via HA `GET /api/calendars/<entity>`, limited to `HA_CALENDARS`. Containers on `monitoring_monitoring` can reach it without the token. No public listener; cloud Claude reads it through the `life` Remote Control session (`scripts/life`) |
 | actions-runner | `docker/actions-runner/` | **outbound only** — no ports, no Docker socket. Five ephemeral GitHub Actions runners for the PRIVATE repos only (driftwood, guidebook, sites, receipts, standby), so their jobs stop spending the shared Actions minutes (#430). Never add a public repo: its fork PRs would run here. One fine-grained token in its `.env` |
-| Caddy | `docker/proxy/` | LAN + tailnet (`:80`, routes `*.home`) |
-| AdGuard Home | `docker/proxy/` | LAN + tailnet (`:53` DNS, `dns.home`) |
+| Caddy | `docker/proxy/` | LAN + tailnet (`:80`, routes `*.$HOMELAB_DOMAIN`) |
 | cloudflared | `docker/tunnel/` | **the only public listener**, outbound to Cloudflare; joins `gateway_edge` only, so it can reach the gateway and nothing else. Pinned, path normalization on, Protect with Access on every route. Off until `docker/tunnel/.env` exists; `scripts/gateway-off.sh` stops it |
 | gateway (Caddy) + gateway-verifier | `docker/gateway/` | internal only: no ports, no internet (verifier has one egress network for Access's signing keys). Every route: Access JWT re-checked per route and identity (`forward_auth`), exact host/path/method, body limit, caller credentials stripped, upstream credential added. Hostnames/AUDs only in its `.env`. Watched by `gateway-watch.sh` and `access-log-poll.sh`. See `docs/runbook-gateway.md` |
 | Sablier | `docker/desktops/` | internal (on-demand engine for desktops) |
-| Kali webtop | `docker/desktops/` | LAN + tailnet (via Caddy, `kali.home`, on-demand). Outbound only through its own VPN (`kali-vpn` gluetun; Kali shares its namespace). Tools from `kali/packages.txt`, reinstalled at start. Terminal: `hl-kali-shell` |
+| Kali webtop | `docker/desktops/` | LAN + tailnet (via Caddy, `kali.`, on-demand). Outbound only through its own VPN (`kali-vpn` gluetun; Kali shares its namespace). Tools from `kali/packages.txt`, reinstalled at start. Terminal: `hl-kali-shell` |
 | Home Assistant | `docker/homeassistant/` | LAN + tailnet: **host networking** (`:8123` direct, and via Caddy at `ha.$HOMELAB_DOMAIN`), for HomeKit/Matter/discovery. Reached by other containers as `host.docker.internal:8123`. Saves Blink clips to its volume; `scripts/blink-clips.sh` moves them into Jellyfin's library. |
 | Matterbridge | `docker/matterbridge/` | **host networking** for Matter: UDP 5540 (LAN + tailnet, authenticated), mDNS 5353 (LAN), needs IPv6. Web UI on `127.0.0.1:8283` only, no Caddy route, opened over SSH. Offers HA entities labelled `Alexa` to an Echo |
 | Jellyfin | `docker/jellyfin/` (running since 2026-10-11) | LAN + tailnet (via Caddy, `jellyfin.$HOMELAB_DOMAIN`) — **not** Cloudflare Tunnel; joins `proxy_proxy`; iGPU via `dev0`; library read-only on its own drive (`backup=0`) |
@@ -163,7 +162,6 @@ household's DNS down for a few seconds — do it deliberately and verify with tw
 - **Remote access:** the Proxmox host runs Tailscale as a subnet router advertising `10.0.0.0/24`, so tailnet devices reach the LXC and its services at `10.0.0.201`. (Tailscale runs on the host, not in the LXC. `/dev/net/tun` is passed in as `dev1` only for gluetun, `docker/downloads/`; Tailscale stays on the host.)
 - **Domain:** `HOMELAB_DOMAIN` is `home.brignano.io`, so services are at `https://<name>.home.brignano.io` (e.g. `review.home.brignano.io`). Use real URLs in replies, not placeholders.
 - **Service names (`*.$HOMELAB_DOMAIN`):** a real domain with real Let's Encrypt certificates. A single wildcard DNS record (`*.<base> → 10.0.0.201`, Cloudflare proxy **off**) covers every service; Caddy routes by Host header. **These are not public** — the name resolves publicly but the address is private, so only LAN/tailnet devices can reach it. Certificates come via the ACME **DNS-01** challenge (Caddy writes a TXT record to the zone), so no inbound connection is ever needed. Adding a service needs only a Caddyfile block — the wildcard already covers it.
-- **Legacy `*.home`:** still served, now as redirects to the real names. AdGuard keeps the `*.home → 10.0.0.201` rewrites for these; once nothing uses them, both can go. AdGuard itself stays for ad blocking and as the tailnet resolver.
 - **Port bindings:** admin UIs and the metrics services (Portainer, Grafana, Prometheus) bind to all interfaces — reachable over LAN + tailnet, **not** public. Home Assistant runs on **host networking** (HomeKit/discovery need LAN multicast), so its `:8123` is on all interfaces too; hand out `ha.$HOMELAB_DOMAIN`, not the plain-HTTP port. Matterbridge is host-networked for the same reason, but its web UI binds to `127.0.0.1` only: it can install npm packages as root and authenticates by client IP, so behind Caddy one login would unlock it for everyone (`docker/matterbridge/README.md` → "The web UI"). PostgreSQL stays on `127.0.0.1` (apps reach it over the internal Docker network).
 - **Public access:** only through the secure gateway (#362, [`docs/runbook-gateway.md`](docs/runbook-gateway.md)): Cloudflare Access → tunnel → `cloudflared` (Protect with Access) → `docker/gateway/` (verifier, exact routes) → one upstream with its own least-privilege credential. Private (LAN, tailnet, the `life` Remote Control session) stays the first choice; a new endpoint follows the runbook's checklist and nothing else. Never budget, admin UIs, media, Matterbridge or Kali (CI denylist). Hostnames are random first-level names under `brignano.io`, kept in `docker/gateway/.env`, never in this public repo. **Not for Jellyfin:** Cloudflare's terms require non-Enterprise plans to use paid products (Stream) to serve video through its network. Whether a personal tunnel counts is disputed, but enforcement would land on the account that also serves `life` and `hoststats`. Jellyfin is reached over Tailscale like every other service here. `cloudflared` joins only `gateway_edge` (it used to join `core_core` and `ai_ai`); a tunnel route to anything but `http://gateway:8080` does not resolve. The calendar MCP is not public.
 
@@ -191,7 +189,7 @@ when hardware is lost is [`docs/runbook-rebuild.md`](docs/runbook-rebuild.md).
 - Never commit `.env` files — only `.env.example` with placeholder values.
 - Secrets that must exist use `${VAR:?required}` syntax so Compose fails loudly if unset.
 - Document every significant change in `docs/setup-log.md` using the template at the top of that file.
-- New services default to `127.0.0.1:<port>` bindings. Bind to all interfaces only when the service must be reached over LAN/tailnet, and prefer fronting it with Caddy for a `*.home` name rather than exposing a raw port.
+- New services default to `127.0.0.1:<port>` bindings. Bind to all interfaces only when the service must be reached over LAN/tailnet, and prefer fronting it with Caddy for a `*.$HOMELAB_DOMAIN` name rather than exposing a raw port.
 - **Anything with a visual choice in it follows [brignano/design](https://github.com/brignano/design)** — never pick a colour. The rules for icons, favicons, the app manifest, tile icons and design tokens are in [`.claude/skills/dashboard-visuals/SKILL.md`](.claude/skills/dashboard-visuals/SKILL.md); read it before touching `docker/dashboard/` or adding a service tile.
 - **Docs vs. design specs:** `docs/` holds operational/reference docs (`setup-log.md`, strategy, runbooks — *how the system works now*). Design specs/TSDs live in `docs/design/` (`tsd-*.md`, all lifecycle stages — the `Status:` field tracks maturity; files are not moved when shipped). Homelab-specific specs live here, not in the `ideas` repo (which is greenfield products/apps only).
 
@@ -343,7 +341,7 @@ failure, the cloud session starts a Remote Control session there and runs
   checks and the `up -d` / `restart` / `deploy-plan.sh` steps `/deploy` uses, so
   the session on the box does not stop to ask for each one. `git push`, volume
   deletes and prunes are denied there outright.
-- **Still mine to confirm:** a recreate of `proxy` (AdGuard + Caddy, see
+- **Still mine to confirm:** a recreate of `proxy` (Caddy, see
   `/deploy` → Safety), which `settings.json` routes to an `ask`, and anything on
   the Proxmox host itself, which Remote Control on CT 100 cannot reach. The
   host patches itself instead: Debian security updates through
@@ -364,7 +362,7 @@ standard) is ready for an agent. Every builder PR touching
 Fleet board sync any more (#420, ai-tools#126).
 
 ## How to help me
-- When adding a new service, follow the existing stack pattern: separate directory, `.env.example`, `127.0.0.1` port bindings by default (open to all interfaces + a Caddy `*.home` route only if it needs LAN/tailnet access), named volume, restart policy.
+- When adding a new service, follow the existing stack pattern: separate directory, `.env.example`, `127.0.0.1` port bindings by default (open to all interfaces + a Caddy route only if it needs LAN/tailnet access), named volume, restart policy.
 - When I describe a problem with a container, check `docker logs`, `docker inspect`, and the compose file before suggesting fixes.
 - When writing setup log entries, use the template in `docs/setup-log.md` and today's date.
 - Prefer `docker compose` (v2) over `docker-compose` (v1).

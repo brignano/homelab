@@ -10,6 +10,7 @@ $HL_SSH  = if ($env:HL_SSH)  { $env:HL_SSH }  else { "root@10.0.0.201" }
 $HL_HOST_SSH = if ($env:HL_HOST_SSH) { $env:HL_HOST_SSH } else { "root@10.0.0.200" }
 $HL_REPO = if ($env:HL_REPO) { $env:HL_REPO } else { "/root/homelab" }
 $HL_IP   = if ($env:HL_IP)   { $env:HL_IP }   else { "10.0.0.201" }
+$HL_DOMAIN = if ($env:HL_DOMAIN) { $env:HL_DOMAIN } else { "home.brignano.io" }
 
 # ── Docker / ops — SSH into the LXC and run the lib.sh doer ────────────────────
 function _hl_rcall { param([string]$cmd) ssh    $HL_SSH ". $HL_REPO/shell/lib.sh && $cmd" }
@@ -27,16 +28,14 @@ function hl-kali-shell  { _hl_rtty  "hl_kali_shell $args" }
 
 # ── Open a service in the default browser ─────────────────────────────────────
 function _hl_open { param([string]$url) Start-Process $url }
-function hl-stats  { _hl_open "http://stats.home" }
-function hl-apps   { _hl_open "http://apps.home" }
-function hl-dns    { _hl_open "http://dns.home" }
-function hl-alerts { _hl_open "http://alerts.home" }
-function hl-kali   { _hl_open "https://kali.home" }
-# IP fallbacks for when AdGuard split-DNS isn't resolving *.home.
+function hl-stats  { _hl_open "https://stats.$HL_DOMAIN" }
+function hl-apps   { _hl_open "https://apps.$HL_DOMAIN" }
+function hl-alerts { _hl_open "https://stats.$HL_DOMAIN/alerting/list" }
+function hl-kali   { _hl_open "https://kali.$HL_DOMAIN" }
+# IP fallbacks for when the name does not resolve.
 function hl-stats-ip  { _hl_open "http://${HL_IP}:3000" }
 function hl-apps-ip   { _hl_open "http://${HL_IP}:9000" }
-function hl-dns-ip    { _hl_open "http://${HL_IP}:3001" }
-function hl-alerts-ip { _hl_open "http://${HL_IP}:8090" }
+function hl-alerts-ip { _hl_open "http://${HL_IP}:3000/alerting/list" }
 
 # ── Connectivity & access ─────────────────────────────────────────────────────
 function hl-vpn      { tailscale status }
@@ -74,12 +73,12 @@ function hl-status {
 
 	Write-Host "-- Grafana --"
 	try {
-		Invoke-WebRequest -UseBasicParsing -TimeoutSec 4 "http://stats.home" *> $null
-		Write-Host "  OK  stats.home -- everything's up."
+		Invoke-WebRequest -UseBasicParsing -TimeoutSec 4 "https://stats.$HL_DOMAIN" *> $null
+		Write-Host "  OK  stats.$HL_DOMAIN -- everything's up."
 	} catch {
 		try {
 			Invoke-WebRequest -UseBasicParsing -TimeoutSec 4 "http://${HL_IP}:3000" *> $null
-			Write-Host "  !   reachable by IP but stats.home failed -> AdGuard / split-DNS issue, not the lab."
+			Write-Host "  !   reachable by IP but stats.$HL_DOMAIN failed -> DNS or Caddy, not Grafana."
 		} catch {
 			Write-Host "  X   Grafana not responding -> check the proxy/monitoring stacks (hl-ps)."
 		}
@@ -96,7 +95,7 @@ homelab hl-* commands  (same names on Mac, Windows & the server)
     hl <cmd> [args]      dash-less form of any command: hl logs grafana = hl-logs grafana
 
   open a service
-    hl-stats hl-apps hl-dns hl-alerts hl-kali   (+ -ip twins, e.g. hl-stats-ip)
+    hl-stats hl-apps hl-alerts hl-kali   (+ -ip twins, e.g. hl-stats-ip)
   connectivity
     hl-status            which layer is down: client / route / server
     hl-vpn[-up|-down]    tailscale status / up --accept-routes / down

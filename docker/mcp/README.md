@@ -14,7 +14,7 @@ iCloud calendars through Home Assistant. It lives in [`../mcp-calendar/`](../mcp
 dev machine (Claude Code)
    │  https://mcp.$HOMELAB_DOMAIN/mcp   Authorization: Bearer <MCP_BEARER_TOKEN>
    ▼
-Caddy (mcp.home)  ──bearer check──▶  mcp-grafana:8000  ──Viewer SA token──▶  Grafana ──▶ Prometheus + Loki
+Caddy (mcp.)      ──bearer check──▶  mcp-grafana:8000  ──Viewer SA token──▶  Grafana ──▶ Prometheus + Loki
 ```
 
 Three security layers: **Tailscale** (network boundary) → **Caddy bearer token** (app layer)
@@ -23,7 +23,7 @@ Three security layers: **Tailscale** (network boundary) → **Caddy bearer token
 ## Setup
 
 ### 1. Create the Grafana service account (read-only)
-Grafana (`http://stats.home`) → **Administration → Users and access → Service accounts →
+Grafana (`https://stats.<HOMELAB_DOMAIN>`) → **Administration → Users and access → Service accounts →
 Add service account** → role **Viewer** → **Add service account token** → copy the value.
 
 > The Viewer role is the real security guarantee — it cannot write regardless of which
@@ -42,14 +42,13 @@ cp docker/proxy/.env.example docker/proxy/.env
 
 ### 3. DNS
 Nothing to do — the wildcard `*.<HOMELAB_DOMAIN>` record already covers
-`mcp.<HOMELAB_DOMAIN>`. (The legacy `mcp.home` name still resolves via AdGuard
-and redirects here.)
+`mcp.<HOMELAB_DOMAIN>`.
 
 ### 4. Bring it up
 ```sh
 # monitoring stack must be running first (provides grafana + the network)
 docker compose -f docker/mcp/docker-compose.yml up -d
-docker compose -f docker/proxy/docker-compose.yml up -d   # reloads Caddy with mcp.home + the token
+docker compose -f docker/proxy/docker-compose.yml up -d   # reloads Caddy with the mcp. route + the token
 ```
 
 ### 5. Point Claude Code at it (each dev machine)

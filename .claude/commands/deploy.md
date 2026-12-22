@@ -302,11 +302,9 @@ If step 6 failed, leave the marker: auto-deploy stays off for the rest of the
 
 ## Safety — `proxy` is never deployed unattended
 
-`docker/proxy/` contains AdGuard, the household's DNS, and Caddy, which fronts
-everything. A recreate that does not come back takes the network down until
-someone notices, and every tool you would reach for to diagnose it resolves
-names through the thing that is down. This is the same boundary
-`HL_NO_AUTOHEAL=proxy` draws for `repo-sync.sh`.
+`docker/proxy/` is Caddy, which fronts every page and holds every certificate. A
+recreate that does not come back takes every name down until someone notices.
+This is the same boundary `HL_NO_AUTOHEAL=proxy` draws for `repo-sync.sh`.
 
 So: **never include `proxy` in an unattended deploy.** If its config drifted,
 report it with the exact command and let the user run it while watching:
@@ -318,34 +316,29 @@ docker compose -f docker/proxy/docker-compose.yml up -d --force-recreate caddy
 Deploy it only when the user names it explicitly.
 
 **And first, prove something is actually broken.** A recreate here is not a
-diagnostic step — it is the most destructive thing in this runbook, aimed at the
-household's resolver. Two commands settle it, and they cost nothing:
+diagnostic step: it interrupts everything at once. Two commands settle it:
 
 ```bash
-dig +short stats.home @10.0.0.201   # AdGuard answering, rewrites loaded?
-ping -c 3 10.0.0.201                # box reachable?
+curl -sS -o /dev/null -w '%{http_code}\n' http://localhost/ -H 'Host: caddy'   # 200: Caddy is answering
+ping -c 3 10.0.0.201                                                          # box reachable?
 ```
 
-If AdGuard answers, DNS is not the problem and recreating it can only make
-things worse. On 2026-09-19 exactly that happened: a dashboard that would not
-load in one browser was diagnosed as a DNS failure, AdGuard was recreated on
-evidence that already showed it answering, and the house lost DNS for the
-duration. The lab had been healthy the whole time — see `docs/setup-log.md`.
+If Caddy answers, look at the one service that does not. On 2026-09-19 a
+dashboard that would not load in one browser was treated as a proxy-stack
+failure, and the recreate caused the only real outage of the day. See
+`docs/setup-log.md`.
 
-Then verify DNS resolves before declaring success. **Retry — do not query
-once.** AdGuard takes a few seconds after the container starts to bind `:53`,
-and a query fired immediately answers `connection refused`, which is
-indistinguishable from a recreate that did not come back. That false alarm
-arrives on the household's resolver, at the one moment you are least inclined
-to doubt it:
+Then check Caddy is back before declaring success. **Retry, do not ask once**:
+it takes a few seconds to bind, and the first request answers `connection
+refused`, which looks exactly like a recreate that failed.
 
 ```bash
 for i in $(seq 1 10); do
-  if dig +short stats.home @10.0.0.201 | grep -q .; then
-    echo "dns ok (attempt $i)"; break
+  if curl -fsS -o /dev/null http://localhost/ -H 'Host: caddy'; then
+    echo "caddy ok (attempt $i)"; break
   fi
   if [ "$i" -eq 10 ]; then
-    echo "dns STILL down after 20s — docker logs --tail 50 adguard" >&2
+    echo "caddy STILL down after 20s: docker logs --tail 50 caddy" >&2
   else
     sleep 2
   fi

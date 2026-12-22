@@ -8,7 +8,7 @@ click-by-click is docs/runbook-gateway.md, "Adding an endpoint: the checklist".
    Control session for cloud Claude, wins whenever it works. If it does, stop
    here and say so.
 2. **Check the denylist.** Never: Actual Budget or its MCP, Portainer, Grafana,
-   Prometheus, Proxmox, AdGuard, Jellyfin (video over the tunnel risks the
+   Prometheus, Proxmox, Jellyfin (video over the tunnel risks the
    Cloudflare account), qBittorrent and the *arr apps, Matterbridge, Kali, Home
    Assistant's UI. CI (`docker/gateway/tools/check_gateway.py`) fails on these too.
 3. **Ask me for:** the route name (lowercase, e.g. `alexa`), who calls it (me,

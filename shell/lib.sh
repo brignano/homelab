@@ -17,7 +17,7 @@
 : "${HL_HOST_SSH:=root@10.0.0.200}"
 # Repo path ON THE SERVER (where the compose files live; the LXC clones to /root).
 : "${HL_REPO:=/root/homelab}"
-# Host:port to reach services directly by IP (the *.home fallback below).
+# Host:port to reach services directly by IP (the by-IP fallback).
 : "${HL_IP:=10.0.0.201}"
 # Stacks in dependency / boot order. `tunnel` is intentionally omitted (opt-in,
 # needs CLOUDFLARE_TUNNEL_TOKEN) — add it here if/when it's deployed.

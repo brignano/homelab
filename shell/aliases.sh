@@ -92,23 +92,17 @@ _hl_open() {
 		*)      echo "$1" ;;
 	esac
 }
-# Base domain for the service names. Defaults to the legacy `home` pseudo-TLD,
-# which Caddy now redirects to the real domain — so these keep working either
-# way. Set HL_DOMAIN to your real base (e.g. home.example.com) to skip the hop
-# and land on HTTPS directly. http:// is fine for both: Caddy upgrades the real
-# domain to HTTPS automatically.
-: "${HL_DOMAIN:=home}"
+# Base domain for the service names.
+: "${HL_DOMAIN:=home.brignano.io}"
 
 hl-stats()  { _hl_open "http://stats.$HL_DOMAIN"; }
 hl-apps()   { _hl_open "http://apps.$HL_DOMAIN"; }
-hl-dns()    { _hl_open "http://dns.$HL_DOMAIN"; }
-hl-alerts() { _hl_open "http://alerts.$HL_DOMAIN"; }
+hl-alerts() { _hl_open "http://stats.$HL_DOMAIN/alerting/list"; }
 hl-kali()   { _hl_open "http://kali.$HL_DOMAIN"; }
-# IP fallbacks for when you're on the tailnet but not using AdGuard split-DNS.
+# IP fallbacks for when you're on the tailnet but the name does not resolve.
 hl-stats-ip()  { _hl_open "http://$HL_IP:3000"; }
 hl-apps-ip()   { _hl_open "http://$HL_IP:9000"; }
-hl-dns-ip()    { _hl_open "http://$HL_IP:3001"; }
-hl-alerts-ip() { _hl_open "http://$HL_IP:8090"; }
+hl-alerts-ip() { _hl_open "http://$HL_IP:3000/alerting/list"; }
 
 # ── Connectivity & access ────────────────────────────────────────────────────
 hl-vpn()      { tailscale status; }
@@ -149,10 +143,10 @@ hl-status() {
 	fi
 
 	echo "── Grafana ──"
-	if curl -fsS -o /dev/null --max-time 4 "http://stats.home"; then
-		echo "  ✅ stats.home OK — everything's up."
+	if curl -fsS -o /dev/null --max-time 4 -L "http://stats.$HL_DOMAIN"; then
+		echo "  ✅ stats.$HL_DOMAIN OK — everything's up."
 	elif curl -fsS -o /dev/null --max-time 4 "http://$HL_IP:3000"; then
-		echo "  ⚠️  reachable by IP but stats.home failed → AdGuard / split-DNS issue, not the lab."
+		echo "  ⚠️  reachable by IP but stats.$HL_DOMAIN failed → DNS or Caddy, not Grafana."
 	else
 		echo "  ❌ Grafana not responding → check the proxy/monitoring stacks (hl-ps)."
 	fi
@@ -168,7 +162,7 @@ homelab hl-* commands  (same names on Mac, Windows & the server)
     hl <cmd> [args]      dash-less form of any command: hl logs grafana ≡ hl-logs grafana
 
   open a service
-    hl-stats hl-apps hl-dns hl-alerts hl-kali   (+ -ip twins, e.g. hl-stats-ip)
+    hl-stats hl-apps hl-alerts hl-kali   (+ -ip twins, e.g. hl-stats-ip)
   connectivity
     hl-status            which layer is down: client / route / server
     hl-vpn[-up|-down]    tailscale status / up --accept-routes / down
@@ -213,8 +207,7 @@ vpn-up        -                    tailscale up --accept-routes
 vpn-down      -                    tailscale down
 stats         -                    open Grafana            (stats-ip by IP)
 apps          -                    open Portainer          (apps-ip by IP)
-dns           -                    open AdGuard            (dns-ip by IP)
-alerts        -                    open Alertmanager       (alerts-ip by IP)
+alerts        -                    open the alert list     (alerts-ip by IP)
 kali          -                    open Kali desktop
 kali-shell    [cmd]                terminal in Kali (starts it, stops it on exit)
 help          -                    the full cheatsheet

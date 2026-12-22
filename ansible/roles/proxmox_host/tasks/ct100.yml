@@ -2,7 +2,7 @@
 # be and say what differs.
 #
 # On the live box this changes nothing by default. A wrong `pct set` here is a
-# reboot of the container that serves the house's DNS, so drift is REPORTED,
+# reboot of the container that runs every service, so drift is REPORTED,
 # and fixed only with `-e hl_apply_ct_config=true`, at a moment you choose.
 
 - name: Render group id (for dev0)

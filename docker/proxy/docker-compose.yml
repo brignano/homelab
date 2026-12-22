@@ -6,7 +6,7 @@ services:
     restart: unless-stopped
     ports:
       - "80:80"
-      - "443:443"            # HTTPS for kali.home (Selkies desktop needs a secure context)
+      - "443:443"            # HTTPS for every service
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       # The design tokens and font (docker/dashboard/assets). Read-only.
@@ -35,11 +35,11 @@ services:
       - path: ../dashboard/.env
         required: false
     environment:
-      # Bearer token the mcp.home site requires (see Caddyfile). Empty default =
-      # fail-closed: if unset, mcp.home rejects all requests but the other sites
+      # Bearer token the mcp. site requires (see Caddyfile). Empty default =
+      # fail-closed: if unset, mcp. rejects all requests but the other sites
       # are unaffected and Caddy still starts. Set the real value in ./.env.
       MCP_BEARER_TOKEN: ${MCP_BEARER_TOKEN:-}
-      # Bearer token otel.home requires before Claude Code telemetry reaches
+      # Bearer token otel. requires before Claude Code telemetry reaches
       # Alloy (homelab#466). Empty = fail-closed for that site only.
       CLAUDE_OTEL_TOKEN: ${CLAUDE_OTEL_TOKEN:-}
       # Fine-grained, READ-ONLY GitHub token for the Work page's /api/graphql
@@ -73,39 +73,9 @@ services:
       - core
       - monitoring
 
-  adguard:
-    # Pinned, not `:latest`, for two reasons that pull in the same direction.
-    #
-    # This is the household's resolver: the version it runs should be a thing
-    # git records, not whatever the tag happened to mean on the day the image
-    # was last fetched. And Renovate cannot track `:latest` — there is no
-    # version to compare — so floating the tag is exactly what keeps this out
-    # of the review loop renovate.json5 sets up for this stack.
-    #
-    # Bumps arrive here as PRs. Nothing deploys them: `proxy` is on
-    # HL_NO_AUTOHEAL and HL_NO_AUTOPULL, so a person runs the rebuild.
-    image: adguard/adguardhome:v0.107.80@sha256:e2e1b48c832f7705be915873f95de0d5114de573736441d7f2923a8a6293027c
-    container_name: adguard
-    restart: unless-stopped
-    ports:
-      # DNS — every device on the tailnet uses this as its resolver for *.home
-      - "53:53/tcp"
-      - "53:53/udp"
-      # Initial setup wizard (first run only), on 3001 to avoid Grafana's 3000.
-      # Once set up, the admin UI is reached at http://dns.home via Caddy and
-      # this mapping can be removed.
-      - "3001:3000/tcp"
-    volumes:
-      - adguard_work:/opt/adguardhome/work
-      - adguard_conf:/opt/adguardhome/conf
-    networks:
-      - proxy
-
 volumes:
   caddy_data:
   caddy_config:
-  adguard_work:
-  adguard_conf:
 
 networks:
   proxy:

@@ -6,8 +6,9 @@
 **Superseded in part (2026-08-23):** the `.home` pseudo-TLD is replaced by a real
 domain with real Let's Encrypt certificates, obtained via ACME DNS-01 so nothing is
 exposed. The routing design below is unchanged — only the names and the certificate
-story. `*.home` now redirects to the real names. See
-[`tsd-real-domain-private-tls.md`](tsd-real-domain-private-tls.md).
+story. See
+[`tsd-real-domain-private-tls.md`](tsd-real-domain-private-tls.md). AdGuard and the
+`*.home` names were removed on 2026-12-22 (#510).
 
 ## Naming scheme
 

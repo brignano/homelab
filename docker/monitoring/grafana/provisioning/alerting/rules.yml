@@ -134,11 +134,8 @@ groups:
 
       # --- A probed service endpoint is unreachable ---
       #
-      # Scoped to the HTTP job. The DNS probes have their own rule below, because
-      # "the house has no name resolution" and "an admin UI is 404ing" are not
-      # the same page, and both probe the same instance (adguard:53) — which the
-      # notification policy groups on, so without the split they would arrive as
-      # one indistinguishable message.
+      # Scoped to the HTTP job. The DNS probe has its own rule below, because
+      # "the house is offline" and "an admin UI is 404ing" are not the same page.
       - uid: hl-probe-down
         title: Service endpoint unreachable
         condition: C
@@ -180,7 +177,7 @@ groups:
       # brignano.io is on Vercel, so this is the one probe that leaves the
       # house, and the house's own internet is a failure it shares with every
       # other outbound check. `unless` stands it down while the upstream DNS
-      # probe (AdGuard recursing out to the internet) is failing too: that is
+      # probe (a lookup through 1.1.1.1) is failing too: that is
       # hl-dns-down's page, not a site outage. If that guard's series is
       # missing altogether, `unless` drops nothing and this still fires.
       #
@@ -289,20 +286,14 @@ groups:
               conditions:
                 - evaluator: { type: lt, params: [1] }
 
-      # --- AdGuard is not resolving names ---
+      # --- The house's internet, seen from the box ---
       #
-      # The most consequential unmonitored thing in the lab until now. AdGuard is
-      # the household resolver; when it stops answering, every device loses name
-      # resolution and every tool you would reach for to diagnose it resolves
-      # through the thing that is down. repo-sync.sh already refuses to
-      # auto-restart the proxy stack for exactly this reason — the care taken not
-      # to break it was never matched by any way to learn that it had broken.
-      #
-      # `probe` distinguishes the two failures: `home-zone` is AdGuard itself or
-      # its *.home rewrite; `upstream` is AdGuard up but recursion broken. They
-      # look identical from a laptop and have different fixes.
+      # Looks up a public name through a public resolver. While the internet is
+      # out Discord cannot be reached either, so this usually arrives when it is
+      # back; Healthchecks reports the outage from outside. Its other job is the
+      # guard in hl-site-down above.
       - uid: hl-dns-down
-        title: DNS not resolving
+        title: Internet or DNS down
         condition: C
         for: 2m
         noDataState: OK
@@ -310,7 +301,7 @@ groups:
         labels:
           severity: critical
         annotations:
-          summary: "AdGuard DNS failing the {{ $labels.probe }} check — the LAN may have no name resolution"
+          summary: "The server cannot look up public names through {{ $labels.instance }} — the house's internet may be down"
         data:
           - refId: A
             relativeTimeRange: { from: 300, to: 0 }
@@ -1535,7 +1526,7 @@ groups:
       # --- A stack has been running old code for two days ---
       #
       # repo-sync.sh restarts stale stacks automatically and reports the ones it
-      # will not touch (proxy, because it holds the household's DNS). This is the
+      # will not touch (proxy, because it fronts every page). This is the
       # backstop for when that reporting goes unread: 48h means a merged change
       # has waited through two nightly runs, which is no longer a thing to notice
       # in a Discord scrollback. The number is the wait since the merge, not the

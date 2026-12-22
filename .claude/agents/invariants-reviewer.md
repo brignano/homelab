@@ -55,7 +55,7 @@ the source wins, and say so in your report so this file gets fixed.
   container, and check `deploy.md` / `scripts/deploy-plan.sh` would catch it.
 - A **new filename** under `docker/dashboard/icons/` (or anything Homepage
   serves from `/app/public`) needs a restart to be served at all.
-- A recreate of `proxy` takes the house's DNS down; flag it.
+- A recreate of `proxy` takes every page down for a few seconds; flag it.
 - Tracking a path Homepage drops a skeleton for in `docker/dashboard/config/`
   — see the `dashboard-visuals` skill.
 

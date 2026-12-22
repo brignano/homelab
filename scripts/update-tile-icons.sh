@@ -5,8 +5,8 @@
 # Why this exists
 # ---------------
 # Homepage resolves a bare `icon: grafana.png` against a CDN, in the browser, on
-# every load. That makes the tiles depend on the internet and on AdGuard not
-# blocking the CDN — for the one page you open *because* something is wrong.
+# every load. That makes the tiles depend on the internet and the CDN — for
+# the one page you open *because* something is wrong.
 # A WAN outage would leave the dashboard rendering a grid of blank squares.
 #
 # So the icons are fetched once, committed, and named as local paths

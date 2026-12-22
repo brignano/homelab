@@ -37,7 +37,6 @@ Source of truth: [`docker/proxy/Caddyfile`](docker/proxy/Caddyfile).
 | https://`$HOMELAB_DOMAIN` | **Home page** | **Start here** — every app with live up/down, the box's stats and open work |
 | https://stats.`$HOMELAB_DOMAIN` | Grafana | Dashboards & metrics |
 | https://apps.`$HOMELAB_DOMAIN` | Portainer | Docker management |
-| https://dns.`$HOMELAB_DOMAIN` | AdGuard Home | DNS admin & ad blocking |
 | https://mcp.`$HOMELAB_DOMAIN` | Grafana MCP | Read-only telemetry for Claude Code (bearer-gated) |
 | https://kali.`$HOMELAB_DOMAIN` | Kali Linux (webtop) | On-demand security desktop (boots on visit, scales to zero) |
 
@@ -48,11 +47,9 @@ Source of truth: [`docker/proxy/Caddyfile`](docker/proxy/Caddyfile).
 > Certificates are real Let's Encrypt ones, obtained via the ACME **DNS-01**
 > challenge: Caddy proves ownership by writing a TXT record to the Cloudflare
 > zone, never by receiving a connection. That's what makes HTTPS possible on a
-> host the internet cannot reach — and it retires the browser warnings the old
-> `kali.home` internal CA produced.
+> host the internet cannot reach.
 >
-> The legacy `*.home` names still work; each one now redirects to its real
-> counterpart. To add a service: add a site block to the Caddyfile, add a tile to
+> To add a service: add a site block to the Caddyfile, add a tile to
 > [`docker/dashboard/site/services.json`](docker/dashboard/site/services.json),
 > then `docker compose restart caddy` — the wildcard DNS record already covers
 > it. CI fails if you do the first and forget the second.
@@ -126,10 +123,9 @@ Discord still answers *does this need me now*; Grafana answers *is it still
 true*, which is the question you have the next morning. See the **Deployment &
 Drift** and **Scheduled Jobs & Backups** dashboards.
 
-Two stacks are excluded by default and should stay that way. `proxy` contains
-AdGuard, which is the household's DNS. A 4am restart that does not come back
-takes the network down until someone notices, and every tool you would reach for
-to diagnose it resolves names through the thing that is down. `matterbridge`
+Two stacks are excluded by default and should stay that way. `proxy` is
+Caddy, which fronts every page. A 4am restart that does not come back takes
+every name down until someone notices. `matterbridge`
 rebuilds its own image, and a bad rebuild leaves Alexa unable to reach the
 house, with re-pairing as the fix. Both are reported instead, with the command
 to run. Adjust with `HL_NO_AUTOHEAL`, or set
