@@ -50,8 +50,8 @@ answers 400 instead.** See below.
 HA must trust Caddy's `X-Forwarded-For` header, or every request through
 `ha.$HOMELAB_DOMAIN` is a **400 Bad Request**. That is a UI setting now: HA
 moved the http integration out of YAML and stops reading it in 2027.2. The
-existing volume has it. A new one (say, after losing the volume, since there
-are no backups yet) does not. Host networking makes the fix direct: a request
+existing volume has it. A new one (say, after losing the volume with no
+backup to restore) does not. Host networking makes the fix direct: a request
 straight to the box carries no `X-Forwarded-For`, so it is never refused.
 
 1. Open `http://10.0.0.201:8123` from the LAN or tailnet and onboard.
@@ -514,11 +514,11 @@ by anything in git, and nothing updates them on its own.
 
 ## Backups
 
-**None yet**, like the rest of the lab (`AGENTS.md` → Planned). Losing the
-`homeassistant_config` volume means redoing onboarding, every integration
-sign-in and every automation. HA's own **Settings → System → Backups** can
-make an archive inside the volume, but that dies with it. Copy one off the box
-until `tsd-backups-and-monitoring.md` lands.
+The `homeassistant_config` volume is in the nightly image of CT 100 and in the
+nightly offsite copy (`scripts/offsite-backup.sh`). A full restore has not been
+tested yet, so treat the volume as precious: losing it means redoing onboarding,
+every integration sign-in and every automation. Steps:
+[`docs/runbook-backups.md`](../../docs/runbook-backups.md).
 
 ## Troubleshooting
 

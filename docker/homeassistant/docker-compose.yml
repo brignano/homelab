@@ -2,7 +2,7 @@ services:
   # Home Assistant — the hub for everything physical in the house: doors, locks,
   # sensors, cameras, presence, and later the car. One integration here instead
   # of a separate MCP server per vendor. See docs/design/tsd-personal-assistant.md
-  # (phase 2).
+  # (phase 2: read-only, into the digest).
   #
   # Host networking (`network_mode: host`), changed from a bridge on 2026-10-10.
   # HomeKit pairing, Matter and local discovery all need mDNS/SSDP multicast on
@@ -16,14 +16,14 @@ services:
   #     as well as through Caddy. Turn on IP banning in Settings > System >
   #     Network (README > "Exposure").
   #   - It cannot join Docker networks, so nothing reaches it by container name.
-  #     Caddy, blackbox-exporter and mcp-calendar reach it as
+  #     Caddy, blackbox-exporter and the assistant reach it as
   #     host.docker.internal:8123, which each of their compose files maps to
   #     the host with `extra_hosts: host-gateway`. Their requests arrive from
   #     their own 172.x bridge addresses, which the reverse-proxy trust
   #     (172.16.0.0/12) already covers.
   #
-  #   Caddy        → https://ha.$HOMELAB_DOMAIN       (LAN + tailnet, never the tunnel)
-  #   mcp-calendar → http://host.docker.internal:8123  (reads calendars)
+  #   Caddy     → https://ha.$HOMELAB_DOMAIN       (LAN + tailnet, never the tunnel)
+  #   assistant → http://host.docker.internal:8123  (reads states for the digest)
   #
   # On HL_NO_AUTOPULL (scripts/repo-sync.sh): HA ships breaking changes monthly
   # and migrates its database one way on upgrade, so a version rollback is not

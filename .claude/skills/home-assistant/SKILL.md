@@ -17,8 +17,8 @@ short list of things that are easy to get wrong.
   `up -d --force-recreate homeassistant`, never `restart`.
 - **Everything else is UI state in the `homeassistant_config` volume:**
   integrations, users, areas, automations made in the UI, `scripts.yaml`
-  (Tesla and Jax reports), HACS and its integrations. None of it is in git and
-  there are no backups yet, so never suggest a step that wipes the volume.
+  (Tesla and Jax reports), HACS and its integrations. None of it is in git, and
+  restoring its backup is untested, so never suggest a step that wipes the volume.
 - **Dashboards are pasted, not read.** `dashboards/home.yaml` is the source you
   paste into the Raw configuration editor. When the UI version changes, copy it
   back into the file.
