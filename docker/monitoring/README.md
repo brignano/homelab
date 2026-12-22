@@ -145,7 +145,10 @@ curl -s -o /dev/null -w '%{http_code}\n' -X POST https://otel.$HOMELAB_DOMAIN/v1
    → pick `#alerts` → Copy Webhook URL, and put it in `.env` as
    `DISCORD_ALERT_WEBHOOK`. This is required — with ntfy gone it is the only
    path an alert takes, so the stack will not start without it.
-   Optionally make a second webhook on `#deploys` and set it as
+   Make another on `#urgent` and set it as `DISCORD_URGENT_WEBHOOK`. The six
+   `severity: critical` alerts go there with a mention, so a phone buzzes.
+   Without it they go to `#alerts`.
+   Optionally make a third webhook on `#deploys` and set it as
    `DISCORD_REPORT_WEBHOOK`: auto-deploy and repo-sync then send their green
    reports there and keep `#alerts` for failures and things that need you.
 
@@ -191,7 +194,7 @@ curl -s -o /dev/null -w '%{http_code}\n' -X POST https://otel.$HOMELAB_DOMAIN/v1
   notifications sent stays flat.
 - **Logs**: Grafana → Drilldown → Logs, filter `{job="docker"}`.
 - **Alerts**: Grafana → Alerting → Contact points → test `homelab`; a message
-  should land in Discord `#alerts`. Since this is now the only delivery path,
+  should land in Discord `#alerts`, and `homelab-urgent` in `#urgent`. Since this is now the only delivery path,
   re-run this test after any change to the webhook.
 - **Alert messages read heading-first**: emoji + rule name in bold, a blank
   line, one line per alert (the rule's `summary`), an italic timing line, then a
@@ -214,7 +217,7 @@ curl -s -o /dev/null -w '%{http_code}\n' -X POST https://otel.$HOMELAB_DOMAIN/v1
   found". To check the URL form alone, open `/alerting/grafana/<uid>/view` for
   any uid in `rules.yml`.
 - **Contact points are what the file says**: the list should show `homelab`
-  with exactly one integration (Discord). A leftover marked "Unused" means a
+  and `homelab-urgent`, each with exactly one integration (Discord). A leftover marked "Unused" means a
   provisioning deletion did not apply — see the note below.
   ```bash
   # Every provisioned receiver uid Grafana currently holds:
@@ -222,6 +225,18 @@ curl -s -o /dev/null -w '%{http_code}\n' -X POST https://otel.$HOMELAB_DOMAIN/v1
     localhost:3000/api/v1/provisioning/contact-points \
     | python3 -c 'import json,sys; [print(c["uid"], c["type"], c["name"]) for c in json.load(sys.stdin)]'
   ```
+
+## Which alerts go where
+
+| `severity` | Goes to | Repeats while it fires |
+|---|---|---|
+| `critical` | `#urgent`, with a mention | every 4h |
+| `warning` | `#alerts` | daily |
+| `info` | nowhere; Grafana shows it | never |
+
+The critical ones: a public site is down, a disk or the thin pool is filling,
+the offsite backup failed, the backup drive is gone, a drive has unreadable
+sectors. Think hard before adding a seventh ([ADR 0006](../../decisions/0006-urgent-and-quiet-alerts.md)).
 
 ## When `#alerts` is noisy
 

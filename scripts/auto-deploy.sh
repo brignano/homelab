@@ -99,7 +99,7 @@ ping_hc() {
 # --- metrics --------------------------------------------------------------------
 # behind: HEAD is not origin/main after this run (a dirty tree or a
 # non-fast-forward, already reported once to Discord). Information for the
-# dashboard, not an alert: the alert is hl-auto-deploy-stale, on the timestamp,
+# dashboard, not an alert: the alert is hl-job-stale, on the timestamp,
 # which stops moving when no run reaches a decision at all.
 write_metrics() { # <behind 0|1> <paused 0|1> <failed 0|1>
   metrics_open auto_deploy

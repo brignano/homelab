@@ -21,7 +21,7 @@
 # No Healthchecks dead man's switch, on purpose: the previews are derived and
 # rebuildable, so a missed night costs nothing. Failure pages as
 # hl-photos-previews-failed and a job that stops running as
-# hl-photos-previews-stale (both in rules.yml), which needs no account setup.
+# hl-job-stale (both in rules.yml), which needs no account setup.
 #
 # Not configured = not running: until the previews folder exists (README step
 # in docker/jellyfin/README.md) this exits 0 and creates nothing, so a missing

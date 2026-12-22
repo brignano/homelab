@@ -143,7 +143,7 @@ every page down for a few seconds — do it deliberately and verify Caddy is bac
 | Home Assistant | `docker/homeassistant/` | LAN + tailnet: **host networking** (`:8123` direct, and via Caddy at `ha.$HOMELAB_DOMAIN`), for HomeKit/Matter/discovery. Reached by other containers as `host.docker.internal:8123`. Saves Blink clips to its volume; `scripts/blink-clips.sh` moves them into Jellyfin's library. |
 | Matterbridge | `docker/matterbridge/` | **host networking** for Matter: UDP 5540 (LAN + tailnet, authenticated), mDNS 5353 (LAN), needs IPv6. Web UI on `127.0.0.1:8283` only, no Caddy route, opened over SSH. Offers HA entities labelled `Alexa` to an Echo |
 | Jellyfin | `docker/jellyfin/` (running since 2026-10-11) | LAN + tailnet (via Caddy, `jellyfin.$HOMELAB_DOMAIN`) — **not** Cloudflare Tunnel; joins `proxy_proxy`; iGPU via `dev0`; library read-only on its own drive (`backup=0`) |
-| TV guide (iptv-org/epg) | `docker/epg/` | internal (`epg:3000/guide.xml` and `epg:3000/playlist.m3u` on `proxy_proxy`, no route); XMLTV for Jellyfin's Live TV, built for the channels in its M3U playlists, plus those playlists cut to the channels whose streams answer; grabs nightly at 01:00, watched by `hl-epg-stale`, `hl-epg-empty` and `hl-epg-playlist-stale` |
+| TV guide (iptv-org/epg) | `docker/epg/` | internal (`epg:3000/guide.xml` and `epg:3000/playlist.m3u` on `proxy_proxy`, no route); XMLTV for Jellyfin's Live TV, built for the channels in its M3U playlists, plus those playlists cut to the channels whose streams answer; grabs nightly at 01:00, watched by `hl-job-stale` and `hl-epg-empty` |
 | gluetun (Proton VPN) | `docker/downloads/` (built; waits on `/dev/net/tun` + key) | **no ports**; WireGuard tunnel out only; `/dev/net/tun` via `dev1`. Its network namespace is qBittorrent's only network |
 | qBittorrent | `docker/downloads/` | LAN + tailnet (via Caddy, `torrent.$HOMELAB_DOMAIN` → `gluetun:8080`); inside gluetun's namespace, so offline whenever the VPN is |
 | Sonarr / Radarr / Prowlarr | `docker/downloads/` | LAN + tailnet (via Caddy, `sonarr.` / `radarr.` / `prowlarr.`); join `proxy_proxy`; hardlink downloads into Jellyfin's library |
@@ -203,7 +203,7 @@ that pings Healthchecks.io from cron, so *silence* is the signal. See
 
 - `#alerts` in Discord is fed by **webhooks only** (Grafana + Healthchecks),
   never by a bot — a bot would reintroduce the
-  dependency the design removes. Warnings repeat daily, criticals every 4h. It is for red and amber only: a script's green
+  dependency the design removes. `severity` decides where an alert goes: `critical` to `#urgent` with a mention (six rules), `warning` to `#alerts` daily, `info` nowhere (ADR 0006). `#alerts` is for red and amber only: a script's green
   report goes through `discord_webhook` in `scripts/deploy-common.sh`, which
   sends it to `#deploys` (`DISCORD_REPORT_WEBHOOK`) when that is set.
 - **Anything scheduled needs a dead man's switch, including the scheduler.** A

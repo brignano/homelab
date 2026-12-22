@@ -101,7 +101,7 @@ at $((now - 800000)); git add .; git commit -qm change
 git clone -q "$WORK/seed" "$WORK/box"
 sync() {
   HL_REPO="$WORK/box" HL_TEXTFILE_DIR="$WORK/prom" HL_DEPLOY_LOCK="$WORK/lock" HL_AUTOHEAL=no HL_AUTOPULL=no \
-    HL_PRUNE=no HL_DIGEST_LOG="" sh "$HERE/repo-sync.sh" > "$WORK/report" 2>&1 || true
+    HL_PRUNE=no HL_DIGEST_LOG="" HL_STANDING_FILE="$WORK/standing" sh "$HERE/repo-sync.sh" > "$WORK/report" 2>&1 || true
 }
 has() { # <name> <file> <pattern>
   if grep -q -- "$3" "$2" 2>/dev/null; then echo "ok    $1"; else echo "FAIL  $1"; cat "$2" "$WORK/report"; fail=1; fi
@@ -109,7 +109,7 @@ has() { # <name> <file> <pattern>
 M=$WORK/prom/repo_sync.prom
 sync
 has "a stack missing a network says what it waits on" "$M" 'drift_seconds{stack="parked",basis="start",waiting_on="gateway"} 800'
-has "the report still lists it" "$WORK/report" 'parked .*bring up docker/gateway first'
+has "the log says what it waits for" "$WORK/report" 'parked .*waits for docker/gateway'
 has "an ordinary stack has no such label" "$M" 'drift_seconds{stack="proxy",basis="start"} 800'
 touch "$WORK/edge-exists"; sync
 has "the label goes once the network exists" "$M" 'drift_seconds{stack="parked",basis="start"} 800'

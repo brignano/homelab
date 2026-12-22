@@ -190,7 +190,7 @@ publish_metrics() {
 
   # When the TV guide was last written. The grab is scheduled inside the epg
   # container (pm2), where cron and install-cron.sh cannot see it, so the file's
-  # age is its dead man's switch: hl-epg-stale fires when it stops changing.
+  # age is its dead man's switch: hl-job-stale fires when it stops changing.
   # Read from the host, so it still answers while the
   # container is down.
   #
@@ -223,7 +223,7 @@ publish_metrics() {
     # (docker/epg check-streams.mjs). It is rebuilt at the start of every grab
     # and keeps the old file when the checks look like the box is offline, so
     # a stuck file means dead channels creep back in unseen
-    # (hl-epg-playlist-stale). The .env's mtime stands in until the first one.
+    # (hl-job-stale). The .env's mtime stands in until the first one.
     _epg_pl=$(stat -c %Y "$EPG_PLAYLIST" 2>/dev/null \
       || stat -c %Y "$REPO/docker/epg/.env" 2>/dev/null || true)
     if [ -n "$_epg_pl" ] && [ "$_epg_pl" -gt 0 ] 2>/dev/null; then

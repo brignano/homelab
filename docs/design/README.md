@@ -22,6 +22,7 @@ Technical Spec Documents for the homelab — one `tsd-*.md` per design.
 | [`tsd-ai-homelab-assistant.md`](tsd-ai-homelab-assistant.md) | 🗄 shelved — open-ended telemetry querying; its canned-summary half shipped in `tsd-local-llm-discord-jobs.md` |
 | [`tsd-personal-assistant.md`](tsd-personal-assistant.md) | ⛔ retired for Claude Duet — act lane (`#ask`) 2026-11-23 (#366), digest 2026-12-22 (#506) |
 | [`tsd-dependency-updates.md`](tsd-dependency-updates.md) | ✅ approved / shipped — image staleness watchdog, auto-pull split by blast radius, Renovate on `proxy` |
+| [`tsd-quiet-alerts.md`](tsd-quiet-alerts.md) | ✅ approved 2026-12-22 — six urgent alerts in their own channel, the rest daily, the nightly report only when something changed (#512) |
 | [`tsd-auto-deploy.md`](tsd-auto-deploy.md) | 🚧 built — deploy to CT 100 within ~10 min of a merge, pull-based (#335) |
 | [`tsd-secure-gateway.md`](tsd-secure-gateway.md) | built — one secure gateway for every public endpoint (Access + tunnel + origin checks) (#360, #362; runbook `docs/runbook-gateway.md`) |
 | [`tsd-alexa-assist.md`](tsd-alexa-assist.md) | accepted 2026-11-09 — ask Home Assistant's Claude-powered Assist through a private Alexa skill; first endpoint on the secure gateway (#363, needs #362) |

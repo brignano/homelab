@@ -1503,7 +1503,7 @@
       ],
       "title": "Media drive used",
       "type": "stat",
-      "description": "The 5 TB drive at /mnt/media on m5, read by the host's node-exporter. 85% is where hl-disk-full fires. Empty means the exporter does not report this mount, and then no disk alert covers it either."
+      "description": "The 5 TB drive at /mnt/media on m5, read by the host's node-exporter. 85% is where hl-media-full fires. Empty means the exporter does not report this mount, and then no disk alert covers it either."
     },
     {
       "datasource": {

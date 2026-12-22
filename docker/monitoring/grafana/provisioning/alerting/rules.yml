@@ -30,6 +30,30 @@ deleteRules:
     uid: hl-digest-missing
   - orgId: 1
     uid: hl-google-stale
+  # Merged on 2026-12-22 (#512): the nine *-stale rules into hl-job-stale,
+  # config drift into hl-stack-drift, the ha. route into hl-probe-down.
+  - orgId: 1
+    uid: hl-epg-stale
+  - orgId: 1
+    uid: hl-epg-playlist-stale
+  - orgId: 1
+    uid: hl-repo-sync-stale
+  - orgId: 1
+    uid: hl-auto-deploy-stale
+  - orgId: 1
+    uid: hl-photos-previews-stale
+  - orgId: 1
+    uid: hl-drive-watchdog-stale
+  - orgId: 1
+    uid: hl-drive-temp-stale
+  - orgId: 1
+    uid: hl-smart-stale
+  - orgId: 1
+    uid: hl-disk-guard-stale
+  - orgId: 1
+    uid: hl-config-drift
+  - orgId: 1
+    uid: hl-ha-route-down
 
 groups:
   - orgId: 1
@@ -45,7 +69,7 @@ groups:
         noDataState: OK
         execErrState: Error
         labels:
-          severity: critical
+          severity: warning
         annotations:
           # `host` where the target carries one (the two node jobs and pve),
           # `instance` otherwise: the scrape addresses for those three are bare
@@ -72,6 +96,9 @@ groups:
                 - evaluator: { type: lt, params: [1] }
 
       # --- Filesystem usage above 85% ---
+      #
+      # Not /mnt/media: filling it is its job and nothing breaks at 85%, so it
+      # has the quiet rule below instead of a mention every 4h.
       - uid: hl-disk-full
         title: Filesystem above 85%
         condition: C
@@ -79,7 +106,7 @@ groups:
         noDataState: OK
         execErrState: Error
         labels:
-          severity: warning
+          severity: critical
         annotations:
           summary: "{{ $labels.host }} {{ $labels.mountpoint }} is {{ printf \"%.0f\" $values.A.Value }}% full"
         data:
@@ -90,8 +117,39 @@ groups:
               refId: A
               instant: true
               expr: >-
-                100 - (node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs"}
-                / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs"} * 100)
+                100 - (node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs",mountpoint!="/mnt/media"}
+                / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs",mountpoint!="/mnt/media"} * 100)
+          - refId: C
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [85] }
+
+      # --- The media drive above 85% ---
+      - uid: hl-media-full
+        title: Media drive above 85%
+        condition: C
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: warning
+        annotations:
+          summary: "The media drive is {{ printf \"%.0f\" $values.A.Value }}% full. Delete something already watched"
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                100 - (node_filesystem_avail_bytes{mountpoint="/mnt/media"}
+                / node_filesystem_size_bytes{mountpoint="/mnt/media"} * 100)
           - refId: C
             relativeTimeRange: { from: 300, to: 0 }
             datasourceUid: __expr__
@@ -137,15 +195,15 @@ groups:
       # Scoped to the HTTP job. The DNS probe has its own rule below, because
       # "the house is offline" and "an admin UI is 404ing" are not the same page.
       - uid: hl-probe-down
-        title: Service endpoint unreachable
+        title: An app is not answering
         condition: C
         for: 2m
         noDataState: OK
         execErrState: Error
         labels:
-          severity: critical
+          severity: warning
         annotations:
-          summary: "Probe failing for {{ if $labels.service }}{{ $labels.service }} ({{ $labels.instance }}){{ else }}{{ $labels.instance }}{{ end }}"
+          summary: "{{ if eq $labels.job \"blackbox-ha-caddy\" }}Home Assistant is up but Caddy cannot reach it; recreate caddy: {{ else }}Not answering: {{ end }}{{ if $labels.service }}{{ $labels.service }} ({{ $labels.instance }}){{ else }}{{ $labels.instance }}{{ end }}"
         data:
           - refId: A
             relativeTimeRange: { from: 300, to: 0 }
@@ -157,10 +215,24 @@ groups:
               # zero), and homelab_container_running already says so. Matched on
               # the probe's `service` label against the container name, so only
               # probes that carry one can be stood down; the rest page as before.
+              #
+              # The second half is Home Assistant asked for through Caddy. It
+              # stands down while either end fails on its own, so what is left
+              # is the route between them (stale Caddy config? recreate caddy).
+              #
+              # The last is the home page by its real name. An expired
+              # certificate fails that probe and takes its expiry date with it,
+              # so hl-cert-expiring alone would go quiet on the day it matters.
               expr: |
                 probe_success{job="blackbox"}
                   unless on(service)
                   label_replace(homelab_container_running{required="no"} == 0, "service", "$1", "container", "(.*)")
+                or
+                probe_success{job="blackbox-ha-caddy"}
+                  unless on() (probe_success{job="blackbox", service="home-assistant"} == 0)
+                  unless on() (probe_success{job="blackbox", instance="http://caddy/health"} == 0)
+                or
+                probe_success{job="blackbox-cert"}
               instant: true
           - refId: C
             relativeTimeRange: { from: 300, to: 0 }
@@ -176,10 +248,11 @@ groups:
       #
       # brignano.io is on Vercel, so this is the one probe that leaves the
       # house, and the house's own internet is a failure it shares with every
-      # other outbound check. `unless` stands it down while the upstream DNS
-      # probe (a lookup through 1.1.1.1) is failing too: that is
-      # hl-dns-down's page, not a site outage. If that guard's series is
-      # missing altogether, `unless` drops nothing and this still fires.
+      # other outbound check. `unless` stands it down only while the upstream
+      # DNS probe (a lookup through 1.1.1.1) AND every public site fail
+      # together: that is the house's internet, not a site outage. The DNS probe
+      # failing alone hides nothing, and if its series is missing altogether,
+      # `unless` drops nothing and this still fires.
       #
       # 5m, not 2m: a Vercel deploy or a blip on the way out of the house can
       # fail a couple of probes, and there is nothing to do here in the first
@@ -202,50 +275,10 @@ groups:
               refId: A
               expr: |
                 probe_success{job="blackbox-public"}
-                  unless on() (probe_success{job="blackbox-dns-upstream"} == 0)
-              instant: true
-          - refId: C
-            relativeTimeRange: { from: 300, to: 0 }
-            datasourceUid: __expr__
-            model:
-              refId: C
-              type: threshold
-              expression: A
-              conditions:
-                - evaluator: { type: lt, params: [1] }
-
-      # --- Caddy's route to Home Assistant is broken ---
-      #
-      # The direct HA probe (service="home-assistant" above) goes around Caddy,
-      # so `ha.` answering 502 used to page nobody. This one goes through it.
-      #
-      # `unless` stands it down while either end is failing on its own: HA
-      # (the direct probe) or Caddy (http://caddy/health). Either one fails this
-      # probe too, and hl-probe-down already pages for it by name. What is left
-      # is the case only this probe can see, both ends up and the route between
-      # them broken, so the summary can say what to fix. If either guard's
-      # series is missing altogether, `unless` drops nothing and this still
-      # fires.
-      - uid: hl-ha-route-down
-        title: Home Assistant route broken
-        condition: C
-        for: 2m
-        noDataState: OK
-        execErrState: Error
-        labels:
-          severity: critical
-        annotations:
-          summary: "{{ $labels.service }} is failing while Caddy and Home Assistant both answer on their own: the ha. route is broken (stale caddy config? recreate caddy)"
-        data:
-          - refId: A
-            relativeTimeRange: { from: 300, to: 0 }
-            datasourceUid: prometheus
-            model:
-              refId: A
-              expr: |
-                probe_success{job="blackbox-ha-caddy"}
-                  unless on() (probe_success{job="blackbox", service="home-assistant"} == 0)
-                  unless on() (probe_success{job="blackbox", instance="http://caddy/health"} == 0)
+                  unless on() (
+                    probe_success{job="blackbox-dns-upstream"} == 0
+                    and on() max(probe_success{job="blackbox-public"}) == 0
+                  )
               instant: true
           - refId: C
             relativeTimeRange: { from: 300, to: 0 }
@@ -265,7 +298,7 @@ groups:
         noDataState: OK
         execErrState: Error
         labels:
-          severity: critical
+          severity: warning
         annotations:
           summary: "PostgreSQL is not responding (pg_up=0)"
         data:
@@ -299,7 +332,7 @@ groups:
         noDataState: OK
         execErrState: Error
         labels:
-          severity: critical
+          severity: info
         annotations:
           summary: "The server cannot look up public names through {{ $labels.instance }} — the house's internet may be down"
         data:
@@ -356,53 +389,12 @@ groups:
               conditions:
                 - evaluator: { type: lt, params: [1] }
 
-      # --- The TV guide stopped updating ---
-      #
-      # docker/epg grabs Jellyfin's Live TV guide nightly at 01:00, on a
-      # schedule inside its own container that cron cannot see. Its output's
-      # age, published by heartbeat.sh from the host, notices the grab no longer
-      # finishing: the container gone, a run killed, a crash. Without it the
-      # guide just goes blank a few days later, which looks like a Jellyfin
-      # problem. A grab that finishes but finds nothing still writes the file,
-      # so it stays young; hl-epg-empty below is what covers that.
-      #
-      # 30h: a daily grab, plus room for a long run (it can take an hour or
-      # more at two connections). Absent until docker/epg/.env exists, and
-      # noDataState OK makes that silence.
-      - uid: hl-epg-stale
-        title: TV guide has not updated
-        condition: C
-        for: 30m
-        noDataState: OK
-        execErrState: Error
-        labels:
-          severity: warning
-        annotations:
-          summary: "TV guide (docker/epg) last written {{ printf \"%.0f\" $values.A.Value }}h ago; check `docker logs epg`"
-        data:
-          - refId: A
-            relativeTimeRange: { from: 3600, to: 0 }
-            datasourceUid: prometheus
-            model:
-              refId: A
-              instant: true
-              expr: (time() - homelab_epg_guide_timestamp_seconds) / 3600
-          - refId: C
-            relativeTimeRange: { from: 3600, to: 0 }
-            datasourceUid: __expr__
-            model:
-              refId: C
-              type: threshold
-              expression: A
-              conditions:
-                - evaluator: { type: gt, params: [30] }
-
       # --- The TV guide is empty ---
       #
       # The grabber logs each failed channel and moves on, then writes
       # guide.xml regardless, so when every scraper breaks (a site redesign,
       # the box blocked) the file is rewritten nightly with no programmes and
-      # hl-epg-stale stays quiet. Zero is the case worth paging: some channels
+      # hl-job-stale stays quiet. Zero is the case worth paging: some channels
       # always lack a source, so a partial guide is normal. 2h `for`, so a file
       # caught mid-rewrite cannot page.
       - uid: hl-epg-empty
@@ -432,42 +424,6 @@ groups:
               expression: A
               conditions:
                 - evaluator: { type: lt, params: [1] }
-
-      # --- The Live TV channel list stopped being checked ---
-      #
-      # Jellyfin's tuner reads docker/epg's playlist.m3u, the channels whose
-      # streams answered at the last check (bin/check-streams.mjs). The check
-      # runs at the start of every nightly grab and keeps the old file rather
-      # than publish a list that looks like the box was offline, so when it
-      # keeps failing nothing breaks loudly: dead channels just pile up again.
-      # 30h, like hl-epg-stale. Absent until docker/epg/.env exists.
-      - uid: hl-epg-playlist-stale
-        title: Live TV channel list has not updated
-        condition: C
-        for: 30m
-        noDataState: OK
-        execErrState: Error
-        labels:
-          severity: warning
-        annotations:
-          summary: "Live TV playlist (docker/epg playlist.m3u) last written {{ printf \"%.0f\" $values.A.Value }}h ago; check `docker logs epg 2>&1 | grep check-streams`"
-        data:
-          - refId: A
-            relativeTimeRange: { from: 3600, to: 0 }
-            datasourceUid: prometheus
-            model:
-              refId: A
-              instant: true
-              expr: (time() - homelab_epg_playlist_timestamp_seconds) / 3600
-          - refId: C
-            relativeTimeRange: { from: 3600, to: 0 }
-            datasourceUid: __expr__
-            model:
-              refId: C
-              type: threshold
-              expression: A
-              conditions:
-                - evaluator: { type: gt, params: [30] }
 
       # --- A container is crash-looping ---
       #
@@ -538,7 +494,7 @@ groups:
         noDataState: OK
         execErrState: Error
         labels:
-          severity: critical
+          severity: warning
         annotations:
           summary: "{{ $labels.exported_job }} cannot arm its dead man's switch — the ping is failing or its URL is unset; see /var/log/{{ $labels.exported_job }}.log on CT 100"
         data:
@@ -566,7 +522,7 @@ groups:
         noDataState: OK
         execErrState: Error
         labels:
-          severity: critical
+          severity: warning
         annotations:
           summary: "{{ $labels.exported_job }} has no crontab entry — run ./scripts/install-cron.sh on CT 100"
         data:
@@ -599,7 +555,7 @@ groups:
         noDataState: OK
         execErrState: Error
         labels:
-          severity: warning
+          severity: info
         annotations:
           summary: "{{ $labels.container }} was unhealthy and has been restarted automatically (within the last 6h)"
         data:
@@ -627,7 +583,7 @@ groups:
         noDataState: OK
         execErrState: Error
         labels:
-          severity: critical
+          severity: warning
         annotations:
           summary: "{{ $labels.container }} keeps going unhealthy: autoheal restarted it 3 times in 6h and has stopped"
         data:
@@ -648,73 +604,6 @@ groups:
               conditions:
                 - evaluator: { type: gt, params: [0] }
 
-      # --- The repo sync has not run ---
-      #
-      # 26 hours, against an 04:00 daily schedule: one missed run plus two hours
-      # of slack, so a slow run or a clock skew does not page.
-      - uid: hl-repo-sync-stale
-        title: Repo sync has not run
-        condition: C
-        for: 30m
-        noDataState: OK
-        execErrState: Error
-        labels:
-          severity: warning
-        annotations:
-          summary: "repo-sync last ran {{ printf \"%.0f\" $values.A.Value }}h ago — the box may be running old code"
-        data:
-          - refId: A
-            relativeTimeRange: { from: 3600, to: 0 }
-            datasourceUid: prometheus
-            model:
-              refId: A
-              instant: true
-              expr: (time() - homelab_repo_sync_timestamp_seconds) / 3600
-          - refId: C
-            relativeTimeRange: { from: 3600, to: 0 }
-            datasourceUid: __expr__
-            model:
-              refId: C
-              type: threshold
-              expression: A
-              conditions:
-                - evaluator: { type: gt, params: [26] }
-
-      # --- Auto-deploy has stopped deciding ---
-      #
-      # auto-deploy.sh runs every 5 minutes and is silent when nothing merged,
-      # so a timer that died, a lock that is stuck or a fetch that keeps failing
-      # all look like a quiet week. Its timestamp moves on every run that reaches
-      # a decision (paused runs included), so 30 minutes without one is six
-      # missed ticks. Healthchecks watches the same thing from off the box.
-      - uid: hl-auto-deploy-stale
-        title: Auto-deploy has not run
-        condition: C
-        for: 10m
-        noDataState: OK
-        execErrState: Error
-        labels:
-          severity: warning
-        annotations:
-          summary: "auto-deploy last reached a decision {{ printf \"%.0f\" $values.A.Value }}m ago — merges are not being deployed; see /var/log/auto-deploy.log on CT 100"
-        data:
-          - refId: A
-            relativeTimeRange: { from: 3600, to: 0 }
-            datasourceUid: prometheus
-            model:
-              refId: A
-              instant: true
-              expr: (time() - homelab_auto_deploy_timestamp_seconds) / 60
-          - refId: C
-            relativeTimeRange: { from: 3600, to: 0 }
-            datasourceUid: __expr__
-            model:
-              refId: C
-              type: threshold
-              expression: A
-              conditions:
-                - evaluator: { type: gt, params: [30] }
-
       # --- The nightly database dump is stale ---
       #
       # Measured from the last SUCCESSFUL run: pg-backup.sh deliberately does not
@@ -731,7 +620,7 @@ groups:
         noDataState: OK
         execErrState: Error
         labels:
-          severity: critical
+          severity: warning
         annotations:
           summary: "Last good pg_dumpall was {{ printf \"%.0f\" $values.A.Value }}h ago"
         data:
@@ -805,7 +694,7 @@ groups:
         noDataState: OK
         execErrState: Error
         labels:
-          severity: critical
+          severity: warning
         annotations:
           summary: "The newest Postgres dump failed its restore test; {{ if lt $values.B.Value 0.0 }}it has never passed{{ else }}last pass was {{ printf \"%.0f\" $values.B.Value }}d ago{{ end }}"
         data:
@@ -1040,39 +929,6 @@ groups:
               conditions:
                 - evaluator: { type: lt, params: [1] }
 
-      # --- The HEIC preview job stopped running ---
-      #
-      # Stands in for a Healthchecks switch (see photos-previews.sh): no success
-      # for 3 days means the cron entry, the media drive or the job itself is
-      # broken. noDataState OK: the metric only exists once the previews folder does.
-      - uid: hl-photos-previews-stale
-        title: HEIC preview job not running
-        condition: C
-        for: 0m
-        noDataState: OK
-        execErrState: Error
-        labels:
-          severity: warning
-        annotations:
-          summary: "No successful HEIC preview run for over 3 days; see /var/log/photos-previews.log on CT 100, then run ./scripts/photos-previews.sh"
-        data:
-          - refId: A
-            relativeTimeRange: { from: 3600, to: 0 }
-            datasourceUid: prometheus
-            model:
-              refId: A
-              instant: true
-              expr: (time() - homelab_photos_previews_timestamp_seconds) / 86400
-          - refId: C
-            relativeTimeRange: { from: 3600, to: 0 }
-            datasourceUid: __expr__
-            model:
-              refId: C
-              type: threshold
-              expression: A
-              conditions:
-                - evaluator: { type: gt, params: [3] }
-
       # --- The backup drive is filling ---
       #
       # The nightly vzdump keeps a fixed number of archives (prune-backups on
@@ -1162,7 +1018,7 @@ groups:
         noDataState: OK
         execErrState: Error
         labels:
-          severity: warning
+          severity: info
         annotations:
           summary: "m5 fixed {{ $labels.drive }} on its own ({{ $labels.action }}, {{ printf \"%.0f\" $values.A.Value }} min ago); nothing to do unless it keeps happening (journalctl -t hl-drive-watchdog on m5)"
         data:
@@ -1183,38 +1039,6 @@ groups:
               expression: A
               conditions:
                 - evaluator: { type: lt, params: [60] }
-
-      # The watchdog's own dead man's switch. It runs every 5 minutes; 30
-      # minutes of silence means the timer stopped or the script is gone.
-      # Absent until it is first installed, and noDataState OK keeps that quiet.
-      - uid: hl-drive-watchdog-stale
-        title: Drive watchdog has stopped
-        condition: C
-        for: 10m
-        noDataState: OK
-        execErrState: Error
-        labels:
-          severity: warning
-        annotations:
-          summary: "hl-drive-watchdog on m5 last ran {{ printf \"%.0f\" $values.A.Value }} min ago; check `systemctl status hl-drive-watchdog.timer` on m5"
-        data:
-          - refId: A
-            relativeTimeRange: { from: 600, to: 0 }
-            datasourceUid: prometheus
-            model:
-              refId: A
-              instant: true
-              expr: >-
-                (time() - homelab_drive_watchdog_timestamp_seconds) / 60
-          - refId: C
-            relativeTimeRange: { from: 600, to: 0 }
-            datasourceUid: __expr__
-            model:
-              refId: C
-              type: threshold
-              expression: A
-              conditions:
-                - evaluator: { type: gt, params: [30] }
 
       # --- A host drive is going bad ---
       #
@@ -1363,44 +1187,12 @@ groups:
               conditions:
                 - evaluator: { type: gt, params: [55] }
 
-      # The temperature read is a cron job on m5, so it needs its own dead
-      # man's switch: without it, a removed /etc/cron.d file would leave
-      # hl-smart-hot silent forever. 1h is four missed runs. Absent until the
-      # cron file is installed, and noDataState OK keeps that quiet.
-      - uid: hl-drive-temp-stale
-        title: Drive temperature check has not run
-        condition: C
-        for: 15m
-        noDataState: OK
-        execErrState: Error
-        labels:
-          severity: warning
-        annotations:
-          summary: "Drive temperatures on m5 were last read {{ printf \"%.0f\" $values.A.Value }} minutes ago; check /etc/cron.d/hl-drive-temp on the host"
-        data:
-          - refId: A
-            relativeTimeRange: { from: 3600, to: 0 }
-            datasourceUid: prometheus
-            model:
-              refId: A
-              instant: true
-              expr: (time() - homelab_drive_temp_check_timestamp_seconds) / 60
-          - refId: C
-            relativeTimeRange: { from: 3600, to: 0 }
-            datasourceUid: __expr__
-            model:
-              refId: C
-              type: threshold
-              expression: A
-              conditions:
-                - evaluator: { type: gt, params: [60] }
-
       # The host node-exporter cannot see a drive that the hook can.
       #
       # Debian runs prometheus-node-exporter sandboxed, and it only saw mounts
       # that existed when it started: the media drive was mounted on
       # 2026-10-11 after the exporter, and had no disk metrics at all until the
-      # exporter restarted at 08:40 on 2026-10-12. Meanwhile hl-disk-full and
+      # exporter restarted at 08:40 on 2026-10-12. Meanwhile the full-disk rule and
       # hl-disk-filling had nothing to read and could not fire. Both drives
       # are in fstab (nofail), so a reboot is fine; a USB drop and remount, or
       # a mount by hand, brings it back.
@@ -1447,13 +1239,19 @@ groups:
               conditions:
                 - evaluator: { type: gt, params: [0] }
 
-      # The hook writes these once a night (02:30). If they stop, every rule
-      # above goes quiet without erroring. 36h: a night plus slack. A missed
-      # vzdump already pages through Healthchecks; this covers the hook running
-      # without SMART (smartctl removed, an old copy of the hook on the host).
-      # Absent until the new hook first runs, and noDataState OK keeps that quiet.
-      - uid: hl-smart-stale
-        title: Drive health check has not run
+      # --- A scheduled job stopped running ---
+      #
+      # Every job that leaves a timestamp behind, each measured against its own
+      # limit, so the value is "how many limits late" and above 1 is stale. One
+      # rule, because a stopped scheduler or a rebooted host stops several at
+      # once and that is one problem. A new job is one more `or` branch, with
+      # what to look at in `look`.
+      #
+      # A job that is not set up here writes no timestamp and is left out. The
+      # Postgres dump has a rule of its own. The offsite copy's age is watched by
+      # its Healthchecks check: hl-offsite-failed reads only the last result.
+      - uid: hl-job-stale
+        title: A job stopped running
         condition: C
         for: 30m
         noDataState: OK
@@ -1461,67 +1259,83 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "SMART on the host drives was last read {{ printf \"%.0f\" $values.A.Value }}h ago; check that /usr/local/bin/hl-vzdump-hook on m5 is the current version"
+          summary: "{{ $labels.task }} last ran {{ printf \"%.1f\" $values.A.Value }}x its limit ago. Check {{ $labels.look }}"
         data:
           - refId: A
-            relativeTimeRange: { from: 3600, to: 0 }
+            relativeTimeRange: { from: 600, to: 0 }
             datasourceUid: prometheus
             model:
               refId: A
+              expr: |
+                label_replace(label_replace(max((time() - homelab_epg_guide_timestamp_seconds) / (30 * 3600)),
+                  "task", "TV guide", "", ""), "look", "docker logs epg", "", "")
+                or
+                label_replace(label_replace(max((time() - homelab_epg_playlist_timestamp_seconds) / (30 * 3600)),
+                  "task", "Live TV channel list", "", ""), "look", "docker logs epg, lines from check-streams", "", "")
+                or
+                label_replace(label_replace(max((time() - homelab_repo_sync_timestamp_seconds) / (26 * 3600)),
+                  "task", "Nightly repo sync", "", ""), "look", "/var/log/repo-sync.log on CT 100", "", "")
+                or
+                label_replace(label_replace(max((time() - homelab_auto_deploy_timestamp_seconds) / (30 * 60)),
+                  "task", "Auto-deploy, so merges are not going live", "", ""), "look", "/var/log/auto-deploy.log on CT 100", "", "")
+                or
+                label_replace(label_replace(max((time() - homelab_photos_previews_timestamp_seconds) / (3 * 86400)),
+                  "task", "Photo previews", "", ""), "look", "/var/log/photos-previews.log on CT 100", "", "")
+                or
+                label_replace(label_replace(max((time() - homelab_drive_watchdog_timestamp_seconds) / (30 * 60)),
+                  "task", "Drive watchdog", "", ""), "look", "systemctl status hl-drive-watchdog.timer on m5", "", "")
+                or
+                label_replace(label_replace(max((time() - homelab_drive_temp_check_timestamp_seconds) / (60 * 60)),
+                  "task", "Drive temperature check", "", ""), "look", "/etc/cron.d/hl-drive-temp on m5", "", "")
+                or
+                label_replace(label_replace(max((time() - homelab_smart_check_timestamp_seconds) / (36 * 3600)),
+                  "task", "Drive health check", "", ""), "look", "/usr/local/bin/hl-vzdump-hook on m5 is the current version", "", "")
+                or
+                label_replace(label_replace(max((time() - homelab_disk_guard_timestamp_seconds) / (45 * 60)),
+                  "task", "Disk guard", "", ""), "look", "systemctl status hl-disk-guard.timer on m5", "", "")
               instant: true
-              expr: >-
-                (time() - homelab_smart_check_timestamp_seconds) / 3600
           - refId: C
-            relativeTimeRange: { from: 3600, to: 0 }
+            relativeTimeRange: { from: 600, to: 0 }
             datasourceUid: __expr__
             model:
               refId: C
               type: threshold
               expression: A
               conditions:
-                - evaluator: { type: gt, params: [36] }
+                - evaluator: { type: gt, params: [1] }
 
-      # --- A container is serving a config file the repo has replaced ---
+      # --- A web certificate is about to run out ---
       #
-      # The six-day bug. A single-file bind mount is pinned to an inode at
-      # container create time and git replaces files rather than editing them, so
-      # a pull leaves the container reading an unlinked copy — while `git pull`
-      # says "Already up to date", `/-/reload` returns 200, and CI is green.
-      #
-      # Fixed with a RECREATE, never a restart:
-      #   docker compose -f docker/<stack>/docker-compose.yml up -d --force-recreate <service>
-      #
-      # One quirk worth knowing: textfile metrics persist until the job that
-      # wrote them runs again, and repo-sync.sh is daily. So this stays firing
-      # until the next 04:00 run even once you have fixed it — re-run
-      # ./scripts/repo-sync.sh by hand to clear it immediately.
-      - uid: hl-config-drift
-        title: Container config is stale
+      # Certificates renew themselves a month or more ahead, so two weeks left
+      # means renewal is broken. `homelab` is the box's own wildcard-style
+      # certificate, renewed by Caddy; the rest are the public sites.
+      - uid: hl-cert-expiring
+        title: Certificate about to expire
         condition: C
-        for: 10m
+        for: 1h
         noDataState: OK
         execErrState: Error
         labels:
           severity: warning
         annotations:
-          summary: "{{ $labels.container }} is serving an old copy of {{ $labels.path }} — needs --force-recreate, not restart"
+          summary: "The certificate for {{ $labels.service }} runs out in {{ printf \"%.0f\" $values.A.Value }} days, and should have renewed by now"
         data:
           - refId: A
-            relativeTimeRange: { from: 900, to: 0 }
+            relativeTimeRange: { from: 600, to: 0 }
             datasourceUid: prometheus
             model:
               refId: A
-              expr: homelab_config_drift
+              expr: (probe_ssl_earliest_cert_expiry{job=~"blackbox-public|blackbox-cert"} - time()) / 86400
               instant: true
           - refId: C
-            relativeTimeRange: { from: 900, to: 0 }
+            relativeTimeRange: { from: 600, to: 0 }
             datasourceUid: __expr__
             model:
               refId: C
               type: threshold
               expression: A
               conditions:
-                - evaluator: { type: gt, params: [0] }
+                - evaluator: { type: lt, params: [14] }
 
       # --- A stack has been running old code for two days ---
       #
@@ -1536,10 +1350,22 @@ groups:
       #
       # `waiting_on=""` leaves out a stack that cannot be deployed until another
       # one is up (tunnel, while the gateway is parked). repo-sync.sh sets the
-      # label, and its nightly report still lists the stack. Anthony's call,
-      # 2026-12-22.
+      # label, and the drift dashboard still shows the stack.
+      #
+      # The six-day bug. A single-file bind mount is pinned to an inode at
+      # container create time and git replaces files rather than editing them, so
+      # a pull leaves the container reading an unlinked copy — while `git pull`
+      # says "Already up to date", `/-/reload` returns 200, and CI is green.
+      #
+      # Fixed with a RECREATE, never a restart:
+      #   docker compose -f docker/<stack>/docker-compose.yml up -d --force-recreate <service>
+      #
+      # One quirk worth knowing: textfile metrics persist until the job that
+      # wrote them runs again, and repo-sync.sh is daily. So this stays firing
+      # until the next 04:00 run even once you have fixed it — re-run
+      # ./scripts/repo-sync.sh by hand to clear it immediately.
       - uid: hl-stack-drift
-        title: Stack running old code
+        title: Something is running old code
         condition: C
         for: 30m
         noDataState: OK
@@ -1547,7 +1373,7 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "{{ $labels.stack }} has a merged change that has waited {{ printf \"%.0f\" $values.A.Value }}h to be deployed. Run /deploy {{ $labels.stack }}, then ./scripts/repo-sync.sh"
+          summary: "{{ if $labels.container }}{{ $labels.container }} is serving an old copy of {{ $labels.path }}: recreate it (--force-recreate), a restart is not enough{{ else }}{{ $labels.stack }} has a merged change that has waited over 48h. Run /deploy {{ $labels.stack }}{{ end }}, then ./scripts/repo-sync.sh"
         data:
           - refId: A
             relativeTimeRange: { from: 3600, to: 0 }
@@ -1555,7 +1381,12 @@ groups:
             model:
               refId: A
               instant: true
-              expr: homelab_stack_deploy_drift_seconds{waiting_on=""} / 3600
+              # Two signals on one scale, where above 1 is too old: a stack's
+              # wait against 48h, and a container on a replaced config file.
+              expr: |
+                homelab_stack_deploy_drift_seconds{waiting_on=""} / (48 * 3600)
+                or
+                homelab_config_drift * 2
           - refId: C
             relativeTimeRange: { from: 3600, to: 0 }
             datasourceUid: __expr__
@@ -1564,7 +1395,7 @@ groups:
               type: threshold
               expression: A
               conditions:
-                - evaluator: { type: gt, params: [48] }
+                - evaluator: { type: gt, params: [1] }
 
       # --- A filesystem will be full within four days ---
       #
@@ -1581,8 +1412,8 @@ groups:
       # writes tens of GB an hour for hours, which a 6h slope reads as "full in
       # a day or two" on a 5 TB drive that is mostly empty. It fired every time
       # a batch was queued after the host exporter started reporting /mnt on
-      # 2026-10-12, and none of those was a leak. Its ceiling is hl-disk-full
-      # at 85%, which still covers it.
+      # 2026-10-12, and none of those was a leak. Its ceiling is hl-media-full
+      # at 85%.
       - uid: hl-disk-filling
         title: Filesystem filling up
         condition: C
@@ -1676,7 +1507,7 @@ groups:
         noDataState: OK
         execErrState: Error
         labels:
-          severity: warning
+          severity: info
         annotations:
           summary: "m5 freed disk on its own: thin pool {{ printf \"%.0f\" $values.B.Value }}% before, {{ printf \"%.0f\" $values.D.Value }}% after. Nothing to do unless hl-thinpool-full also fires (journalctl -t hl-disk-guard on m5)"
         data:
@@ -1714,36 +1545,6 @@ groups:
               conditions:
                 - evaluator: { type: lt, params: [60] }
 
-      # The guard's own dead man's switch. It runs every 10 minutes.
-      - uid: hl-disk-guard-stale
-        title: Disk guard has stopped
-        condition: C
-        for: 10m
-        noDataState: OK
-        execErrState: Error
-        labels:
-          severity: warning
-        annotations:
-          summary: "hl-disk-guard on m5 last ran {{ printf \"%.0f\" $values.A.Value }} min ago; check `systemctl status hl-disk-guard.timer` on m5"
-        data:
-          - refId: A
-            relativeTimeRange: { from: 600, to: 0 }
-            datasourceUid: prometheus
-            model:
-              refId: A
-              instant: true
-              expr: >-
-                (time() - homelab_disk_guard_timestamp_seconds) / 60
-          - refId: C
-            relativeTimeRange: { from: 600, to: 0 }
-            datasourceUid: __expr__
-            model:
-              refId: C
-              type: threshold
-              expression: A
-              conditions:
-                - evaluator: { type: gt, params: [45] }
-
       # --- An alert rule is failing to evaluate ---
       #
       # The watchman's own blind spot, and the sharpest version of the failure
@@ -1765,7 +1566,7 @@ groups:
         noDataState: OK
         execErrState: Error
         labels:
-          severity: critical
+          severity: warning
         annotations:
           summary: "A Grafana alert rule is erroring — it is not firing and not warning. Alerting → Rules, filter state=Error"
         data:

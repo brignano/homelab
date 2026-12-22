@@ -23,7 +23,7 @@
 #      at most once an hour.
 #
 # Each repair is left behind as a metric through node-exporter's textfile
-# collector, and `hl-drive-self-healed` posts it to #alerts. A repair that does
+# collector, and `hl-drive-self-healed` shows it in Grafana. A repair that does
 # not hold shows up as the same alerts as before: hl-backup-drive-offline and
 # hl-exporter-mount-blind.
 #

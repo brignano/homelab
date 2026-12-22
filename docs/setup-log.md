@@ -27,6 +27,23 @@ Chronological record of significant configuration steps, decisions, and issues.
 
 ---
 
+## 2026-12-22 — Urgent and quiet alerts, every public site watched (#512)
+
+**Goal:** Messages worth reading.
+
+**Steps:**
+1. Six alerts are `critical` and go to `#urgent`; the rest are daily or muted.
+   46 rules became 38. Why: `decisions/0006`.
+2. `repo-sync.sh` reports what waits on a person once, then weekly
+   (`/var/lib/homelab/repo-sync-standing` remembers).
+3. Nine public sites are probed, and certificates are watched.
+4. `health.sh` no longer fails on the gateway, which was never set up here.
+
+**After the merge:** set `DISCORD_URGENT_WEBHOOK` in `docker/monitoring/.env`
+and recreate Grafana. Until then urgent alerts go to `#alerts`.
+
+---
+
 ## 2026-12-22 — AdGuard and the old `.home` names removed (#510)
 
 **Goal:** Stop running a DNS server no device uses.

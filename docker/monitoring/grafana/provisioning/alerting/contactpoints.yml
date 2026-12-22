@@ -1,6 +1,7 @@
 apiVersion: 1
 
-# One contact point, one delivery: Discord #alerts. ntfy used to run alongside
+# Two contact points, both Discord: #alerts for what can wait and #urgent for
+# the six that cannot (decisions/0006). ntfy used to run alongside
 # it for phone push, but Discord is readable everywhere the phone app was, so
 # the second path only added a server to maintain — see docs/setup-log.md.
 #
@@ -9,7 +10,7 @@ apiVersion: 1
 # outside by scripts/heartbeat.sh, whose Healthchecks.io check alerts the same
 # #alerts channel — see docs/design/tsd-alerting-off-box.md.
 #
-# With ntfy gone this is the only path Grafana has, so DISCORD_ALERT_WEBHOOK is
+# With ntfy gone Discord is the only path Grafana has, so DISCORD_ALERT_WEBHOOK is
 # `:?required` in docker-compose.yml: the stack refuses to start rather than
 # come up alerting into the void.
 
@@ -65,4 +66,20 @@ contactPoints:
           # it actually goes, and the list is still worth one click.
           title: 'All alerts in Grafana →'
           message: '{{ template "homelab.message" . }}'
+        disableResolveMessage: false
+
+  # Discord webhook -> #urgent. The compose file falls back to #alerts while
+  # DISCORD_URGENT_WEBHOOK is unset, because an empty URL here would stop Grafana
+  # from starting. `@everyone`, not `@here`: `@here` skips anyone Discord
+  # counts as offline, which is every night. Only Anthony can see the channel.
+  - orgId: 1
+    name: homelab-urgent
+    receivers:
+      - uid: discord_urgent
+        type: discord
+        settings:
+          url: ${DISCORD_URGENT_WEBHOOK}
+          use_discord_username: false
+          title: 'All alerts in Grafana →'
+          message: '{{ if eq .Status "firing" }}@everyone {{ end }}{{ template "homelab.message" . }}'
         disableResolveMessage: false

@@ -137,7 +137,7 @@ flowchart TD
      says so, the same as the other jobs through `scripts/healthchecks.sh`.
    - Metrics: `auto_deploy.prom` in the node-exporter textfile directory: the
      last run that reached a decision, behind/paused/failed gauges, and the
-     last clean deploy. `hl-auto-deploy-stale` fires when no run has reached a
+     last clean deploy. `hl-job-stale` fires when no run has reached a
      decision for 30 minutes (a dead timer, a stuck lock, a fetch that keeps
      failing). Built narrower than first drafted: a "behind main for 30
      minutes" alert would re-page every failure Discord already reported once,
@@ -158,7 +158,7 @@ flowchart TD
 | `scripts/deploy-plan.sh` | `--machine` output from the same rules |
 | `scripts/install-cron.sh` | `*/5 * * * *` auto-deploy entry |
 | `docker/monitoring/.env.example` | `HEALTHCHECKS_AUTO_DEPLOY_URL=` |
-| `docker/monitoring/grafana/provisioning/alerting/rules.yml` | `hl-auto-deploy-stale` |
+| `docker/monitoring/grafana/provisioning/alerting/rules.yml` | `hl-job-stale` |
 | `.claude/commands/deploy.md` | lock / pause step (Decision 1), clears `last-failed` |
 | `AGENTS.md`, `docs/setup-log.md` | how deploys work now |
 | `scripts/test-deploy-plan.sh`, `scripts/test-auto-deploy.sh`, CI | the machine plan, and the policy end to end against a fake `docker` |
