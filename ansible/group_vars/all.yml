@@ -57,7 +57,7 @@ hl_media_mount: /mnt/media
 
 # --- Nightly image --------------------------------------------------------------
 hl_vzdump_job_id: hl-ct100
-hl_vzdump_schedule: "02:30"         # after pg-backup (02:00), before repo-sync (04:00)
+hl_vzdump_schedule: "02:30"         # before repo-sync (04:00)
 hl_vzdump_prune: keep-daily=7,keep-weekly=4,keep-monthly=3
 
 # --- CT 100 contents ------------------------------------------------------------

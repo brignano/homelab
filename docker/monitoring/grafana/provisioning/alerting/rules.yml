@@ -54,6 +54,13 @@ deleteRules:
     uid: hl-config-drift
   - orgId: 1
     uid: hl-ha-route-down
+  # PostgreSQL held nothing and was removed on 2026-12-22 (#514).
+  - orgId: 1
+    uid: hl-postgres-down
+  - orgId: 1
+    uid: hl-backup-stale
+  - orgId: 1
+    uid: hl-restore-test-failed
 
 groups:
   - orgId: 1
@@ -279,35 +286,6 @@ groups:
                     probe_success{job="blackbox-dns-upstream"} == 0
                     and on() max(probe_success{job="blackbox-public"}) == 0
                   )
-              instant: true
-          - refId: C
-            relativeTimeRange: { from: 300, to: 0 }
-            datasourceUid: __expr__
-            model:
-              refId: C
-              type: threshold
-              expression: A
-              conditions:
-                - evaluator: { type: lt, params: [1] }
-
-      # --- PostgreSQL is down ---
-      - uid: hl-postgres-down
-        title: PostgreSQL down
-        condition: C
-        for: 2m
-        noDataState: OK
-        execErrState: Error
-        labels:
-          severity: warning
-        annotations:
-          summary: "PostgreSQL is not responding (pg_up=0)"
-        data:
-          - refId: A
-            relativeTimeRange: { from: 300, to: 0 }
-            datasourceUid: prometheus
-            model:
-              refId: A
-              expr: pg_up
               instant: true
           - refId: C
             relativeTimeRange: { from: 300, to: 0 }
@@ -604,43 +582,6 @@ groups:
               conditions:
                 - evaluator: { type: gt, params: [0] }
 
-      # --- The nightly database dump is stale ---
-      #
-      # Measured from the last SUCCESSFUL run: pg-backup.sh deliberately does not
-      # move its timestamp on failure, so a job that runs and fails every night
-      # shows up here as an ageing backup rather than a fresh one.
-      #
-      # This is the lab's only protection against an accidental DROP, and until
-      # now it was the one scheduled job with no dead man's switch at all — which
-      # AGENTS.md has forbidden in writing the whole time.
-      - uid: hl-backup-stale
-        title: PostgreSQL backup is stale
-        condition: C
-        for: 30m
-        noDataState: OK
-        execErrState: Error
-        labels:
-          severity: warning
-        annotations:
-          summary: "Last good pg_dumpall was {{ printf \"%.0f\" $values.A.Value }}h ago"
-        data:
-          - refId: A
-            relativeTimeRange: { from: 3600, to: 0 }
-            datasourceUid: prometheus
-            model:
-              refId: A
-              instant: true
-              expr: (time() - homelab_pg_backup_timestamp_seconds) / 3600
-          - refId: C
-            relativeTimeRange: { from: 3600, to: 0 }
-            datasourceUid: __expr__
-            model:
-              refId: C
-              type: threshold
-              expression: A
-              conditions:
-                - evaluator: { type: gt, params: [26] }
-
       # --- Jellyfin lost the GPU ---
       #
       # heartbeat.sh checks every 5 minutes that /dev/dri/renderD128 exists in
@@ -668,56 +609,6 @@ groups:
               expr: homelab_jellyfin_gpu_present
           - refId: C
             relativeTimeRange: { from: 600, to: 0 }
-            datasourceUid: __expr__
-            model:
-              refId: C
-              type: threshold
-              expression: A
-              conditions:
-                - evaluator: { type: lt, params: [1] }
-
-      # --- The newest Postgres dump did not restore ---
-      #
-      # pg-backup.sh proves a dump was written; scripts/pg-restore-test.sh
-      # restores the newest one into a throwaway server every Sunday and proves
-      # it can be read back. This fires when the last test failed: a truncated
-      # dump, a statement that errors on replay, or counts that do not match.
-      # Whether the test still RUNS is Healthchecks' job
-      # (HEALTHCHECKS_PG_RESTORE_TEST_URL), because a test that never runs
-      # leaves no metric behind to alert on.
-      #
-      # Re-run by hand once fixed: ./scripts/pg-restore-test.sh
-      - uid: hl-restore-test-failed
-        title: PostgreSQL restore test failed
-        condition: C
-        for: 0m
-        noDataState: OK
-        execErrState: Error
-        labels:
-          severity: warning
-        annotations:
-          summary: "The newest Postgres dump failed its restore test; {{ if lt $values.B.Value 0.0 }}it has never passed{{ else }}last pass was {{ printf \"%.0f\" $values.B.Value }}d ago{{ end }}"
-        data:
-          - refId: A
-            relativeTimeRange: { from: 3600, to: 0 }
-            datasourceUid: prometheus
-            model:
-              refId: A
-              instant: true
-              expr: homelab_pg_restore_test_success
-          - refId: B
-            relativeTimeRange: { from: 3600, to: 0 }
-            datasourceUid: prometheus
-            model:
-              refId: B
-              instant: true
-              # `or vector(-1)`: the timestamp exists only once a test has passed.
-              # Without a value here, a failing FIRST run (right after deploy, the
-              # likeliest time) would put the rule in NoData, which is OK, i.e.
-              # silent. -1 means "never passed" to the summary.
-              expr: (time() - homelab_pg_restore_test_timestamp_seconds) / 86400 or on() vector(-1)
-          - refId: C
-            relativeTimeRange: { from: 3600, to: 0 }
             datasourceUid: __expr__
             model:
               refId: C
@@ -760,8 +651,9 @@ groups:
             model:
               refId: B
               instant: true
-              # Same fallback as hl-restore-test-failed: a failing FIRST run has
-              # no timestamp yet, and NoData would be silent.
+              # `or vector(-1)`: the timestamp exists only once a run has
+              # passed. Without it a failing FIRST run would be NoData, which is
+              # OK, i.e. silent. -1 means "never passed" to the summary.
               expr: (time() - homelab_offsite_timestamp_seconds) / 3600 or on() vector(-1)
           - refId: C
             relativeTimeRange: { from: 3600, to: 0 }
@@ -1248,8 +1140,8 @@ groups:
       # what to look at in `look`.
       #
       # A job that is not set up here writes no timestamp and is left out. The
-      # Postgres dump has a rule of its own. The offsite copy's age is watched by
-      # its Healthchecks check: hl-offsite-failed reads only the last result.
+      # offsite copy's age is watched by its Healthchecks check:
+      # hl-offsite-failed reads only the last result.
       - uid: hl-job-stale
         title: A job stopped running
         condition: C

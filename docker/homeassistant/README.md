@@ -132,8 +132,8 @@ integration, and Resideo's cloud API would not issue developer access.
   the Kali webtop and Open WebUI included. HA still asks them for a login,
   but they sit inside the trusted proxy range, so they could forge
   `X-Forwarded-For` and dodge an IP ban.
-- **HA can reach the host's loopback**, including PostgreSQL on
-  `127.0.0.1:5432`. Postgres still needs its credentials.
+- **HA can reach the host's loopback**, so a port bound to `127.0.0.1` is not
+  private from it.
 
 ### Exposure
 

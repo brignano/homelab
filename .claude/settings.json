@@ -12,7 +12,6 @@
       "Bash(./scripts/deploy-plan.sh*)",
       "Bash(./scripts/install-cron.sh)",
       "Bash(./scripts/repo-sync.sh)",
-      "Bash(./scripts/pg-backup.sh)",
       "Bash(./scripts/check-probes.sh*)",
       "Bash(./scripts/health.sh*)",
       "Bash(./scripts/look.sh)",

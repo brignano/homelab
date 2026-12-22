@@ -22,7 +22,6 @@ Personal homelab running on a GMKtec M5 Ultra mini PC.
 | Metrics collection | Prometheus |
 | Dashboards | Grafana |
 | Alerts | Grafana to Discord, by webhook |
-| Database | PostgreSQL |
 | Media server | Jellyfin *(planned)* |
 
 ## Service URLs
@@ -75,7 +74,7 @@ homelab/
 │   │   ├── docker-compose.yml
 │   │   └── prometheus/
 │   │       └── prometheus.yml
-│   ├── core/                # Portainer + PostgreSQL
+│   ├── core/                # Portainer
 │   │   └── docker-compose.yml
 │   └── dashboard/           # Landing page — links + status for everything
 │       ├── docker-compose.yml
@@ -85,7 +84,6 @@ homelab/
 │   ├── install-cron.sh      # Schedule the jobs below (idempotent, --check)
 │   ├── heartbeat.sh         # Dead man's switch -> Healthchecks (*/5 min)
 │   ├── repo-sync.sh         # Daily git pull, restart stale stacks, report
-│   ├── pg-backup.sh         # Nightly pg_dumpall, 14-day retention (02:00)
 │   ├── metrics.sh           # Shared: jobs publish what they found to Prometheus
 │   ├── look.sh              # Read-only: health, logs, jobs, metrics, config drift
 │   ├── check-dashboard.sh   # CI: every proxied site has a dashboard tile
@@ -147,7 +145,6 @@ quiet when nothing merged. `HL_AUTOHEAL=no` pauses it too, as does
    ```
 2. Copy and fill in environment variables:
    ```bash
-   cp docker/core/.env.example docker/core/.env
    cp docker/monitoring/.env.example docker/monitoring/.env
    ```
 3. Bring up a stack:
@@ -176,4 +173,3 @@ All services are exposed on the Tailscale interface only (no public ports). Tail
 | Portainer | 9000 |
 | Grafana | 3000 |
 | Prometheus | 9090 |
-| PostgreSQL | 5432 |

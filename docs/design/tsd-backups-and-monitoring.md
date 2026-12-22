@@ -5,6 +5,8 @@
 archive 30 GB in 15 min, verified. Phase 2 (offsite) live 2026-10-26: first
 restic upload to B2, then nightly at 03:30. First restore drill (Phase 1 step 6) not yet run. Steps:
 [`docs/runbook-backups.md`](../runbook-backups.md).
+**2026-12-22:** PostgreSQL was removed (#514), and with it the nightly dump and
+its weekly restore test. Everything below about Postgres is history.
 **Goal:** Give the lab backups that can actually be restored. Today it has none
 that cover the data that matters. Then prove they restore on a schedule, and
 make every backup job report from off the box when it stops running.

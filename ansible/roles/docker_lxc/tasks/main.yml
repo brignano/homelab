@@ -61,7 +61,6 @@
   when: not hl_restic_env.stat.exists
 
 - name: Put .env files and volumes back from B2
-  # Its last lines are the Postgres replay, which needs the core stack up.
   ansible.builtin.command: "{{ hl_repo_dir }}/scripts/restore-offsite.sh"
   register: hl_restore
   changed_when: "' restored' in hl_restore.stdout"

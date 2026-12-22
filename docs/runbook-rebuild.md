@@ -74,14 +74,7 @@ Steps 1–2 above, skipping the drive. Then:
    ```
    `scripts/restore-offsite.sh` puts back every `.env` and the backed-up
    volumes, and never overwrites anything that exists.
-4. **Postgres:** replay the dump into the fresh database
-   (`restore-offsite.sh` prints the exact line, and can be re-run any time to
-   see it again):
-   ```bash
-   gunzip -c /var/lib/homelab/restore/var/lib/homelab/offsite-staging/postgres/pgdumpall_*.sql.gz \
-     | docker exec -i -u postgres postgres psql -q -d postgres
-   ```
-5. Host-side items from §2 step 6, and new drives per `runbook-backups.md`
+4. Host-side items from §2 step 6, and new drives per `runbook-backups.md`
    §2–3. Not restored, by design: Prometheus/Loki history and the media library.
 
 ## The drill: prove it before you need it

@@ -46,12 +46,6 @@
   // change and a desktops change are unrelated, and bundling them means
   // approving one while reading about the other.
   //
-  // `postgres:16-alpine` in docker/core/ is deliberately still out. `16-alpine`
-  // is a series tag that moves, so its patches arrive on a pull rather than in a
-  // PR, and the only thing Renovate could offer is the 17 major -- a one-way
-  // data migration that is a project someone schedules, not a PR that sits open
-  // going stale. The image-age watchdog already covers it ageing.
-  //
   // Everywhere else, scripts/repo-sync.sh reports images past
   // HL_MAX_IMAGE_AGE_DAYS to Discord and you act on them. That watchdog is also
   // what covers THIS file failing: a Renovate that is misconfigured, uninstalled

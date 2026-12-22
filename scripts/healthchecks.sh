@@ -46,7 +46,7 @@
 # wearing a different hat, and is how it was found: by testing the rejection
 # path rather than the happy one.
 #
-# Callers differ in what they do about a rejection — heartbeat exits, pg-backup
+# Callers differ in what they do about a rejection — heartbeat exits, offsite-backup
 # warns, repo-sync puts it in the Discord report — but all three want the
 # reason, so it has to survive the call.
 HC_VALUE=""

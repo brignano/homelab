@@ -22,7 +22,6 @@ function hl-stack       { _hl_rcall "hl_stack $args" }
 function hl-ps          { _hl_rcall "hl_ps" }
 function hl-logs        { _hl_rtty  "hl_logs $args" }
 function hl-restart     { _hl_rcall "hl_restart $args" }
-function hl-backup      { _hl_rcall "hl_backup" }
 function hl-reload-prom { _hl_rcall "hl_reload_prom" }
 function hl-kali-shell  { _hl_rtty  "hl_kali_shell $args" }
 
@@ -108,7 +107,6 @@ homelab hl-* commands  (same names on Mac, Windows & the server)
     hl-ps                all containers
     hl-logs <svc> [n]    tail & follow logs
     hl-restart <svc>     restart one container
-    hl-backup            pg_dumpall (scripts/pg-backup.sh)
     hl-reload-prom       reload Prometheus config (SIGHUP, no downtime)
     hl-kali-shell [cmd]  terminal in Kali (starts it, stops it on exit)
 "@ | Write-Host

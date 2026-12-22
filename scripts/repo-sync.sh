@@ -270,8 +270,7 @@ human() {
 #   core        Portainer's database migrations are one-way. Once a newer
 #               version has opened that volume, the digest you wrote down above
 #               will not take you back, so "revert the tag" is not a rollback
-#               here. Postgres is in this stack too, and a patch bump means a
-#               database restart.
+#               here.
 #
 #   monitoring  The one the evidence changed. The TSD argued these stacks "fail
 #               visibly and recover cheaply" — and this repo already contains
@@ -916,7 +915,7 @@ moves_on_pull() {
 #
 # Age alone could not tell "nobody updated this" from "upstream has not shipped
 # in 90 days", and by November 2026 three of the five warnings were the second
-# kind: node-exporter, postgres-exporter and gluetun were all on their newest
+# kind: node-exporter, a since-removed exporter and gluetun were all on their newest
 # release, re-flagged every night with nothing anyone could do. A warning that
 # is right but unactionable every day is how the channel learns to scroll past
 # the one that is not.

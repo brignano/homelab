@@ -28,7 +28,7 @@
   block:
     - name: From the nightly image
       # The fast path: the backup drive survived, and this brings back all of
-      # CT 100 — volumes, .env files, Postgres — as of last night.
+      # CT 100 — volumes, .env files — as of last night.
       ansible.builtin.command: >-
         pct restore {{ hl_ct_id }} {{ hl_ct_restore_archive }}
         --storage {{ hl_ct_storage }}

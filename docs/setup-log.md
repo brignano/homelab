@@ -27,6 +27,41 @@ Chronological record of significant configuration steps, decisions, and issues.
 
 ---
 
+## 2026-12-22 — PostgreSQL removed (#514)
+
+**Goal:** One less thing to run, back up and be alerted about.
+
+**Steps:**
+1. The database held no tables of ours and only its exporter connected, so
+   `postgres`, `postgres-exporter`, `pg-backup.sh`, `pg-restore-test.sh`, three
+   alerts and a dashboard went. A service that needs a database gets its own, in
+   its own stack.
+2. The Jobs dashboard shows the offsite copy instead of the dump.
+
+**After the merge**, on CT 100, once auto-deploy has run (it leaves a removed
+service's container running):
+
+```bash
+docker compose -f docker/monitoring/docker-compose.yml up -d --remove-orphans
+docker compose -f docker/core/docker-compose.yml up -d --remove-orphans
+crontab -l | grep -v 'scripts/pg-backup.sh\|scripts/pg-restore-test.sh' | crontab -
+rm -f /var/lib/node_exporter/textfile/pg_backup.prom /var/lib/node_exporter/textfile/pg_restore_test.prom
+```
+
+Delete the **pg-backup** and **pg-restore-test** checks in Healthchecks before
+02:00, or they report a missed run. Drop `POSTGRES_EXPORTER_DSN` and the two
+`HEALTHCHECKS_PG_*` keys from `docker/monitoring/.env`, and `docker/core/.env`,
+whenever convenient.
+
+Last, and permanent, so only on Anthony's word:
+
+```bash
+docker volume rm core_postgres_data
+rm -r /opt/backups/postgres
+```
+
+---
+
 ## 2026-12-22 — Urgent and quiet alerts, every public site watched (#512)
 
 **Goal:** Messages worth reading.

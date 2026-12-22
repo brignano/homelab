@@ -1,6 +1,6 @@
 ## homelab
 
-42 services and 30 other resources · 72 links · from 16 Compose files, 2 wrangler
+40 services and 29 other resources · 68 links · from 16 Compose files, 2 wrangler
 
 **Reachable from the Internet:** `claude-relay`, `phone-status`
 
@@ -12,7 +12,7 @@
 |---|---:|---:|
 | `docker/actions-runner/docker-compose.yml` | 6 | 5 |
 | `docker/clipreview/docker-compose.yml` | 2 | 1 |
-| `docker/core/docker-compose.yml` | 5 | 4 |
+| `docker/core/docker-compose.yml` | 3 | 2 |
 | `docker/desktops/docker-compose.yml` | 5 | 4 |
 | `docker/downloads/docker-compose.yml` | 13 | 12 |
 | `docker/epg/docker-compose.yml` | 2 | 1 |
@@ -22,7 +22,7 @@
 | `docker/matterbridge/docker-compose.yml` | 2 | 1 |
 | `docker/mcp/docker-compose.yml` | 3 | 2 |
 | `docker/mcp-calendar/docker-compose.yml` | 2 | 1 |
-| `docker/monitoring/docker-compose.yml` | 16 | 19 |
+| `docker/monitoring/docker-compose.yml` | 15 | 17 |
 | `docker/photos/docker-compose.yml` | 4 | 3 |
 | `docker/proxy/docker-compose.yml` | 6 | 5 |
 | `docker/tunnel/docker-compose.yml` | 3 | 2 |

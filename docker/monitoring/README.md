@@ -12,7 +12,6 @@ Observability for the homelab: metrics (Prometheus), logs (Loki), and dashboards
 | node-exporter | LXC/Docker-host OS metrics | internal |
 | cadvisor | Per-container metrics | internal |
 | pve-exporter | Proxmox VE API metrics | internal |
-| postgres-exporter | PostgreSQL metrics (read-only role) | internal + `core_core` |
 | blackbox-exporter | HTTP + DNS probes | internal + `core`/`ai`/`proxy` |
 | *(grafana `/metrics`)* | Grafana's own alerting + datasource internals | scraped on the `grafana` job |
 | loki | Log store (30-day retention) | internal |
@@ -35,10 +34,9 @@ something went wrong without it. Provisioned from `grafana/dashboards/homelab/`.
 |---|---|
 | **Triage** | Is anything broken right now? Open this one first; if it is all green, nothing else here is urgent. |
 | **Deployment & Drift** | Is the lab running what git says? Tree behind GitHub, stack running old code, container serving a replaced config file. |
-| **Scheduled Jobs & Backups** | Did the scheduled work happen, and is what it produced any good? Cron entries, dump age, dump size. |
+| **Scheduled Jobs & Backups** | Did the scheduled work happen, and is what it produced any good? Cron entries, and the age and size of the offsite copy. |
 | **Capacity & Headroom** | How much room is left — on the physical host *and* on CT 100, which is the one that actually fills up. |
 | **Endpoints & DNS** | What the prober can reach, including whether the server can look up a public name. |
-| **PostgreSQL** | The handful of Postgres numbers worth having for a shared homelab database. |
 | **Logs** | Container logs and the host journal, filtered by container. |
 | **Claude Code sessions** | Which Claude Code sessions are working, waiting on me or stalled (2+ days idle), what they cost, which tools they run. See "Claude Code sessions" below. |
 
@@ -96,7 +94,7 @@ curl -s -o /dev/null -w '%{http_code}\n' -X POST https://otel.$HOMELAB_DOMAIN/v1
 1. **Copy env and fill secrets**
    ```bash
    cp .env.example .env
-   # set GRAFANA_ADMIN_PASSWORD, HOMELAB_DOMAIN, PVE_*, POSTGRES_EXPORTER_DSN,
+   # set GRAFANA_ADMIN_PASSWORD, HOMELAB_DOMAIN, PVE_*,
    # DISCORD_ALERT_WEBHOOK
    ```
    `HOMELAB_DOMAIN` is the same value as in `docker/proxy/.env`. Grafana builds
@@ -108,21 +106,15 @@ curl -s -o /dev/null -w '%{http_code}\n' -X POST https://otel.$HOMELAB_DOMAIN/v1
    - User `monitoring@pve`, API token `grafana` (disable privilege separation),
      permission on path `/` with role **PVEAuditor**. Put the token value in `.env`.
 
-3. **Create the Postgres monitoring role** (on the core stack DB):
-   ```sql
-   CREATE ROLE monitoring WITH LOGIN PASSWORD 'strong-password';
-   GRANT pg_monitor TO monitoring;
-   ```
-
-4. **Proxmox host IP** — `prometheus/prometheus.yml` is pre-set to `10.0.0.200`
+3. **Proxmox host IP** — `prometheus/prometheus.yml` is pre-set to `10.0.0.200`
    (host m5). Change it there if your host IP differs.
 
-5. **Install node_exporter on the Proxmox host** (bare metal, Debian):
+4. **Install node_exporter on the Proxmox host** (bare metal, Debian):
    ```bash
    apt install prometheus-node-exporter
    ```
 
-6. **Install the scheduled jobs** (on CT 100, from the repo root). This also
+5. **Install the scheduled jobs** (on CT 100, from the repo root). This also
    creates `/var/lib/node_exporter/textfile`, which node-exporter bind-mounts
    and the cron jobs write their metrics into — without it the Deployment and
    Scheduled Jobs dashboards are empty:
@@ -131,17 +123,17 @@ curl -s -o /dev/null -w '%{http_code}\n' -X POST https://otel.$HOMELAB_DOMAIN/v1
    ./scripts/install-cron.sh --check    # report only, non-zero if any are missing
    ```
 
-7. **Fetch the reference dashboards**
+6. **Fetch the reference dashboards**
    ```bash
    ./scripts/fetch-dashboards.sh
    ```
 
-8. **Bring it up**
+7. **Bring it up**
    ```bash
    docker compose up -d
    ```
 
-9. **Discord webhook**: Server Settings → Integrations → Webhooks → New Webhook
+8. **Discord webhook**: Server Settings → Integrations → Webhooks → New Webhook
    → pick `#alerts` → Copy Webhook URL, and put it in `.env` as
    `DISCORD_ALERT_WEBHOOK`. This is required — with ntfy gone it is the only
    path an alert takes, so the stack will not start without it.
@@ -161,7 +153,7 @@ curl -s -o /dev/null -w '%{http_code}\n' -X POST https://otel.$HOMELAB_DOMAIN/v1
 - **Job metrics are flowing** — the Deployment and Scheduled Jobs dashboards are
   empty without them, and an empty dashboard looks exactly like a healthy one:
   ```bash
-  ls -l /var/lib/node_exporter/textfile/          # heartbeat.prom, repo_sync.prom, pg_backup.prom
+  ls -l /var/lib/node_exporter/textfile/          # heartbeat.prom, repo_sync.prom, offsite_backup.prom
   curl -s 'localhost:9090/api/v1/query?query=homelab_cron_job_installed' \
     | python3 -c 'import json,sys; [print(r["metric"]["job"], r["value"][1]) for r in json.load(sys.stdin)["data"]["result"]]'
   ```
