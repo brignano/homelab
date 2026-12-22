@@ -44,16 +44,15 @@ SOURCE = ICONS / "icon-source.svg"
 INK = (15, 15, 17, 255)  # the Homelab theme's ink (#0f0f11)
 
 
-def tile(size: int, pad: int = 0) -> Image.Image:
-    """The mark at `size`, inset by `pad`, composited onto the ink ground."""
-    inner = size - pad * 2
+def tile(size: int) -> Image.Image:
+    """The mark at `size`, composited onto the ink ground."""
     mark = Image.open(
         io.BytesIO(
-            cairosvg.svg2png(url=str(SOURCE), output_width=inner, output_height=inner)
+            cairosvg.svg2png(url=str(SOURCE), output_width=size, output_height=size)
         )
     ).convert("RGBA")
     ground = Image.new("RGBA", (size, size), INK)
-    ground.alpha_composite(mark, (pad, pad))
+    ground.alpha_composite(mark, (0, 0))
     return ground
 
 
@@ -74,16 +73,10 @@ def main() -> None:
         tile(size).convert("RGB").save(ICONS / name)
         print("wrote", name)
 
-    # The one maskable copy, and the only caller `pad` has ever had.
-    #
-    # An Android adaptive icon is cropped to a shape the page does not get to
-    # choose — a circle on one launcher, a squircle on the next — and only the
-    # middle 80% is guaranteed to survive. This mark is near full-bleed by
-    # design (it has to hold at 16px), so declaring the same file `maskable`
-    # would hand the launcher a drawing whose top and bottom bars are exactly
-    # what it crops. Inset by 10% a side, the figure lands inside the safe zone
-    # and the ink ground takes the cropping.
-    tile(512, pad=round(512 * 0.1)).convert("RGB").save(ICONS / "icon-maskable-512.png")
+    # The maskable copy is the same drawing. An Android adaptive icon is cropped
+    # to a shape the page does not choose and only the middle 80% survives;
+    # icon-source.svg has enough room around the figure to sit inside that.
+    tile(512).convert("RGB").save(ICONS / "icon-maskable-512.png")
     print("wrote icon-maskable-512.png")
 
     # Multi-size .ico for the root probe. PNG-in-ICO is understood by every

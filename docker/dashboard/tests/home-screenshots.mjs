@@ -57,7 +57,7 @@ function github(body, quiet) {
 
 let failed = 0;
 const browser = await chromium.launch();
-const sizes = [[320, 700, 'light'], [390, 844, 'light'], [390, 844, 'dark'], [820, 1180, 'light'], [1280, 900, 'light'], [1280, 900, 'dark']];
+const sizes = [[320, 700, 'light'], [360, 740, 'light'], [390, 844, 'light'], [390, 844, 'dark'], [820, 1180, 'light'], [1280, 900, 'light'], [1280, 900, 'dark']];
 await Promise.all([0, 1].map(async half => {
   for (const [width, height, scheme] of sizes.filter((_, i) => i % 2 === half)) {
     const phone = width < 700;
@@ -75,7 +75,7 @@ await Promise.all([0, 1].map(async half => {
       if (p.startsWith('/api/prom')) return mode === 'dead' ? route.fulfill({ status: 502, body: '' }) : json({ status: 'success', data: { result: answer(url.searchParams.get('query'), mode) } });
       if (p === '/api/graphql') return mode === 'dead' ? route.fulfill({ status: 502, body: '' }) : json(github(route.request().postData(), mode === 'quiet'));
       if (p === '/api/ledger.json') return mode === 'dead' ? route.fulfill({ status: 502, body: '' }) : json(IDEAS);
-      const file = p === '/work-data.js' ? join(DASH, '../work/site/data.js') : p.startsWith('/assets/') || p.startsWith('/icons/') ? join(DASH, p) : join(DASH, 'site', p.endsWith('/') ? p + 'index.html' : p);
+      const file = /^\/(work|ideas)\//.test(p) ? join(DASH, '..', p.slice(1).replace('/', '/site/') + (p.endsWith('/') ? 'index.html' : '')) : p === '/work-data.js' ? join(DASH, '../work/site/data.js') : p.startsWith('/assets/') || p.startsWith('/icons/') ? join(DASH, p) : join(DASH, 'site', p.endsWith('/') ? p + 'index.html' : p);
       if (!existsSync(file)) return route.fulfill({ status: 404, body: '' });
       return route.fulfill({ contentType: TYPES[extname(file)] || 'text/plain', body: readFileSync(file) });
     });
@@ -119,6 +119,14 @@ await Promise.all([0, 1].map(async half => {
         await close();
         await page.waitForTimeout(200);
         expect(!await nav(), 'the page list did not close: ' + close);
+      }
+      // Every button in the bar is whole, on screen and big enough to tap, also
+      // where Refresh takes room, and with a few px spare for CI's wider fonts.
+      for (const p of ['work/', 'ideas/', 'status/', '']) {
+        await page.goto('http://home.test/' + p);
+        const bar = await page.$$eval('.site-brand, .site-header button', l => l.filter(e => e.checkVisibility()).map(e => { const r = e.getBoundingClientRect(); return { n: e.className, w: r.width, h: r.height, l: r.left, r: r.right, cut: e.matches('.platform-page-button') && e.scrollWidth > e.clientWidth }; }).sort((a, b) => a.l - b.l));
+        expect(bar.length === (p ? 6 : 5) && bar.every((e, i) => e.w >= 40 && e.h >= 40 && !e.cut && e.r <= width - 4 && (!i || e.l >= bar[i - 1].r)), (p || 'home') + ' bar: ' + JSON.stringify(bar));
+        if (p === 'work/') await shot('work-bar');
       }
       expect(/home\.test\/$/.test(page.url()), 'closing the list went to ' + page.url());
     }

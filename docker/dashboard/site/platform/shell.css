@@ -69,7 +69,7 @@ body { font-family: var(--sans); -webkit-font-smoothing: antialiased; }
    tapped (homelab#533). Its place comes from the bar's measured height, with
    anchor positioning off, for the same Safari reason as the pop-outs below. */
 @container app-shell (width < 48rem) {
-  .platform-shell .site-header-inner { gap: var(--space-2); }
+  .platform-shell .site-header-inner { gap: 0; }
   .platform-shell .site-actions { gap: 0; }
   .platform-shell .site-actions .btn:has(> .platform-action-label) { border-color: transparent; background-color: transparent; }
   .platform-shell .platform-page-button {
@@ -89,12 +89,6 @@ body { font-family: var(--sans); -webkit-font-smoothing: antialiased; }
   }
   .platform-shell .app-sidebar[popover]::backdrop { position-anchor: none; inset: var(--platform-bar-h, 57px) 0 0; }
   .platform-shell .app-sidebar:popover-open a { min-height: 52px; font-size: var(--text-base); }
-}
-
-/* The narrowest phones: search is its icon alone (its name is still read out). */
-@container app-shell (width < 22rem) {
-  .platform-shell .platform-search-button { justify-content: center; padding: 0; }
-  .platform-shell .platform-search-button > span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
 }
 
 /* Search: a field-shaped button in the bar, then a dialog (homelab#523). */
@@ -122,7 +116,16 @@ body { font-family: var(--sans); -webkit-font-smoothing: antialiased; }
 .platform-search-button kbd { display: none; padding: 1px 7px; border: 1px solid var(--line); font: 500 0.75rem var(--mono); }
 @media (hover: hover) { .platform-search-button:hover { background: var(--surface-hover); color: var(--ink); } }
 @media (pointer: coarse) { .platform-search-button { min-height: 44px; } }
-@container app-shell (width < 48rem) { .platform-search-more { display: none; } }
+/* Phone: the page's name needs the room, so search is an icon like its
+   neighbours, in the same place on every page. Its name is still read out. */
+@container app-shell (width < 48rem) {
+  .platform-shell .platform-search-button { flex: none; justify-content: center; width: 44px; min-height: 44px; margin-inline: auto 0; padding: 0; border-color: transparent; background: none; color: var(--ink); }
+  .platform-search-button > span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+  .platform-shell .site-header-inner > .site-actions { margin-inline-start: 0; }
+}
+@container app-shell (width < 22rem) {
+  .platform-shell .platform-search-button, .platform-shell .site-actions .btn { width: 40px; min-width: 0; aspect-ratio: auto; }
+}
 @container app-shell (min-width: 48rem) {
   .platform-search-button { margin-inline-start: var(--space-4); }
   .platform-search-button kbd { display: block; }

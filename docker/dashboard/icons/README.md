@@ -33,7 +33,7 @@ Served at `/icons/...` — `docker-compose.yml` mounts this directory at
 | `favicon.ico` | 16/32/48, ink ground. Safari's root probe. |
 | `site.webmanifest` | The web app manifest. What Chrome draws an **installed** app from. |
 | `icon-192.png`, `icon-512.png` | Ink ground. The manifest's `any` icons. |
-| `icon-maskable-512.png` | Ink ground, figure inset 10% a side. The manifest's `maskable`. |
+| `icon-maskable-512.png` | Ink ground, the same drawing. The manifest's `maskable`. |
 
 The rasters are generated — `python3 scripts/gen-dashboard-icons.py`, which
 needs `cairosvg` and `Pillow`. Edit `icon-source.svg`, re-run, commit the
@@ -105,10 +105,10 @@ the tab strip, where being transparent is the point.
 
 192 and 512 are not conventional sizes here, they are required: Chrome will not
 offer to install a site without at least a 192, and uses the 512 for the splash
-and the larger chrome. The maskable copy is inset 10% a side because an Android
-adaptive icon is cropped to a shape the page does not choose and only the middle
-80% survives — this mark is near full-bleed so it holds at 16px, which is
-exactly the drawing a launcher would crop the bars off.
+and the larger chrome. An Android adaptive icon is cropped to a shape the page does
+not choose and only the middle 80% survives. `icon-source.svg` carries its own
+margin, so the figure is already inside that and the maskable copy is the same
+drawing.
 
 ### If a browser gets stuck on the old icon
 
