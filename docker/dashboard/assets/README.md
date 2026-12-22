@@ -1,6 +1,6 @@
 # Dashboard assets
 
-The design system every first-party page (Home, Work, Ideas, Architecture,
+The design system every first-party page (Home, Work, Ideas,
 Status; the platform shell, homelab#461) and the review page load, served at
 `/assets/...` by Caddy. Homepage,
 which this directory was first vendored for, was retired in #395; the

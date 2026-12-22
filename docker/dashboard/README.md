@@ -39,7 +39,7 @@ look could only be changed by overriding its markup, which broke on its updates.
 |---|---|---|
 | `site/index.html`, `app.css`, `app.js` | The page. | `/` |
 | `site/platform/` | The shell's glue: `shell.js`, `shell.css`. | `/platform/...` |
-| `site/status/`, `site/architecture/` | The Status page and the Architecture frame. | `/status/`, `/architecture/` |
+| `site/status/`, `site/architecture/` | The Status page and a redirect from the old Architecture address. | `/status/`, `/architecture/` |
 | `tests/shell.test.mjs` | The shell is identical on all four pages (`node --test docker/dashboard/tests/shell.test.mjs`). | CI |
 | `site/services.json` | Every third-party tile, in order, by section, plus the footer links. Also the Apps popover's list. | `/services.json` |
 | `icons/` | The page's mark and every tile icon. [README](icons/README.md) | `/icons/...` |

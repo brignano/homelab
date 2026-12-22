@@ -230,7 +230,7 @@ jobs:
         if: ${{ !cancelled() && steps.run.outputs.config == 'true' }}
         run: ./scripts/check-observability.sh
 
-      - name: "dashboard: the five pages' scripts parse"
+      - name: "dashboard: the four pages' scripts parse"
         # Plain files with no build step, so a syntax error would ship as a
         # blank page. node is on the runner; nothing is installed.
         if: ${{ !cancelled() && steps.run.outputs.config == 'true' }}

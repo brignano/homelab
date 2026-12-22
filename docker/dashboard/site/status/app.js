@@ -271,9 +271,10 @@ function renderMap() {
   const home = SERVICES.sections.map(s => ({ name: s.name, tiles: s.tiles.filter(t => t.href.includes('{domain}')) })).filter(s => s.tiles.length);
   const shown = new Set(home.flatMap(s => s.tiles.map(t => t.name)).concat('Front door', 'Home Assistant, by its address', 'This site, by its address'));
   const f = fs(), size = d => d.size ? b(d.size, 0) + ', ' + b(d.avail) + ' free' : '';
+  const door = (state.get('Front door') || {}).state;
   put('fit', [
     box('You', 'Phone, computers and TVs, at home or through Tailscale'),
-    box('Front door', DOMAIN + ' and every address under it', [], (state.get('Front door') || {}).state),
+    box('Front door' + (door === 'down' ? ', down' : ''), DOMAIN + ' and every address under it', [], door),
     '<div class="row">' + home.map(s => box(s.name, '', s.tiles)).join('') + '</div>',
     box('Behind the scenes', '', health.apps.filter(a => !shown.has(a.name)).map(a => ({ name: a.name }))),
     '<div class="row two-up">' + box('Server', size(f.sys)) + box('Media drive', size(f.media)) + '</div>',
