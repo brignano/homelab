@@ -69,7 +69,7 @@ docker compose -f docker/monitoring/docker-compose.yml restart grafana
 docker compose -f docker/dashboard/docker-compose.yml up -d --force-recreate
 ```
 
-Check DNS twice after touching `caddy` (`.claude/commands/deploy.md`).
+Check Caddy is back after touching it (`.claude/commands/deploy.md`).
 
 Then in the web UI: create the admin user, add the libraries (`/media/movies`,
 `/media/shows`, …), and under *Dashboard → Playback → Transcoding* choose

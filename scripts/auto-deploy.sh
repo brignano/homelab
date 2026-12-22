@@ -20,8 +20,8 @@
 #
 # What it will not do
 # -------------------
-# - Touch a stack in HL_NO_AUTOHEAL (proxy and matterbridge by default). DNS and
-#   Alexa are only ever restarted by a person watching. It posts the line to run.
+# - Touch a stack in HL_NO_AUTOHEAL (proxy and matterbridge by default). Caddy
+#   and Alexa are only ever restarted by a person watching. It posts the line to run.
 # - Start a stack that was not running. Stopped may be deliberate.
 # - Deploy a stack whose .env is missing a key its .env.example now has, or that
 #   has no .env at all. It names the key, never a value.

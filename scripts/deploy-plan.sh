@@ -95,7 +95,7 @@ plan_for() {
 
   human "--- stacks to bring up ---"
   for s in $(printf '%s\n' "$paths" | sed -n 's#^docker/\([^/]*\)/.*#\1#p' | sort -u); do
-    # proxy is DNS and the reverse proxy for everything. Never unattended —
+    # proxy is the reverse proxy for everything. Never unattended —
     # see /deploy "Safety". Reported at the bottom instead.
     if [ "$s" = "proxy" ]; then continue; fi
     [ -f "docker/$s/docker-compose.yml" ] || continue

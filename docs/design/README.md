@@ -9,7 +9,7 @@ Technical Spec Documents for the homelab — one `tsd-*.md` per design.
 
 | TSD | Status |
 |-----|--------|
-| [`tsd-proxy-memorable-names.md`](tsd-proxy-memorable-names.md) | ✅ approved / shipped — `*.home` names via Caddy + AdGuard |
+| [`tsd-proxy-memorable-names.md`](tsd-proxy-memorable-names.md) | ✅ approved / shipped — names via Caddy (the `*.home` names and AdGuard were removed 2026-12-22, #510) |
 | [`tsd-on-demand-desktops.md`](tsd-on-demand-desktops.md) | on-demand Kali webtop via Sablier |
 | [`tsd-backups-and-monitoring.md`](tsd-backups-and-monitoring.md) | 🚧 Phases 0–1 running — nightly vzdump of CT 100 to the 2 TB drive since 2026-10-11; offsite (restic → B2) nightly since 2026-10-26. Steps: [`runbook-backups.md`](../runbook-backups.md) |
 | [`tsd-jellyfin.md`](tsd-jellyfin.md) | ✅ deployed 2026-10-11, GPU transcoding verified — Jellyfin in CT 100 with iGPU (VA-API) transcoding, library on the 5 TB drive (`backup=0`), LAN + tailnet only |

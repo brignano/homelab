@@ -41,9 +41,16 @@ Chronological record of significant configuration steps, decisions, and issues.
 4. The `hl-*` commands open the real names; `hl-dns` is gone.
 
 **After the merge:**
-- Deploy `proxy` by hand, then remove the `proxy_adguard_work` and
-  `proxy_adguard_conf` volumes.
 - Tailscale admin console, DNS: delete the `home` nameserver (`10.0.0.201`).
+- Once `monitoring` has deployed, deploy `proxy` by hand. A plain recreate leaves
+  AdGuard running, so remove the orphan too:
+
+  ```bash
+  docker compose -f docker/proxy/docker-compose.yml up -d --force-recreate --remove-orphans caddy
+  docker ps -a --filter name=adguard    # must be empty
+  docker volume rm proxy_adguard_work proxy_adguard_conf   # permanent
+  ./scripts/repo-sync.sh                # clears the drift metrics now
+  ```
 - `proxy` still never deploys unattended. Caddy fronts every page.
 
 ---

@@ -58,7 +58,7 @@ drift.
    and approve the route in the admin console. Make a new pve-exporter token
    (the playbook prints the command) and update `PVE_TOKEN_VALUE` in
    `docker/monitoring/.env`. Write `/etc/homelab/healthchecks.env`.
-7. **Check:** two `dig`s against 10.0.0.201, the dashboard, Healthchecks.
+7. **Check:** a `*.$HOMELAB_DOMAIN` page opens, the dashboard, Healthchecks.
 
 ## 3. The host and the backup drive are both gone
 

@@ -310,7 +310,7 @@ So: **never include `proxy` in an unattended deploy.** If its config drifted,
 report it with the exact command and let the user run it while watching:
 
 ```bash
-docker compose -f docker/proxy/docker-compose.yml up -d --force-recreate caddy
+docker compose -f docker/proxy/docker-compose.yml up -d --force-recreate --remove-orphans caddy
 ```
 
 Deploy it only when the user names it explicitly.
@@ -319,7 +319,7 @@ Deploy it only when the user names it explicitly.
 diagnostic step: it interrupts everything at once. Two commands settle it:
 
 ```bash
-curl -sS -o /dev/null -w '%{http_code}\n' http://localhost/ -H 'Host: caddy'   # 200: Caddy is answering
+curl -sS -o /dev/null -w '%{http_code}\n' http://localhost/health -H 'Host: caddy'   # 200: Caddy is answering
 ping -c 3 10.0.0.201                                                          # box reachable?
 ```
 
@@ -334,7 +334,7 @@ refused`, which looks exactly like a recreate that failed.
 
 ```bash
 for i in $(seq 1 10); do
-  if curl -fsS -o /dev/null http://localhost/ -H 'Host: caddy'; then
+  if curl -fsS -o /dev/null http://localhost/health -H 'Host: caddy'; then
     echo "caddy ok (attempt $i)"; break
   fi
   if [ "$i" -eq 10 ]; then

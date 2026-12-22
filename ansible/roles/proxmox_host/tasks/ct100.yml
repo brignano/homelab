@@ -130,7 +130,7 @@
       {{ hl_ct_drift }}.
       Either the vars are wrong (fix them) or the CT is (re-run with
       -e hl_apply_ct_config=true, then `pct reboot {{ hl_ct_id }}` at a quiet
-      moment and check DNS twice).
+      moment and check a page opens).
   when:
     - hl_ct_status.rc == 0
     - hl_ct_drift | length > 0

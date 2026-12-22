@@ -293,7 +293,7 @@ library onto the 2 TB drive:
 ```bash
 pct set 100 -mp0 /mnt/media,mp=/media,backup=0
 pct config 100 | grep mp0                         # must show backup=0
-pct reboot 100                                    # ~1 minute; DNS too
+pct reboot 100                                    # ~1 minute; every page is down
 ```
 
 Then Jellyfin: [`docker/jellyfin/README.md`](../docker/jellyfin/README.md)
