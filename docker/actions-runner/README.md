@@ -1,7 +1,7 @@
 # actions-runner: GitHub Actions on the homelab
 
-Five self-hosted runners (`myoung34/github-runner`), one per private repo:
-driftwood, guidebook, sites, receipts, standby. Actions minutes are a single quota shared
+Six self-hosted runners (`myoung34/github-runner`), one per private repo:
+driftwood, guidebook, sites, receipts, standby, traffic. Actions minutes are a single quota shared
 by all repos, and it ran out for November 2026 (#430). Jobs on these runners cost
 nothing.
 
@@ -20,7 +20,7 @@ GitHub  <-- outbound HTTPS only --  runner-<repo> (CT 100)
   Docker's NAT, so only put repos you write on it.
 - **Ephemeral.** One job per runner, then it deregisters and restarts clean. The
   work folder is tmpfs (2 GB, counted in the 3 GB memory cap).
-- **Capped:** 2 CPUs, 3 GB each. Five idle runners use about 0.6 GB total.
+- **Capped:** 2 CPUs, 3 GB each. Six idle runners use about 0.7 GB total.
 - **No Docker jobs.** `services:`, `container:` and image builds stay on
   `ubuntu-latest`.
 
@@ -28,7 +28,7 @@ GitHub  <-- outbound HTTPS only --  runner-<repo> (CT 100)
 
 1. Make the token. GitHub, Settings, Developer settings, Fine-grained tokens:
    resource owner `brignano`, selected repos driftwood, guidebook, sites,
-   receipts and standby, permission **Repository, Administration: read and write**, nothing
+   receipts, standby and traffic, permission **Repository, Administration: read and write**, nothing
    else. Expiry 1 year.
 2. On CT 100: `cp docker/actions-runner/.env.example docker/actions-runner/.env`,
    put the token in `RUNNER_GITHUB_TOKEN`, `chmod 600` it.
@@ -63,5 +63,6 @@ docker/actions-runner/docker-compose.yml up -d --force-recreate`.
 
 ## Adding or removing a repo
 
-Copy a service block, change `REPO_URL`, `RUNNER_NAME`, `container_name`, and
-add the repo to the token. Removal is the reverse.
+Add the repo to the token **first**: a runner whose repo isn't on the token
+restarts in a loop and alerts. Then copy a service block and change `REPO_URL`,
+`RUNNER_NAME` and `container_name`. Removal is the reverse.
