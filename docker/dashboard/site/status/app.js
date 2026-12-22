@@ -352,6 +352,7 @@ $('body').addEventListener('click', async e => {
     if (CARDS.includes(id)) CARDS.forEach(x => opened.delete(x));   // one card at a time
     if (was) opened.delete(id); else opened.add(id);
     render();
+    if (!was) reveal(id);
   } else if (c) {
     let ok = true;
     try { await navigator.clipboard.writeText(c.dataset.copy); } catch (_) { ok = false; }
@@ -362,6 +363,15 @@ $('body').addEventListener('click', async e => {
     t.timer = setTimeout(() => { t.hidden = true; }, ok ? 4000 : 12000);
   }
 });
+// A panel can open under the bottom tabs: scroll just enough to show it, and
+// never so far that the row that was tapped leaves the screen.
+function reveal(id) {
+  const row = document.querySelector('#body [data-open="' + id + '"]');
+  const panel = CARDS.includes(id) ? $('detail') : row.nextElementSibling;
+  const view = document.querySelector('.app-main').getBoundingClientRect();
+  const by = Math.min(panel.getBoundingClientRect().bottom + 16 - view.bottom, row.getBoundingClientRect().top - 16 - view.top);
+  if (by > 0) document.querySelector('.app-main').scrollBy({ top: by, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
 function openHash() {
   const id = location.hash.slice(1);
   if (id === 'map') { $('map').scrollIntoView({ block: 'start' }); return; }

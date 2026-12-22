@@ -94,6 +94,21 @@ for (const [width, height, scheme] of ctxs) {
   await go('good', '#jobs');
   expect(await page.isVisible('#g-jobs .inside'), '#jobs did not open Jobs');
 
+  // Only the middle may scroll: a taller document slides the page behind its frame.
+  await go('good');
+  expect(await page.evaluate(() => { scrollTo(0, 9999); return scrollY === 0; }), 'the whole page scrolls behind its frame');
+  // A panel opened from the bottom edge ends up on screen, with its row.
+  for (const id of ['apps', 'media', 'cpu', 'net']) {
+    const q = '#body [data-open=' + id + ']';
+    await page.evaluate(q => { const m = document.querySelector('.app-main'); m.scrollTop += document.querySelector(q).getBoundingClientRect().bottom - m.getBoundingClientRect().bottom + 4; }, q);
+    await page.click(q);
+    await page.waitForTimeout(700);
+    const at = await page.evaluate(q => {
+      const m = document.querySelector('.app-main').getBoundingClientRect(), row = document.querySelector(q), p = (row.closest('li')?.querySelector('.inside') || document.getElementById('detail')).getBoundingClientRect(), t = row.getBoundingClientRect();
+      return { row: t.top >= m.top && t.bottom <= m.bottom, panel: p.bottom <= m.bottom || t.top - m.top < 20 };
+    }, q);
+    expect(at.row && at.panel, id + ' opens out of sight ' + JSON.stringify(at));
+  }
   await go('trouble');
   await page.waitForTimeout(200);
   expect(await h1() === 'driftwood is down.', 'headline: ' + await h1());

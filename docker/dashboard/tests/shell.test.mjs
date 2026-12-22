@@ -108,3 +108,9 @@ test('design CSS links carry the vendored version', () => {
     for (const [, q] of links) assert.equal(q, '?v=' + v, name + ': stale or missing ?v= on a design link');
   }
 });
+
+// Without this the document outgrows the screen and slides behind its frame.
+test('the scrolling area holds its own absolute children', () => {
+  const css = readFileSync(join(D, 'dashboard', 'site', 'platform', 'shell.css'), 'utf8');
+  assert.match(css, /\.app-main \{ position: relative; \}/);
+});
