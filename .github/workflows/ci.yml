@@ -184,7 +184,6 @@ jobs:
           ./scripts/test-autoheal.sh
           ./scripts/test-stack-drift.sh
           ./scripts/test-repo-sync-report.sh
-          ./scripts/test-fleet-map.sh
           ./scripts/test-look.sh
 
       - name: "scripts: python helpers compile"
@@ -244,12 +243,11 @@ jobs:
           node --check docker/dashboard/site/platform/shell.js
           node --check docker/dashboard/site/platform/search.js
           node --check docker/dashboard/site/status/app.js
-          node --check docker/dashboard/site/architecture/app.js
           node --check docker/dashboard/site/platform/health.js
 
-      - name: "dashboard: all five pages carry the same platform shell"
+      - name: "dashboard: all four pages carry the same platform shell"
         # The header, rail and Apps popover are static markup in each of Home,
-        # Work, Ideas, Architecture and Status (homelab#461). This fails when
+        # Work, Ideas and Status (homelab#461). This fails when
         # one page's copy drifts, or a page stops loading the shell's files.
         # scripts.test.mjs fails when two scripts on one page declare the same
         # global (Home broke on a second `ago`, 2026-12-20).

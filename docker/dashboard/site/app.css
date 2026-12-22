@@ -79,6 +79,7 @@ h2 { font: 600 13px var(--mono); letter-spacing: .06em; text-transform: uppercas
 /* ── Platform sections ── one summary card per page, each a link into it */
 .sects { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .sect { display: grid; gap: 4px; align-content: start; text-decoration: none; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-card); padding: 14px; min-width: 0; }
+.sect:last-child { grid-column: span 2; }
 .sect:hover { border-color: var(--action-edge); }
 .sect-h { display: flex; align-items: center; gap: 8px; font: 600 13px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); }
 .sect-h .icon { width: 16px; height: 16px; flex: none; }
@@ -134,7 +135,8 @@ h2 { font: 600 13px var(--mono); letter-spacing: .06em; text-transform: uppercas
   .st .ms { display: none; }
 }
 @container page (min-width: 900px) {
-  .sects { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .sects { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .sect:last-child { grid-column: auto; }
   .stats { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .built { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .feat { padding: 16px; }

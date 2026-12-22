@@ -254,6 +254,32 @@ function renderStats() {
   put('detail', on ? '<h3>' + on[1] + '</h3>' + panel(details(on[0])) : '');
 }
 
+// ── How it fits together (homelab#528) ──────────────────────────────────────
+// Drawn from the same two lists the rest of the page reads, services.json and
+// the checks, so it can't show an app that isn't here or miss one that is.
+let SERVICES = null;
+function renderMap() {
+  $('map').hidden = !SERVICES;
+  if (!SERVICES) return;
+  const state = new Map(health.apps.map(a => [a.name, a]));
+  const pic = t => t.iconLight ? '<img class="lt" src="/icons/' + esc(t.iconLight) + '" alt=""><img class="dk" src="/icons/' + esc(t.icon) + '" alt="">' : t.icon ? '<img src="/icons/' + esc(t.icon) + '" alt="">' : '';
+  const chip = t => {
+    const s = (state.get(t.name) || {}).state;
+    return '<li class="chip ' + (s || '') + '">' + pic(t) + '<span>' + esc(t.name) + (s === 'down' ? '<em>, down</em>' : s === 'nap' ? '<em>, asleep</em>' : '') + '</span></li>';
+  };
+  const box = (title, sub, list, cls) => '<div class="node ' + (cls || '') + '"><b>' + esc(title) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + (list && list.length ? '<ul>' + list.map(chip).join('') + '</ul>' : '') + '</div>';
+  const home = SERVICES.sections.map(s => ({ name: s.name, tiles: s.tiles.filter(t => t.href.includes('{domain}')) })).filter(s => s.tiles.length);
+  const shown = new Set(home.flatMap(s => s.tiles.map(t => t.name)).concat('Front door', 'Home Assistant, by its address', 'This site, by its address'));
+  const f = fs(), size = d => d.size ? b(d.size, 0) + ', ' + b(d.avail) + ' free' : '';
+  put('fit', [
+    box('You', 'Phone, computers and TVs, at home or through Tailscale'),
+    box('Front door', DOMAIN + ' and every address under it', [], (state.get('Front door') || {}).state),
+    '<div class="row">' + home.map(s => box(s.name, '', s.tiles)).join('') + '</div>',
+    box('Behind the scenes', '', health.apps.filter(a => !shown.has(a.name)).map(a => ({ name: a.name }))),
+    '<div class="row two-up">' + box('Server', size(f.sys)) + box('Media drive', size(f.media)) + '</div>',
+  ].join('<i class="down-line" aria-hidden="true"></i>'));
+}
+
 // ── Claude sessions (homelab#466) ───────────────────────────────────────────
 function sessionAge(s) {
   if (s < 90) return 'just now';
@@ -291,7 +317,7 @@ function render() {
   $('body').hidden = !health;
   if (!health) return;
   // One section failing must never stop the rest of the page.
-  for (const f of [renderTrouble, renderRunning, renderBackups, renderSpace, renderStats, renderClaude]) {
+  for (const f of [renderTrouble, renderRunning, renderBackups, renderSpace, renderStats, renderMap, renderClaude]) {
     try { f(); } catch (e) { console.error(f.name, e); }
   }
 }
@@ -337,6 +363,7 @@ $('body').addEventListener('click', async e => {
 });
 function openHash() {
   const id = location.hash.slice(1);
+  if (id === 'map') { $('map').scrollIntoView({ block: 'start' }); return; }
   if (!Health.GROUPS.some(g => g[0] === id)) return;
   opened.add(id);
   render();
@@ -348,12 +375,14 @@ $('rack').addEventListener('click', e => { const a = e.target.closest('a'); if (
 
 (async function start() {
   render();
-  await tick();
+  const list = fetch('/services.json').then(r => r.json()).then(j => { SERVICES = j; }).catch(() => {});
+  await Promise.all([tick(), list]);
+  render();
   openHash();
   setInterval(() => { if (!document.hidden) tick(); }, REFRESH_S * 1000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
   try {
-    const [s, conf] = await Promise.all(['/services.json', '/api/home.json'].map(u => fetch(u).then(r => r.json()).catch(() => ({}))));
+    const s = SERVICES || {}, conf = await fetch('/api/home.json').then(r => r.json()).catch(() => ({}));
     $('links').innerHTML = [{ name: 'Grafana', href: GRAFANA }].concat((s.links || []).filter(l => !/\{healthchecks\}/.test(l.href) || conf.healthchecks))
       .map(l => '<a class="btn" href="' + esc(l.href.replace('{healthchecks}', conf.healthchecks || '')) + '" target="_blank" rel="noopener">' + esc(l.name) + '<span class="visually-hidden"> (opens in a new tab)</span></a>').join('');
   } catch (_) { /* the links are extra */ }

@@ -17,15 +17,14 @@ globalThis.Health = (() => {
   // The jobs that leave a timestamp: name, metric, how old it may get, and for
   // some a success metric. Every job "A job stopped running" alerts on
   // (rules.yml, hl-job-stale) is here with the alert's own limit; the tests
-  // keep the two equal. Offsite backup, Photo sync and Architecture map have
-  // alerts of their own, or none, so their limits are set here.
+  // keep the two equal. Offsite backup and Photo sync have alerts of
+  // their own, or none, so their limits are set here.
   const JOBS = [
     ['Auto-deploy', 'homelab_auto_deploy_timestamp_seconds', H / 2],
     ['Offsite backup', 'homelab_offsite_timestamp_seconds', 30 * H, 'homelab_offsite_success'],
     ['Photo sync', 'homelab_photos_timestamp_seconds', 2 * D, 'homelab_photos_success'],
     ['Photo previews', 'homelab_photos_previews_timestamp_seconds', 3 * D, 'homelab_photos_previews_success'],
     ['Repo sync', 'homelab_repo_sync_timestamp_seconds', 26 * H, 'homelab_repo_sync_success'],
-    ['Architecture map', 'homelab_fleet_map_timestamp_seconds', 30 * H, 'homelab_fleet_map_success'],
     ['TV guide', 'homelab_epg_guide_timestamp_seconds', 30 * H],
     ['TV channel list', 'homelab_epg_playlist_timestamp_seconds', 30 * H],
     ['Drive health', 'homelab_smart_check_timestamp_seconds', 36 * H],
@@ -34,7 +33,7 @@ globalThis.Health = (() => {
     ['Disk guard', 'homelab_disk_guard_timestamp_seconds', 45 * 60],
   ];
   // Repo sync stamps every run. Offsite and the photo jobs keep the time of the
-  // last run that worked. A failed map run leaves no time at all.
+  // last run that worked, and have none until there is one.
   const STAMPS_FAILURES = new Set(['Repo sync']);
   // Probes that are not a tile on the home page.
   const NAMES = {

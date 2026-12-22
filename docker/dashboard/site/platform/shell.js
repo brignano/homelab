@@ -1,5 +1,5 @@
-// The platform shell's behaviour (homelab#461), shared by Home, Work, Ideas,
-// Architecture and Status. The header, rail, search box and Apps popover are
+// The platform shell's behaviour (homelab#461), shared by Home, Work, Ideas
+// and Status. The header, rail, search box and Apps popover are
 // static markup in each page (tests/shell.test.mjs keeps them identical); this
 // file brings them to life and nothing else:
 //   - marks the rail's current page from the URL
@@ -80,7 +80,7 @@
   addEventListener('pageshow', (e) => { if (e.persisted) resync(); });
   addEventListener('storage', (e) => { if (e.key === KEY) setSidebar(saved()); if (e.key === THEME_KEY) resyncTheme(); });
 
-  // The theme menu (homelab#486): the same markup on all five pages, a
+  // The theme menu (homelab#486): the same markup on all four pages, a
   // design .popover holding a .menu of menuitemradio. role="menu" promises
   // arrow keys, Home/End and focus moving into the menu on open, so this
   // does all three. The button's icon is the choice, not the resolved theme:
@@ -181,7 +181,7 @@
   }
   if (list) {
     fetch('/services.json').then((r) => r.json()).then((j) => {
-      // Everything on the box that is not one of the five pages.
+      // Everything on the box that is not one of the four pages.
       tiles = j.sections.flatMap((s) => s.tiles).filter((t) => !/^https:\/\/\{domain\}(\/|$)/.test(t.href));
       drawApps();
     }).catch(() => { list.innerHTML = '<li>The app list did not load.</li>'; });

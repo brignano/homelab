@@ -54,6 +54,20 @@ to 1 and run `sysctl -p /etc/sysctl.d/90-ipv6.conf`.
 
 ---
 
+## 2026-12-22 — The Architecture page is gone
+
+**Goal:** one less site inside the site (#528, ADR 0008).
+
+**Steps:**
+1. Architecture is out of the menu, tabs, search and Home. `/architecture/` and `/map` end at https://architecture.brignano.io.
+2. Status draws how the homelab fits together from `services.json` and the live checks.
+3. `scripts/fleet-map.sh` and its cron job are retired. On CT 100, take its line out of root's crontab: `install-cron.sh` never removes one.
+
+**Notes / next steps:**
+- Caddy still mounts `/var/lib/homelab/fleet-map/www`. The mount, its routes and the folder go with the next proxy change (#524).
+
+---
+
 ## 2026-12-22 — New Status page
 
 **Goal:** Status says in one line whether everything works, and what to do when it doesn't (#526).

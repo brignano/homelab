@@ -18,7 +18,6 @@ const PAGES = {
   'dashboard/site/index.html': '/',
   'work/site/index.html': '/work/',
   'ideas/site/index.html': '/ideas/',
-  'dashboard/site/architecture/index.html': '/architecture/',
   'dashboard/site/status/index.html': '/status/',
 };
 // The Caddyfile routes that serve scripts (docker/proxy/Caddyfile).

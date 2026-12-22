@@ -62,7 +62,7 @@ body { font-family: var(--sans); -webkit-font-smoothing: antialiased; }
 /* The page you're on is filled in, on a phone's tabs and on the rail. */
 .platform-shell .app-sidebar a[aria-current="page"] { background-color: var(--action); color: var(--on-action); }
 
-/* Phone: the same <nav> is five tabs along the bottom, always there
+/* Phone: the same <nav> is four tabs along the bottom, always there
    (homelab#523), instead of a list behind the page's name. */
 @container app-shell (width < 48rem) {
   .platform-shell .app-shell-grid {
@@ -79,7 +79,7 @@ body { font-family: var(--sans); -webkit-font-smoothing: antialiased; }
     border-block-start: 1px solid var(--line);
     background-color: var(--card);
   }
-  .platform-shell .app-sidebar ul { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; }
+  .platform-shell .app-sidebar ul { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; }
   .platform-shell .app-sidebar a {
     flex-direction: column;
     justify-content: center;
