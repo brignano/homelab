@@ -17,7 +17,7 @@ const ago = n => n === 0 ? 'today' : n + 'd';
 // ── GitHub ──────────────────────────────────────────────────────────────────
 
 async function gql(query, variables) {
-  const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query, variables }) });
+  const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query, variables }), signal: AbortSignal.timeout(20000) });
   let body = null;
   try { body = await r.json(); } catch (_) {}
   if (r.status === 401) throw new Error('GitHub refused the token (401). Check READ_GITHUB_TOKEN in docker/proxy/.env, then recreate caddy.');
@@ -230,13 +230,17 @@ function question(it) {
   const flat = s => s.replace(/\s+/g, ' ').trim();
   const said = it.last && !(it.last.author && BOT_LOGIN.test(it.last.author.login)) ? it.last.bodyText.replace(/\r\n?/g, '\n').trim() : '';
   const approving = said.match(/What you.re approving:\s*([^\n]+)/i);
-  if (approving) return lead(flat(approving[1])).replace(/^./, c => c.toUpperCase());
+  // "Merging this one pull request." says nothing: what changed does.
+  if (approving && /^merging this (?:one )?(?:pull request|PR)\b/i.test(approving[1])) {
+    const changed = said.match(/What changed:\s*([^\n]+)/i);
+    if (changed) return lead(flat(changed[1]));
+  } else if (approving) return lead(flat(approving[1])).replace(/^./, c => c.toUpperCase());
   if (said && !/^(Reviewer|Claimed|Head|Merged|Ready to merge)\b/i.test(said)) return lead(flat(said));
   const body = it.body.replace(/\r\n?/g, '\n');
   const text = section(body, 'Problem') || section(body, 'What changed') || body;
   // The first paragraph that is words, not a heading, a table, a picture or
   // the lines that say who asked and what it closes.
-  const para = text.split(/\n\s*\n/).filter(p => !/^\s*(#|\||```|<!--(?![\s\S]*-->\s*\S))/.test(p))
+  const para = text.split(/\n\s*\n/).filter(p => !/^\s*(#|\||```|---|<!--(?![\s\S]*-->\s*\S))/.test(p))
     .map(p => flat(unmark(p)).replace(/^(?:(?:Closes|Fixes|Part of|Blocked by|Refs?)\s+\S*#\d+[.,]?\s*)+/i, '')).map(p => p.replace(/^\([^)]*\)[.,]?\s*/, '')).find(p => p.length > 15 && !/^_?Requested by\b/i.test(p));
   return para ? lead(para) : 'No description yet. Look first.';
 }

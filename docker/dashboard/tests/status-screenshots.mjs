@@ -28,6 +28,7 @@ for (const [width, height, scheme] of ctxs) {
   const expect = (ok, msg) => { if (!ok) { failed++; console.error(`FAIL ${width}/${scheme}/${mode}: ${msg}`); } };
   await page.route('**/*', route => {
     const url = new URL(route.request().url()), p = url.pathname;
+    if (mode === 'hang' && p.startsWith('/api/')) return;
     if (p.startsWith('/api/prom')) {
       if (mode === 'dead') return route.fulfill({ status: 502, body: '' });
       const now = Date.now() / 1000;
@@ -101,6 +102,12 @@ for (const [width, height, scheme] of ctxs) {
   await page.click('#refresh');
   await page.waitForFunction(() => document.getElementById('verdict').textContent !== 'Everything is working.');
   expect(await h1() === 'Can’t read the checks.', 'an old reading passes for a new one');
+  // Reopened hours later while nothing answers: old news is not good news.
+  await go('good');
+  mode = 'hang';
+  await page.evaluate(() => { const real = Date.now; Date.now = () => real() + 8 * 3600000; document.dispatchEvent(new Event('visibilitychange')); });
+  await page.waitForTimeout(150);
+  expect(await h1() === 'Checking…' && !/Everything is working|caught up|(Nothing|things?) needs? you\./.test(await page.textContent('main')), 'hours old and still good news: ' + await page.textContent('#sub'));
   await go('dead');
   expect(await h1() === 'Can’t read the checks.' && await page.isHidden('#body'), 'no Prometheus: ' + await h1());
   await shot('dead'); await fits();

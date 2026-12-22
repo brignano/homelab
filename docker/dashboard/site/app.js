@@ -24,7 +24,9 @@ const OUT = '<span class="visually-hidden"> (opens in a new tab)</span>';
 
 let health = null, healthErr = null, services = null;
 let work = null, workErr = null, workAt = 0, ideas = null;
-let fresh = false;              // GitHub answered, and the last read worked
+let workOk = false;             // the last read of GitHub worked
+// Trusted only while it is recent: a phone reopened hours later starts from old.
+const fresh = () => workOk && Date.now() - workAt < 2 * WORK_S * 1000;
 const clock = t => new Date(t).toLocaleString([], new Date(t).toDateString() === new Date().toDateString() ? { hour: 'numeric', minute: '2-digit' } : { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
 // Redraw only on a change, and keep the keyboard where it was.
@@ -49,7 +51,7 @@ function renderYou() {
   $('yousum').hidden = false;
   // An empty list only means something when it was just read.
   $('yousum').textContent = !work ? (workErr ? 'Can’t read GitHub, so this list is missing. ' + workErr : 'Reading GitHub…')
-    : fresh ? (list.length ? 'Tap an answer to copy it, then paste it to Claude.' : 'You’re caught up.')
+    : fresh() ? (list.length ? 'Tap an answer to copy it, then paste it to Claude.' : 'You’re caught up.')
     : (workErr ? 'Can’t read GitHub. ' : 'Reading GitHub… ') + (list.length ? 'This list is from ' + clock(workAt) + '.' : 'Nothing was waiting at ' + clock(workAt) + '.');
   put('you', list.slice(0, ASKS_SHOWN).map(it => {
     it.link = it.askUrl || it.url;
@@ -63,13 +65,14 @@ function renderYou() {
 const verdict = t => { if ($('verdict').textContent !== t) $('verdict').textContent = t; };
 function renderHero() {
   put('rack', Health.rack(health));
+  const from = health ? 'The blocks are from ' + clock(health.at * 1000) + '. ' : '';
   if (healthErr) {
     verdict('Can’t read the checks.');
-    put('sub', health ? 'The blocks are from ' + clock(health.at * 1000) + '. Your apps may be fine: this page just can’t see them.' : 'Your apps may be fine: this page just can’t see them.');
-  }
-  if (!health || healthErr) return;
+    put('sub', from + 'Your apps may be fine: this page just can’t see them.');
+  } else if (health && Health.old(health)) { verdict('Checking…'); put('sub', from); }
+  if (!health || healthErr || Health.old(health)) return;
   verdict(Health.headline(health));
-  const n = work && fresh ? work.filter(d => d.s === 'you').length : null;
+  const n = work && fresh() ? work.filter(d => d.s === 'you').length : null;
   const wrong = !health.internet || Health.bad(health).length || Health.lateJobs(health).length;
   const o = health.offsite;
   put('sub', [wrong ? '<a href="/status/">See what to do</a>.' : '',
@@ -119,7 +122,7 @@ async function loadHealth() {
   render();
 }
 async function loadWork() {
-  try { const c = await WorkData.fetchWork(); setWork(c); workErr = null; fresh = true; store.set('work.cache.v1', c); } catch (e) { workErr = e.message; fresh = false; }
+  try { const c = await WorkData.fetchWork(); setWork(c); workErr = null; workOk = true; store.set('work.cache.v1', c); } catch (e) { workErr = e.message; workOk = false; }
   render();
 }
 async function loadIdeas() {
@@ -152,7 +155,7 @@ $('you').addEventListener('click', async e => {
   fetch('/services.json').then(r => r.json()).then(j => { services = j; render(); }).catch(() => {});
   let asked = 0;
   const work5 = () => { asked = Date.now(); loadWork(); loadIdeas(); };
-  const due = () => { if (document.hidden) return; loadHealth(); if (Date.now() - asked >= WORK_S * 1000 - 5000) work5(); };
+  const due = () => { if (document.hidden) return; render(); loadHealth(); if (Date.now() - asked >= WORK_S * 1000 - 5000) work5(); };
   due();
   setInterval(due, HEALTH_S * 1000);
   document.addEventListener('visibilitychange', due);

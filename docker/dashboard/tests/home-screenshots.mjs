@@ -70,6 +70,7 @@ await Promise.all([0, 1].map(async half => {
     const expect = (ok, msg) => { if (!ok) { failed++; console.error(`FAIL ${width}/${scheme}/${mode}: ${msg}`); } };
     await page.route('**/*', route => {
       const url = new URL(route.request().url()), p = url.pathname;
+      if (mode === 'hang' && p.startsWith('/api/')) return;
       const json = o => route.fulfill({ contentType: 'application/json', body: JSON.stringify(o) });
       if (p.startsWith('/api/prom')) return mode === 'dead' ? route.fulfill({ status: 502, body: '' }) : json({ status: 'success', data: { result: answer(url.searchParams.get('query'), mode) } });
       if (p === '/api/graphql') return mode === 'dead' ? route.fulfill({ status: 502, body: '' }) : json(github(route.request().postData(), mode === 'quiet'));
@@ -131,6 +132,12 @@ await Promise.all([0, 1].map(async half => {
     await stale('in place');
     await page.reload();
     await stale('after a reload');
+    // Reopened hours later while nothing answers: old news is not good news.
+    await go('good');
+    mode = 'hang';
+    await page.evaluate(() => { const real = Date.now; Date.now = () => real() + 8 * 3600000; document.dispatchEvent(new Event('visibilitychange')); });
+    await page.waitForTimeout(150);
+    expect(await text('#verdict') === 'Checking…' && !/Everything is working|caught up|(Nothing|things?) needs? you\./.test(await page.textContent('main')), 'hours old and still good news: ' + await page.textContent('#sub'));
     await go('dead');
     expect(await text('#verdict') === 'Can’t read the checks.', 'dead: ' + await text('#verdict'));
     expect(/Can’t read GitHub/.test(await text('#yousum')) && !/caught up/.test(await text('main')), 'says he is caught up without knowing');
