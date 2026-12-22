@@ -165,7 +165,7 @@ scrape_configs:
   # goes around Caddy, so a caddy left on a stale config answered `ha.` with 502
   # while it stayed green. Its own job because the module differs (it sends
   # `Host: ha.caddy`, see blackbox/blackbox.yml), and its own alert rule
-  # (hl-ha-route-down) because that rule stands down while HA itself is
+  # (hl-probe-down) because that rule stands down while HA itself is
   # failing: HA down is one page, not two.
   - job_name: blackbox-ha-caddy
     metrics_path: /probe
@@ -184,12 +184,12 @@ scrape_configs:
       - target_label: __address__
         replacement: blackbox-exporter:9115
 
-  # brignano.io, the public site, which lives on Vercel and not on this box.
-  # Its own job because the module differs (real TLS, out through the house's
-  # internet, see blackbox/blackbox.yml) and because it wants its own alert
+  # Every public site. None of them runs on this box (Vercel and Cloudflare).
+  # Their own job because the module differs (real TLS, out through the house's
+  # internet, see blackbox/blackbox.yml) and because they want their own alert
   # rule (hl-site-down): that rule stands down while the house itself has no
-  # internet, which hl-probe-down has no reason to know about. A 7-day weekly
-  # check reads GitHub; this is what notices the site is down on a Tuesday.
+  # internet, which hl-probe-down has no reason to know about. A new public site
+  # is one more entry here. Never add one that asks for a login.
   - job_name: blackbox-public
     metrics_path: /probe
     params:
@@ -199,6 +199,58 @@ scrape_configs:
           - https://brignano.io/
         labels:
           service: brignano.io
+      - targets:
+          - https://architecture.brignano.io/
+        labels:
+          service: architecture.brignano.io
+      - targets:
+          - https://breakeven.brignano.io/
+        labels:
+          service: breakeven.brignano.io
+      - targets:
+          - https://design.brignano.io/
+        labels:
+          service: design.brignano.io
+      - targets:
+          - https://driftwood.brignano.io/
+        labels:
+          service: driftwood.brignano.io
+      - targets:
+          - https://guidebook.brignano.io/
+        labels:
+          service: guidebook.brignano.io
+      - targets:
+          - https://hoststats.brignano.io/
+        labels:
+          service: hoststats.brignano.io
+      - targets:
+          - https://sites.brignano.io/
+        labels:
+          service: sites.brignano.io
+      - targets:
+          - https://standby.brignano.io/
+        labels:
+          service: standby.brignano.io
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox-exporter:9115
+
+  # The home page asked for by its real name, for its certificate's expiry date
+  # (hl-cert-expiring). Its own job, so a name the container cannot reach does
+  # not count as Caddy being down; http://caddy/health above answers that.
+  - job_name: blackbox-cert
+    metrics_path: /probe
+    params:
+      module: [http_2xx_public]
+    static_configs:
+      - targets:
+          - https://home.brignano.io/
+        labels:
+          service: homelab
     relabel_configs:
       - source_labels: [__address__]
         target_label: __param_target

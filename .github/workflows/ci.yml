@@ -185,6 +185,7 @@ jobs:
           ./scripts/test-auto-deploy.sh
           ./scripts/test-autoheal.sh
           ./scripts/test-stack-drift.sh
+          ./scripts/test-repo-sync-report.sh
           ./scripts/test-fleet-map.sh
           ./scripts/test-look.sh
 

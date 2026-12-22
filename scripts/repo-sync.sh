@@ -320,6 +320,9 @@ AUTOPULL="${HL_AUTOPULL:-yes}"
 # only forward. Degrades to a no-op on an unwritable path, the same discipline
 # metrics.sh uses: failing to record a digest must never fail the sync.
 DIGEST_LOG="${HL_DIGEST_LOG:-/var/lib/homelab/image-digests.log}"
+# What the last report said was waiting on a person, and when. See "Say what is
+# waiting on a person once" below.
+STANDING_FILE="${HL_STANDING_FILE:-/var/lib/homelab/repo-sync-standing}"
 
 # What each tag USED BY a running container resolves to right now. Compared
 # either side of the pull: the container keeps running the old image until it is
@@ -720,15 +723,14 @@ homelab_stack_running{$(metric_kv stack "$stack")} 1"
   #
   # Checked before the report-only list so the series always carries
   # `waiting_on`, which is what hl-stack-drift leaves out: nobody can deploy
-  # this stack yet, and the report below already says so every night. Once the
+  # this stack yet. The drift dashboard shows it as waiting. Once the
   # network exists the label goes, and the alert is back.
   nets=$(missing_networks "$stack")
   if [ -n "$nets" ]; then
     record_drift "$stack" "$basis" "$drift" "${nets%%_*}"
-    MANUAL="$MANUAL
-  $stack ($basis, $age) — needs network ${nets% }; bring up docker/${nets%%_*} first"
-    MANUAL_CMDS="$MANUAL_CMDS
-$cmd"
+    # To the log, not the channel: nobody can act on it until the other stack
+    # is switched on, and saying so nightly kept this report amber for weeks.
+    echo "repo-sync: $stack ($basis, $age) waits for docker/${nets%%_*} (network ${nets% })"
     continue
   fi
 
@@ -1188,6 +1190,22 @@ trim_blank_lines() {
     }'
 }
 
+# Say what is waiting on a person once, not every night. Old images and a stack
+# that needs a hand keep until tomorrow, and repeating them nightly kept 35
+# reports in a row amber (#512). They are posted again when the list changes,
+# and once a week as a reminder. Until then they are in this log and on the
+# dashboards, and hl-stack-drift still speaks for a merged change after 48h.
+STANDING_KEY=""
+if [ -n "$MANUAL$STALE$STALE_PINNED" ]; then
+  STANDING_KEY=$(standing_key "$MANUAL
+$STALE
+$STALE_PINNED")
+  if standing_unchanged "$STANDING_FILE" "$STANDING_KEY" "$(date +%s)"; then
+    echo "repo-sync: still waiting, already reported:$MANUAL$STALE$STALE_PINNED"
+    MANUAL=""; MANUAL_CMDS=""; STALE=""; STALE_CMDS=""; STALE_PINNED=""
+  fi
+fi
+
 # The headline: what this run did, in one line, before any detail. Written as
 # facts joined by `·` rather than a sentence, because it is read at a glance in
 # a channel list.
@@ -1391,6 +1409,12 @@ curl -fsS -m 20 --retry 3 --retry-delay 5 \
   -H 'Content-Type: application/json' \
   -d "{\"embeds\":[{\"title\":\"$(json_escape_line "$TITLE")\",\"description\":\"$(json_escape "$MSG")\",\"color\":$COLOR}]}" \
   "$WEBHOOK" >/dev/null
+
+# Only after it was delivered, so a failed post is said again tomorrow. With the
+# standing items held back above there is nothing new to remember.
+if [ -n "$MANUAL$STALE$STALE_PINNED" ]; then
+  standing_save "$STANDING_FILE" "$STANDING_KEY" "$(date +%s)"
+fi
 
 # Exit non-zero if anything actually went wrong, so cron surfaces it even when
 # Discord is unreachable. A stack merely *needing* a human is not an error, and

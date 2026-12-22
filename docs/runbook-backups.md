@@ -228,7 +228,7 @@ env -i /usr/local/bin/hl-vzdump-hook temp && curl -s localhost:9100/metrics | gr
 ```
 
 `hl-smart-hot` reads this and fires on the hour's average above 55C;
-`hl-drive-temp-stale` fires if it stops for an hour. During a long download
+`hl-job-stale` fires if it stops for an hour. During a long download
 backlog, silence `Drive running hot` in Grafana rather than raise the
 threshold.
 

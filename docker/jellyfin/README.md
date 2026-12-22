@@ -132,7 +132,7 @@ sync, it writes a JPEG of every HEIC to `/media/photos/icloud-previews/<YYYY>/<M
   of ~6,500 photos may take a few nights.
 - **`icloud-hidden` is never read or written.**
 - **Failure** warns `#alerts` as `hl-photos-previews-failed`, and a job that
-  stops running (no success for 3 days) as `hl-photos-previews-stale`. There is
+  stops running (no success for 3 days) as `hl-job-stale`. There is
   deliberately no Healthchecks dead man's switch: an unarmed one pages as
   `hl-hc-ping-failing`, and these previews are rebuildable.
 

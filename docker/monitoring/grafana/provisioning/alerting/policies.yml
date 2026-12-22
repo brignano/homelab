@@ -21,7 +21,7 @@ apiVersion: 1
 # So group on `instance` too. Every rule in rules.yml is per-target — a probe
 # URL, a scrape target, a mountpoint's host — so this gives each failing thing
 # its own message on its own schedule. Caddy going down says so once and repeats
-# every 4h (daily for a warning); it no longer gets re-announced because Ollama blinked.
+# daily; it no longer gets re-announced because Ollama blinked.
 #
 # The trade is real and deliberate: five endpoints down is now five messages
 # rather than one. That is the right way round. A message that names one thing
@@ -41,6 +41,12 @@ policies:
     # arriving faster than this, something is flapping — run
     # scripts/probe-status.sh on the box to find out what.
     repeat_interval: 4h
+    # Three severities (decisions/0006):
+    #   critical  #urgent, with a mention so a phone buzzes. Every 4h until fixed.
+    #   warning   #alerts, once a day.
+    #   info      nothing is sent. Visible in Grafana while it fires.
+    # A rule with no label falls through to #alerts every 4h.
+    #
     # Warnings repeat once a day, not every 4h. A nearly full disk or an iCloud
     # sign-in is a job for whenever, and the sixth copy that day only teaches
     # you to skim past the channel a critical arrives in. The first message is
@@ -49,7 +55,26 @@ policies:
     # Matched on `warning` rather than on "not critical", so a rule that forgets
     # its severity label keeps the louder 4h default above.
     routes:
+      # Grouped by rule alone: when one cause takes several public sites down,
+      # that is one buzz naming all of them.
+      - receiver: homelab-urgent
+        object_matchers: [["severity", "=", "critical"]]
+        group_by: ["alertname"]
+        repeat_interval: 4h
+      - receiver: homelab
+        object_matchers: [["severity", "=", "info"]]
+        group_by: ["alertname", "instance"]
+        mute_time_intervals: ["always"]
       - receiver: homelab
         object_matchers: [["severity", "=", "warning"]]
         group_by: ["alertname", "instance"]
         repeat_interval: 24h
+
+# Every minute of every day, for severity=info above.
+muteTimes:
+  - orgId: 1
+    name: always
+    time_intervals:
+      - times:
+          - start_time: "00:00"
+            end_time: "24:00"

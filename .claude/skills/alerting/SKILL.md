@@ -18,9 +18,13 @@ that pings Healthchecks.io from cron, so *silence* is the signal. See
 - `#alerts` in Discord is fed by **webhooks only** (Grafana + Healthchecks),
   never by a bot — a bot would reintroduce the
   dependency the design removes.
-- **`severity` decides how often an unfixed alert repeats** (`policies.yml`):
-  `warning` daily, `critical` and anything unlabelled every 4h. Use `critical`
-  only when waiting a day costs something.
+- **`severity` decides where an alert goes** (`policies.yml`, ADR 0006):
+  `critical` to `#urgent` with a mention, every 4h; `warning` to `#alerts`,
+  daily; `info` is muted, for things that fixed themselves or cannot be
+  delivered. Use `critical` only when data or space is at risk right now, or a
+  public site is down. 16 criticals in one channel meant nothing stood out.
+- **A new scheduled job is a branch in `hl-job-stale`**, not a rule of its own.
+- **A new public site is a target in `blackbox-public`** (`prometheus.yml`).
 - **Discord is the only delivery path.** ntfy was removed once Discord covered
   the same ground; `DISCORD_ALERT_WEBHOOK` is therefore `:?required` in
   `docker/monitoring/docker-compose.yml` so the stack cannot start unable to
@@ -72,7 +76,7 @@ that pings Healthchecks.io from cron, so *silence* is the signal. See
   that service's own site block (see `ha.`), so no domain is committed and
   the probe tests the real route. A failure at either end already pages for
   itself, so the route alert stands down with `unless` while either one fails
-  (`hl-ha-route-down`).
+  (`hl-probe-down`).
 - **Group notifications by `instance`, not by `alertname` alone.** Grouping is
   what decides how loud `#alerts` is: a notification group is re-sent whenever
   its membership changes, throttled to `group_interval`, so coarse grouping

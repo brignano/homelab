@@ -101,8 +101,9 @@ homelab/
 
 `repo-sync.sh` pulls nightly, restarts any stack running older code than the
 tree, and **verifies each one came back** — a restart that is not checked is not
-self-healing, it is auto-breaking faster. It reports what it restarted, so
-`#alerts` doubles as a deployment log and silence means nothing changed.
+self-healing, it is auto-breaking faster. It reports what it restarted.
+What waits on a person is said once, then weekly, so silence means nothing
+changed.
 
 Install the schedule with `./scripts/install-cron.sh` — idempotent, and
 `--check` reports what is missing without changing anything. Each job it

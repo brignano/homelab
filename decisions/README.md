@@ -11,3 +11,4 @@ reasoning and the rejected alternatives live in the linked TSD in
 | [0003](0003-alexa-assist.md) | Ask Home Assistant's Claude-powered Assist through a private Alexa skill, via the secure gateway | [`tsd-alexa-assist.md`](../docs/design/tsd-alexa-assist.md) | #363 |
 | [0004](0004-sift-clip-review.md) | Brand the photo and clip review as Sift; one bar, a Filter sheet and select menus from the design system | [wireframe](https://claude.ai/artifact/T7ybSu1pAR4RkjL5qQDYzb) | #477 |
 | [0005](0005-fewer-reports.md) | Fewer reports: no daily digest, warnings repeat daily, one script that runs without asking | in the ADR | #506 |
+| [0006](0006-urgent-and-quiet-alerts.md) | Six urgent alerts in their own channel, the rest quiet, fewer rules | in the ADR | #512 |

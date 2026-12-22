@@ -94,6 +94,28 @@ json_escape_line() {
   printf '%s' "${1:-}" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g'
 }
 
+# standing_key <report sections>: what a report says is waiting, without the ages
+# that change every night ("caddy (image, 3d)" and "(image, 4d)" are the same
+# thing waiting).
+standing_key() {
+  printf '%s\n' "$1" | sed -e 's/([^)]*)//g' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' \
+    | grep -v '^$' | sort | cksum | cut -d' ' -f1
+}
+
+# standing_unchanged <file> <key> <now>: was exactly this reported in the last
+# week? 6.5 days, so a weekly reminder lands on the same nightly run.
+standing_unchanged() {
+  [ -f "$1" ] || return 1
+  read -r _sk _st < "$1" || return 1
+  case "$_st" in ''|*[!0-9]*) return 1 ;; esac
+  [ "$_sk" = "$2" ] && [ $(($3 - _st)) -lt 561600 ]
+}
+
+standing_save() { # <file> <key> <now>
+  mkdir -p "$(dirname "$1")" 2>/dev/null || true
+  printf '%s %s\n' "$2" "$3" > "$1" 2>/dev/null || true
+}
+
 # missing_networks <stack>: external networks the stack joins that do not exist
 # on this box. Compose will not create an external network, so `up -d` would
 # fail on it every time; it belongs to another stack that has to come up first

@@ -140,7 +140,7 @@ returns its memory when it exits.
 
 - If a batch fails, it is logged and its channels are left out of that night's
   guide.
-- If every batch fails, `guide.xml` is not touched, so `hl-epg-stale` fires.
+- If every batch fails, `guide.xml` is not touched, so `hl-job-stale` fires.
 - A lock file stops a second grab, scheduled or by hand, while one is running.
 
 It replaces the image's `pm2.config.js` with `bin/pm2.config.cjs`, which runs
@@ -164,8 +164,8 @@ exists. Scraping the listings sites twice a night is how you get blocked.
 | Signal | Where |
 |---|---|
 | Container stopped | `homelab_container_running{container="epg"}`, automatic from this compose file. **Required only once `docker/epg/.env` exists** (`SETUP_GATED_STACKS` in `heartbeat.sh`). |
-| Guide not updating | `homelab_epg_guide_timestamp_seconds`, guide.xml's mtime read from the host by `heartbeat.sh`. `hl-epg-stale` fires past 30h. Before the first grab finishes, the `.env`'s mtime stands in, so a grab that never worked still alerts. |
-| Channel list not updating | `homelab_epg_playlist_timestamp_seconds`, playlist.m3u's mtime. `hl-epg-playlist-stale` fires past 30h. `homelab_epg_playlist_channels` counts the channels in it. |
+| Guide not updating | `homelab_epg_guide_timestamp_seconds`, guide.xml's mtime read from the host by `heartbeat.sh`. `hl-job-stale` fires past 30h. Before the first grab finishes, the `.env`'s mtime stands in, so a grab that never worked still alerts. |
+| Channel list not updating | `homelab_epg_playlist_timestamp_seconds`, playlist.m3u's mtime. `hl-job-stale` fires past 30h. `homelab_epg_playlist_channels` counts the channels in it. |
 | Guide empty | `homelab_epg_guide_programmes`. The grabber skips channels that fail and still writes the file, so a broken scraper keeps the mtime fresh. `hl-epg-empty` fires when the count is 0 for 2h. A partial guide is normal and does not page. |
 
 The schedule runs inside the container (pm2), where cron and `install-cron.sh`
@@ -179,7 +179,7 @@ cannot see it. The file's age is its dead man's switch.
 | `up` fails: `set EPG_PLAYLISTS` | `.env` not created from `.env.example`. |
 | Log says `keeping the existing channel list` | A playlist URL did not answer at start. The previous list is used; recreate later to retry. |
 | Guide shows "no information" for some channels | No listings site covers them (see Coverage), or Jellyfin has not refreshed: *Scheduled Tasks → Refresh Guide*. |
-| `hl-epg-stale` | The grab is not finishing: `docker logs epg`, and whether the container is running. |
+| `hl-job-stale` | The grab is not finishing: `docker logs epg`, and whether the container is running. |
 | Log shows `JavaScript heap out of memory` inside a batch | Lower `EPG_BATCH` in `.env` (e.g. 15). Exit 134 is the heap limit, exit 137 the container's `mem_limit`, then `up -d --force-recreate`. |
 | `grab-all: another grab is running` | A grab is already going. A lock older than 12h is treated as left over and removed. |
 | `hl-epg-empty` | Every scraper failed: `docker logs epg` shows `ERR:` per channel. Usually a site change, which the next nightly image pull often fixes, or the box being blocked. |

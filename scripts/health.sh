@@ -32,6 +32,9 @@ GRAFANA_URL="${GRAFANA_URL:-http://localhost:3000}"
 # Same list, same reason as heartbeat.sh: Sablier scales kali to zero by
 # design, and cloudflared has never been deployed.
 OPTIONAL_CONTAINERS="${HL_OPTIONAL_CONTAINERS:-kali-linux cloudflared}"
+# Same list as heartbeat.sh: committed, but only expected to run once the
+# stack has its env file on this box.
+SETUP_GATED_STACKS="${HL_SETUP_GATED_STACKS:-jellyfin matterbridge downloads epg gateway}"
 # Grafana and Prometheus take a few seconds to answer after a restart, and
 # `docker restart grafana && ./scripts/health.sh` is the natural thing to type
 # after a deploy. Without this, that reads as "Grafana is dead". Refused
@@ -87,8 +90,14 @@ else
   running=$(docker ps --format '{{.Names}}')
   missing=""
   declared=0
+  parked=""
   for compose in "$REPO"/docker/*/docker-compose.yml; do
     [ -f "$compose" ] || continue
+    stack=$(basename "$(dirname "$compose")")
+    if in_words "$stack" "$SETUP_GATED_STACKS" && [ ! -f "$REPO/docker/$stack/.env" ]; then
+      parked="$parked $stack"
+      continue
+    fi
     # Parsed from the compose files rather than listed here, as heartbeat.sh
     # does, so a new service is checked the moment it is committed.
     for name in $(sed -n 's/^[[:space:]]*container_name:[[:space:]]*"\{0,1\}\([A-Za-z0-9_.-]\{1,\}\)"\{0,1\}[[:space:]]*$/\1/p' "$compose"); do
@@ -105,6 +114,7 @@ else
   else
     ok "all $declared declared containers running (optional: $OPTIONAL_CONTAINERS)"
   fi
+  [ -z "$parked" ] || ok "not set up on this box, so not expected:$parked"
 
   bad=$(docker ps -a --format '{{.Names}} {{.Status}}' \
         | grep -E '\(unhealthy\)|^[^ ]+ Restarting' || true)

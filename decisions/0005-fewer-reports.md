@@ -1,6 +1,6 @@
 # 0005: Fewer reports, fewer prompts
 
-**Status:** accepted, 2026-12-22 · **Issue:** #506
+**Status:** accepted, 2026-12-22 · **Issue:** #506 · **Changed by:** [0006](0006-urgent-and-quiet-alerts.md), which moves critical alerts to a second channel
 
 ## Decision
 

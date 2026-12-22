@@ -61,15 +61,9 @@ services:
       # External URL Grafana writes into every link it sends out — the "Open in
       # Grafana →" embed on a Discord alert, plus the silence and dashboard URLs.
       #
-      # This must be the REAL name, not the legacy `stats.home`. `.home` is not a
-      # real TLD: it resolves only through AdGuard's rewrite, which means only on
-      # a device using AdGuard as its resolver. An alert is read on a phone, and
-      # a phone on cellular has never heard of `stats.home` — the link dead-ends
-      # before it can reach Caddy's redirect to the real name. The wildcard
-      # `*.$HOMELAB_DOMAIN` record resolves from anywhere (the ADDRESS is private,
-      # so the link still only *opens* on the LAN or tailnet, which is the
-      # intended boundary — but off-tailnet it now fails as "can't connect to the
-      # lab" rather than as "no such host", and works the moment Tailscale is on).
+      # The real domain, so a link in an alert resolves from anywhere, a phone on
+      # cellular included. The ADDRESS is private, so it still only opens on the
+      # LAN or tailnet.
       #
       # https:// for the same reason: the real name has a genuine Let's Encrypt
       # certificate (DNS-01, see docker/proxy/Caddyfile), so there is no reason to
@@ -80,6 +74,8 @@ services:
       # reaches you, so an empty value means the stack comes up monitoring
       # nothing and saying nothing. Fail at `up` instead, where it is visible.
       DISCORD_ALERT_WEBHOOK: ${DISCORD_ALERT_WEBHOOK:?required}
+      # #urgent, for severity=critical. Unset, those alerts go to #alerts too.
+      DISCORD_URGENT_WEBHOOK: ${DISCORD_URGENT_WEBHOOK:-${DISCORD_ALERT_WEBHOOK}}
     volumes:
       - grafana_data:/var/lib/grafana
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
