@@ -10,11 +10,10 @@ for r in a b; do
 done
 cat > "$d/bin/npx" <<S
 #!/bin/sh
-# last --out-dir value
+echo "\$*" > "$d/args"
 while [ \$# -gt 0 ]; do [ "\$1" = --out-dir ] && out=\$2; shift; done
 [ -f "$d/npx-fails" ] && { echo boom; exit 3; }
-# a repo literally named "a" has something to draw; "b" does not
-case "\$out" in */b) exit 0;; esac
+echo '{}' > "\$out/snapshot.json"
 mkdir -p "\$out" && echo "<html><body>map \$(ls "$d/state/repos" | tr '\n' ' ')</body></html>" > "\$out/index.html"; echo "merged: 3 entities, 2 edges"
 S
 chmod +x "$d/bin/npx"
@@ -26,15 +25,18 @@ check() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; fails=$((fails
 out=$(sh "$here/fleet-map.sh" 2>&1); rc=$?
 check "run succeeds with one repo missing" "[ $rc -eq 0 ]"
 check "reports the skipped repo" "echo \"\$out\" | grep -q 'skipped.*missing'"
-check "publishes the combined map" "grep -q 'map a b' $d/state/www/current/all/index.html"
-check "publishes a per-repo map" "[ -s $d/state/www/current/a/index.html ]"
-check "landing links the repo with a map" "grep -q 'href=\"./a/\"' $d/state/www/current/index.html"
-check "landing says when a repo has nothing to draw" "grep -q 'nothing to draw yet' $d/state/www/current/index.html"
-check "diagram pages get a bar linking the other repos" "grep -q 'href=\"/map/a/\"' $d/state/www/current/all/index.html && grep -q 'href=\"/map/all/\"' $d/state/www/current/a/index.html"
+check "publishes the site at the root" "grep -q 'map a b' $d/state/www/current/index.html"
+check "asks for the site, grouped" "grep -q -- '--site --group-by tag:audience' $d/args"
+check "first run compares with nothing" "! grep -q -- '--previous' $d/args"
+check "draws without the ai-tools groups file" "[ ! -e $d/state/repos/driftwood.config.yaml ]"
 check "no Mermaid-only engine flag" "! grep -q 'engine mermaid' $here/fleet-map.sh"
 check "token never printed" "! echo \"\$out\" | grep -q secret-token"
 check "token not in .git/config" "! grep -rq secret-token $d/state/repos"
 check "metric success=1" "grep -q 'homelab_fleet_map_success 1' $d/prom/fleet_map.prom"
+
+sleep 1
+sh "$here/fleet-map.sh" >/dev/null 2>&1
+check "next run compares with the last map" "grep -q -- '--previous $d/state/www/current/snapshot.json' $d/args"
 
 first=$(readlink "$d/state/www/current"); sleep 1; touch "$d/npx-fails"
 out=$(sh "$here/fleet-map.sh" 2>&1); rc=$?

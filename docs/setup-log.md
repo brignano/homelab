@@ -54,6 +54,19 @@ to 1 and run `sysctl -p /etc/sysctl.d/90-ipv6.conf`.
 
 ---
 
+## 2026-12-22 — Architecture page on Driftwood 0.20.0
+
+**Goal:** the Architecture page shows Driftwood's current site, with full-screen pictures (#520).
+
+**Steps:**
+1. `scripts/fleet-map.sh` pins 0.20.0 and runs one `scan --site` instead of a scan per repo plus our own card list and link bar. Last night's `snapshot.json` goes in as `--previous`, so the page can say what changed.
+2. The page around the frame passes the theme in, keeps your place in the address (`#homelab/`), lets a full-screen picture cover the whole window, and opens links to other sites in a new tab.
+
+**Notes / next steps:**
+- After the merge, run `./scripts/fleet-map.sh` on CT 100 once, or wait for the nightly run. Until then the new page shows the old map, which still works.
+
+---
+
 ## 2026-12-22 — PostgreSQL removed (#514)
 
 **Goal:** One less thing to run, back up and be alerted about.
