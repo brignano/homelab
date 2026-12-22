@@ -10,7 +10,7 @@ apiVersion: 1
 #
 # Everything worth reading is in the rule's `summary` annotation. rules.yml
 # gives every rule one, written as a sentence with the value already in it
-# ("docker-lxc / is 87% full", "proxy is 774h behind the repo"), because that is
+# ("docker-lxc / is 87% full", "proxy has a merged change that has waited 774h to be deployed"), because that is
 # the line that decides whether you get up.
 #
 # Where the pieces land, which is not obvious
