@@ -252,7 +252,7 @@ jobs:
         # scripts.test.mjs fails when two scripts on one page declare the same
         # global (Home broke on a second `ago`, 2026-12-20).
         if: ${{ !cancelled() && steps.run.outputs.config == 'true' }}
-        run: node --test docker/dashboard/tests/shell.test.mjs docker/dashboard/tests/health.test.mjs docker/dashboard/tests/scripts.test.mjs
+        run: node --test docker/dashboard/tests/shell.test.mjs docker/dashboard/tests/health.test.mjs docker/dashboard/tests/scripts.test.mjs docker/work/tests/data.test.mjs
 
       - name: "dashboard: the generated palette still matches the vendored design tokens"
         # homepage-palette.css is generated from design-tokens.css, because

@@ -33,13 +33,13 @@ function duration(s) {
 
 // ── The box's numbers ───────────────────────────────────────────────────────
 async function prom(query) {
-  const r = await fetch('/api/prom/api/v1/query?query=' + encodeURIComponent(query));
+  const r = await fetch('/api/prom/api/v1/query?query=' + encodeURIComponent(query), { signal: AbortSignal.timeout(15000) });
   if (!r.ok) throw new Error('Prometheus answered ' + r.status);
   return (await r.json()).data.result.map(x => ({ m: x.metric, v: +x.value[1] }));
 }
 async function promRange(query, seconds, step) {
   const end = Math.floor(Date.now() / 1000);
-  const r = await fetch('/api/prom/api/v1/query_range?query=' + encodeURIComponent(query) + '&start=' + (end - seconds) + '&end=' + end + '&step=' + step);
+  const r = await fetch('/api/prom/api/v1/query_range?query=' + encodeURIComponent(query) + '&start=' + (end - seconds) + '&end=' + end + '&step=' + step, { signal: AbortSignal.timeout(15000) });
   if (!r.ok) throw new Error('Prometheus answered ' + r.status);
   const j = await r.json();
   const s = j.data.result[0];
@@ -209,7 +209,7 @@ function renderTrouble() {
     const text = x.text || (many && x.href ? 'More than one site is down, so it’s probably the host or the network, not this site.' : advice(x));
     const ask = x.kind === 'job' ? 'The homelab job "' + x.name + '" ' + (x.state === 'late' ? 'is late' : 'failed') + '. Find out why and fix it.' : x.name + ' is down. Find out why and fix it.';
     const mins = since[x.probe] ? 'Down for ' + downFor(since[x.probe]) : x.note;
-    return '<li class="ask"><small>' + esc(say(mins || 'Down')) + '</small><h3>' + esc(x.name) + (x.kind === 'job' ? '' : ' isn’t answering') + '</h3><p>' + esc(text) + '</p><div class="acts">'
+    return '<li class="ask bad"><small>' + esc(say(mins || 'Down')) + '</small><h3>' + esc(x.name) + (x.kind === 'job' ? '' : ' isn’t answering') + '</h3><p>' + esc(text) + '</p><div class="acts">'
       + '<button type="button" class="btn btn-primary" data-copy="' + esc(ask) + '">Copy for Claude</button>'
       + (x.href ? '<a class="btn" href="' + esc(x.href) + '" target="_blank" rel="noopener">Open the site<span class="visually-hidden"> (opens in a new tab)</span></a>' : '') + '</div></li>';
   }).join(''));
@@ -307,9 +307,16 @@ function renderClaude() {
 // Only on a change: the headline is read out by screen readers.
 const verdict = t => { if ($('verdict').textContent !== t) $('verdict').textContent = t; };
 function render() {
-  if (health) {
+  // An old "Everything is working." would hide that nobody is looking.
+  if (health && err) {
+    verdict('Can’t read the checks.');
+    $('sub').textContent = 'This page is from ' + new Date(health.at * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '. Your apps may be fine: this page just can’t see them.';
+  } else if (health && Health.old(health)) {
+    verdict('Checking…');
+    $('sub').textContent = 'This page is from ' + new Date(health.at * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '.';
+  } else if (health) {
     verdict(Health.headline(health));
-    $('sub').textContent = 'Checked ' + new Date(health.at * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + (err ? '. Couldn’t refresh since.' : ', again every ' + REFRESH_S + ' seconds.');
+    $('sub').textContent = 'Checked ' + new Date(health.at * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + ', again every ' + REFRESH_S + ' seconds.';
   } else if (err) {
     verdict('Can’t read the checks.');
     $('sub').textContent = err.message + '. Your apps may be fine: this page just can’t see them.';
@@ -391,7 +398,7 @@ $('rack').addEventListener('click', e => { const a = e.target.closest('a'); if (
   render();
   openHash();
   setInterval(() => { if (!document.hidden) tick(); }, REFRESH_S * 1000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { render(); tick(); } });
   try {
     const s = SERVICES || {}, conf = await fetch('/api/home.json').then(r => r.json()).catch(() => ({}));
     $('links').innerHTML = [{ name: 'Grafana', href: GRAFANA }].concat((s.links || []).filter(l => !/\{healthchecks\}/.test(l.href) || conf.healthchecks))

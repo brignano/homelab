@@ -54,11 +54,11 @@ because the rail takes 15rem of a desktop. Ideas links to
 ## What it shows
 
 Status follows the fleet standard's table ("Status, priority and blocked" in
-brignano/ai-tools `fleet/README.md`), computed from labels in `site/data.js` (shared with the home page, which loads it as `/work-data.js` so its totals count the same way; `site/app.js` draws the page):
+brignano/ai-tools `fleet/README.md`), computed from labels in `site/data.js` (shared with the home page, which loads it as `/work-data.js` so its lists follow the same rules; `site/app.js` draws the page):
 
 | Labels | Section | Pill |
 |---|---|---|
-| `needs:anthony` | Waiting on you | Needs you, or Ready to merge for a PR with green checks |
+| `needs:anthony` | Waiting on you | Needs you, or Ready to merge for a PR with green checks. On a PR that closes listed issues, one of their rows carries it, once |
 | `agent:working` + an open PR that closes it | In progress | In review, or Checks failing |
 | `agent:working`, no PR | In progress | Building, or Stalled after 24h with no activity |
 | open PR, not held | In progress | In review / Draft / Checks failing |
@@ -98,8 +98,7 @@ Ideas page shares it, so this route can read that repo on the LAN and tailnet.
    ```sh
    hl-ssh -t "cd /root/homelab && claude '/deploy proxy'"
    ```
-   The home page's tiles and totals need nothing more: Caddy serves them
-   from the repo.
+   The home page needs nothing more: Caddy serves it from the repo.
 
 When a repo joins the fleet, add it to the token too (GitHub settings, the same
 token, Repository access). `board.yml` alone is not enough: the page lists the
@@ -129,5 +128,6 @@ writes phone and desktop screenshots.
 
 ## Linking to one status
 
-`https://<domain>/work/#you` (or `#doing`, `#next`, `#held`) opens the page on
-that status across every repo. The home page's totals link this way.
+`https://<domain>/work/?status=you` (or `doing`, `next`, `held`) opens the page on
+that status across every repo. The home page's "All" links do this. The older
+`/work/#you` form still works.

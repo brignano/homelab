@@ -1,12 +1,11 @@
 # dashboard — the home page
 
 The landing page at the **bare** `$HOMELAB_DOMAIN`, the parent of every service
-name, so it is the one URL that does not have to be remembered. Built to show
-people what the box runs (homelab#395): a page header like every other page and
-three numbers (services up with a health bar naming what's down, uptime,
-containers), one summary card per page of the platform (Work, Ideas,
-Status), the box's stats with tap-for-details, and every app
-with a live Up/Down.
+name, so it is the one URL that does not have to be remembered. It answers
+three questions (homelab#395): is everything working (one sentence over three
+rows of blocks, the same as Status), what needs me (each with an answer to copy
+for Claude), and where is the app I came for. Under those: what's being built,
+and the ideas ready to move. The box's own numbers live on Status.
 
 **It is also the platform's front door and shell (homelab#461).** All four
 first-party pages live on this origin, in the design system's platform shell
@@ -38,13 +37,14 @@ look could only be changed by overriding its markup, which broke on its updates.
 | Path | What it is | Served at |
 |---|---|---|
 | `site/index.html`, `app.css`, `app.js` | The page. | `/` |
-| `site/platform/` | The shell's glue: `shell.js`, `shell.css`. | `/platform/...` |
+| `site/platform/` | The shell's glue (`shell.js`, `shell.css`, `search.js`), the checks (`health.js`, `health.css`) and the sections and lists Home and Status share (`page.css`). | `/platform/...` |
 | `site/status/`, `site/architecture/` | The Status page and a redirect from the old Architecture address. | `/status/`, `/architecture/` |
+| `tests/home-screenshots.mjs`, `tests/status-screenshots.mjs` | Draw each page with demo data and use its controls (needs Playwright). | |
 | `tests/shell.test.mjs` | The shell is identical on all four pages (`node --test docker/dashboard/tests/shell.test.mjs`). | CI |
 | `site/services.json` | Every third-party tile, in order, by section, plus the footer links. Also the Apps popover's list. | `/services.json` |
 | `icons/` | The page's mark and every tile icon. [README](icons/README.md) | `/icons/...` |
 | `assets/` | The design system: vendored tokens, components, shell, Homelab theme and fonts. [README](assets/README.md) | `/assets/...` |
-| `.env` | Weather coordinates and Healthchecks id (see `.env.example`). Read by the proxy. | `/api/home.json` |
+| `.env` | Healthchecks id (see `.env.example`). Read by the proxy. | `/api/home.json` |
 
 ## Where the numbers come from
 
@@ -56,10 +56,9 @@ look could only be changed by overriding its markup, which broke on its updates.
 | Busiest and biggest apps, containers count, desktops Asleep/Running | cAdvisor |
 | Up/Down and response time per tile | the blackbox probe named by the tile's `probe` |
 | "What's on it" and "TB of movies and shows" | `homelab_media_folder_bytes`, written daily by `scripts/media-usage.sh` |
-| Work card | the Work page's `data.js` over the same GitHub route, so the totals match it |
-| Ideas card | `/api/ledger.json`, the Ideas page's own route |
-| Status card, services-up number and bar | every `probe_success`, the rows the Status page lists |
-| Weather | Open-Meteo, from the browser, no key |
+| Needs you, Being built | the Work page's `data.js` over the same GitHub route, so the lists match it |
+| Ideas ready to move | `/api/ledger.json`, the Ideas page's own route |
+| The sentence and the blocks | `site/platform/health.js`, the same reading as Status |
 
 Prometheus is reachable on the LAN already; `/api/prom/` passes only GET
 `/api/v1/query` and `/api/v1/query_range`, the two read endpoints.

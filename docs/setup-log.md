@@ -27,6 +27,22 @@ Chronological record of significant configuration steps, decisions, and issues.
 
 ---
 
+## 2026-12-22 — Home opens with what works and what needs me (#531)
+
+**Goal:** Home led with server numbers that Status shows better.
+
+**Steps:**
+1. Home is now the Status sentence and blocks, what waits on me with answers to
+   copy for Claude, one grid of apps, what's being built and ideas ready to move.
+2. The server's numbers, Claude sessions and the footer links are on Status only.
+3. A pull request that waits on me and closes a listed issue now counts as
+   Waiting on you on Work too. It used to sit under In progress.
+
+**Notes / next steps:**
+- The apps are back on Home. They were dropped on 2026-12-20 as a repeat of the
+  Apps button; the approved preview has them.
+- Home and Status never say all is well from an old reading.
+
 ## 2026-12-22 — CT 100 keeps to its local IPv6 address (#517)
 
 **Goal:** Matter needs IPv6, and only the link-local address. State that in code.

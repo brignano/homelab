@@ -8,7 +8,7 @@ home origin, inside the design system's platform shell (homelab#461): top bar,
 left rail of the pages, Refresh in the bar. The shell markup is static in
 `site/index.html` and the same on every page (`docker/dashboard/tests/`);
 `/platform/shell.js` brings it to life. Its layout is Work's stylesheet
-(`/work/app.css`), and the home page shows its count (from the same route). It reads the ledger live on every load (and on Refresh); the browser
+(`/work/app.css`), and the home page lists the ones ready to move (from the same route). It reads the ledger live on every load (and on Refresh); the browser
 keeps its last load and draws it at once on the next visit.
 
 ```mermaid

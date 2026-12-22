@@ -50,7 +50,7 @@ globalThis.Health = (() => {
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   async function prom(query) {
-    const r = await fetch('/api/prom/api/v1/query?query=' + encodeURIComponent(query));
+    const r = await fetch('/api/prom/api/v1/query?query=' + encodeURIComponent(query), { signal: AbortSignal.timeout(15000) });
     if (!r.ok) throw new Error('Prometheus answered ' + r.status);
     return (await r.json()).data.result.map((x) => ({ m: x.metric, v: +x.value[1] }));
   }
@@ -145,5 +145,7 @@ globalThis.Health = (() => {
         + '<span class="blocks" aria-hidden="true">' + (h ? list.map((x) => '<i class="' + x.state + '" title="' + esc(x.name + (x.note ? ', ' + x.note : '')) + '"></i>').join('') : '<i class="unknown"></i>') + '</span></a>';
     }).join('');
   }
-  return { read, shape, headline, rack, count, bad, lateJobs, when, GROUPS, JOBS };
+  // A phone reopened hours later still shows its last reading: too old to trust.
+  const old = (h) => Date.now() / 1000 - h.at > 180;
+  return { read, old, shape, headline, rack, count, bad, lateJobs, when, GROUPS, JOBS };
 })();
