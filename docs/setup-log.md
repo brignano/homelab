@@ -27,6 +27,18 @@ Chronological record of significant configuration steps, decisions, and issues.
 
 ---
 
+## 2026-12-22 — A runner for the traffic repo
+
+**Goal:** Refresh the private Connecticut traffic map every night without spending Actions minutes.
+
+**Steps:**
+1. Added `runner-traffic` to `docker/actions-runner`, a copy of the other five.
+
+**Notes / next steps:**
+- The runner token must include `brignano/traffic` before this merges, or the new runner restarts in a loop.
+
+---
+
 ## 2026-12-22 — Answer a card, and Claude starts (#538)
 
 **Goal:** Answering a card meant copying text and pasting it in Claude, and one sentence was often too little to go on.

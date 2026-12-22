@@ -78,6 +78,14 @@ services:
       REPO_URL: https://github.com/brignano/standby
       RUNNER_NAME: homelab-standby
 
+  runner-traffic:
+    <<: *runner
+    container_name: runner-traffic
+    environment:
+      <<: *env
+      REPO_URL: https://github.com/brignano/traffic
+      RUNNER_NAME: homelab-traffic
+
 # Its own network, joined by nothing else: a job cannot reach another
 # container by name.
 networks:
