@@ -1542,6 +1542,11 @@ groups:
       # container's age (scripts/repo-sync.sh, "The number is").
       #
       # Clears when the stack is deployed and repo-sync.sh has run again.
+      #
+      # `waiting_on=""` leaves out a stack that cannot be deployed until another
+      # one is up (tunnel, while the gateway is parked). repo-sync.sh sets the
+      # label, and its nightly report still lists the stack. Anthony's call,
+      # 2026-12-22.
       - uid: hl-stack-drift
         title: Stack running old code
         condition: C
@@ -1551,7 +1556,7 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "{{ $labels.stack }} has a merged change that has waited {{ printf \"%.0f\" $values.A.Value }}h to be deployed. Run /deploy {{ $labels.stack }}, then ./scripts/repo-sync.sh, whose report says if another stack has to start first"
+          summary: "{{ $labels.stack }} has a merged change that has waited {{ printf \"%.0f\" $values.A.Value }}h to be deployed. Run /deploy {{ $labels.stack }}, then ./scripts/repo-sync.sh"
         data:
           - refId: A
             relativeTimeRange: { from: 3600, to: 0 }
@@ -1559,7 +1564,7 @@ groups:
             model:
               refId: A
               instant: true
-              expr: homelab_stack_deploy_drift_seconds / 3600
+              expr: homelab_stack_deploy_drift_seconds{waiting_on=""} / 3600
           - refId: C
             relativeTimeRange: { from: 3600, to: 0 }
             datasourceUid: __expr__

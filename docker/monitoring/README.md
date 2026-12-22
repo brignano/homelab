@@ -315,6 +315,8 @@ needs `docker compose restart grafana`, because provisioning is read at startup.
   The number is how long the oldest undeployed change has waited since it landed
   on `main`. Until 2026-12-22 it was the change minus the container's start, so a
   fresh AdGuard bump over a long-running container read as "904h behind".
+  A stack that cannot be deployed until another one is up carries a
+  `waiting_on` label, which the alert leaves out; the nightly report lists it.
 - **Each layer is watched by the one outside it, and that is the whole design.**
   Grafana watches the lab. Prometheus scrapes Grafana, so a rule that stops
   evaluating and a notification that fails to send are visible rather than

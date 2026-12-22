@@ -456,9 +456,13 @@ M_STACK_DRIFT=""
 # fault that no longer existed. A stale-until-tomorrow gauge next to a nightly
 # "healed" line is the metric contradicting the report, and the metric was the
 # one that got believed.
+#
+# record_drift <stack> <basis> <seconds> [stack it is waiting on]
 record_drift() {
+  _wait=""
+  if [ -n "${4:-}" ]; then _wait=",$(metric_kv waiting_on "$4")"; fi
   M_STACK_DRIFT="$M_STACK_DRIFT
-homelab_stack_deploy_drift_seconds{$(metric_kv stack "$1"),$(metric_kv basis "$2")} $3"
+homelab_stack_deploy_drift_seconds{$(metric_kv stack "$1"),$(metric_kv basis "$2")$_wait} $3"
 }
 
 metrics_open repo_sync
@@ -708,27 +712,32 @@ homelab_stack_running{$(metric_kv stack "$stack")} 1"
   age=$(human "$drift")
   cmd="docker compose -f $compose $hint"
 
+  # Joins an external network another stack creates, and that stack is not up
+  # (docker/tunnel needs gateway_edge from docker/gateway). Restarting it would
+  # fail every night and page Healthchecks for something that is a person's
+  # call, not a fault: from 2026-11-22 this exited 1 daily for weeks. Same rule
+  # as auto-deploy's may_deploy.
+  #
+  # Checked before the report-only list so the series always carries
+  # `waiting_on`, which is what hl-stack-drift leaves out: nobody can deploy
+  # this stack yet, and the report below already says so every night. Once the
+  # network exists the label goes, and the alert is back.
+  nets=$(missing_networks "$stack")
+  if [ -n "$nets" ]; then
+    record_drift "$stack" "$basis" "$drift" "${nets%%_*}"
+    MANUAL="$MANUAL
+  $stack ($basis, $age) — needs network ${nets% }; bring up docker/${nets%%_*} first"
+    MANUAL_CMDS="$MANUAL_CMDS
+$cmd"
+    continue
+  fi
+
   # Report-only: globally disabled, on the never-touch list, or the tree is in
   # an unknown state because the pull failed.
   if [ "$AUTOHEAL" != "yes" ] || in_list "$stack" "$NO_AUTOHEAL" || [ -n "$PULL_ERROR" ]; then
     record_drift "$stack" "$basis" "$drift"
     MANUAL="$MANUAL
   $stack ($basis, $age)"
-    MANUAL_CMDS="$MANUAL_CMDS
-$cmd"
-    continue
-  fi
-
-  # Joins an external network another stack creates, and that stack is not up
-  # (docker/tunnel needs gateway_edge from docker/gateway). Restarting it would
-  # fail every night and page Healthchecks for something that is a person's
-  # call, not a fault: from 2026-11-22 this exited 1 daily for weeks. Same rule
-  # as auto-deploy's may_deploy.
-  nets=$(missing_networks "$stack")
-  if [ -n "$nets" ]; then
-    record_drift "$stack" "$basis" "$drift"
-    MANUAL="$MANUAL
-  $stack ($basis, $age) — needs network ${nets% }; bring up docker/${nets%%_*} first"
     MANUAL_CMDS="$MANUAL_CMDS
 $cmd"
     continue

@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 #
-# The two functions repo-sync.sh dates an undeployed change with, against a
-# throwaway repo and a fake `docker`. Run by CI and by hand:
+# How repo-sync.sh dates an undeployed change, against throwaway repos and a
+# fake `docker`. Run by CI and by hand:
 #
 #   ./scripts/test-stack-drift.sh
 #
@@ -72,5 +72,46 @@ is "a container on the current version is not waiting" "" "$(service_waiting_sin
 
 at $((T + 5000)); echo BROKEN >> "$F"; git add .; git commit -qm broken
 is "a version Compose cannot read counts as different" 5000 "$(service_waiting_since "$START" "$F" adguard a2)"
+
+# --- repo-sync.sh end to end: a stack waiting on another stack's network -----------
+# Two stacks with the same undeployed change. `parked` joins gateway_edge.
+cat > "$WORK/bin/docker" <<'EOS'
+#!/bin/sh
+case "$*" in
+  *"config --services"*) echo svc ;;
+  *"config --hash"*) echo "svc new" ;;
+  "compose -f docker/parked/"*" config") printf 'networks:\n  edge:\n    name: gateway_edge\n    external: true\n' ;;
+  compose*) ;;
+  "network inspect"*) [ -f "$FAKE/edge-exists" ] ;;
+  ps*working_dir=*status=running*) echo "id-$(echo "$*" | sed 's/.*working_dir=\([^ ]*\).*/\1/; s|.*/||')" ;;
+  *config-hash*) echo old ;;
+  *compose.service*) echo svc ;;
+  *RepoDigests*) echo 1 ;;
+  "inspect"*StartedAt*|"inspect"*Created*) date -u -d "@$FAKE_START" +%Y-%m-%dT%H:%M:%SZ ;;
+  "inspect"*Image*) echo img ;;
+esac
+EOS
+FAKE=$WORK; export FAKE
+now=$(date +%s); FAKE_START=$((now - 900000)); export FAKE_START
+git init -q -b main "$WORK/seed"; cd "$WORK/seed"
+git config user.email t@t; git config user.name t; git config commit.gpgsign false
+mkdir -p docker/parked docker/proxy "$WORK/prom"
+echo a > docker/parked/docker-compose.yml; echo a > docker/proxy/docker-compose.yml
+at $((now - 800000)); git add .; git commit -qm change
+git clone -q "$WORK/seed" "$WORK/box"
+sync() {
+  HL_REPO="$WORK/box" HL_TEXTFILE_DIR="$WORK/prom" HL_DEPLOY_LOCK="$WORK/lock" HL_AUTOHEAL=no HL_AUTOPULL=no \
+    HL_PRUNE=no HL_DIGEST_LOG="" sh "$HERE/repo-sync.sh" > "$WORK/report" 2>&1 || true
+}
+has() { # <name> <file> <pattern>
+  if grep -q -- "$3" "$2" 2>/dev/null; then echo "ok    $1"; else echo "FAIL  $1"; cat "$2" "$WORK/report"; fail=1; fi
+}
+M=$WORK/prom/repo_sync.prom
+sync
+has "a stack missing a network says what it waits on" "$M" 'drift_seconds{stack="parked",basis="start",waiting_on="gateway"} 800'
+has "the report still lists it" "$WORK/report" 'parked .*bring up docker/gateway first'
+has "an ordinary stack has no such label" "$M" 'drift_seconds{stack="proxy",basis="start"} 800'
+touch "$WORK/edge-exists"; sync
+has "the label goes once the network exists" "$M" 'drift_seconds{stack="parked",basis="start"} 800'
 
 exit $fail
