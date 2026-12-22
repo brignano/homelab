@@ -12,7 +12,7 @@ scripts/gen-icons.mjs, and it follows the same two rules:
 
   THE RASTERS TAKE AN INK GROUND, because they land where a transparent
   figure does not: Safari's Favorites tiles and an iOS home screen put the
-  icon on a surface this file does not control, and a 4px amber bar on
+  icon on a surface this file does not control, and a 4px lime bar on
   whatever that surface happens to be is a coin toss. A solid tile is not.
 
 Everything written here is committed. Nothing on the box runs a build, so an
@@ -41,19 +41,18 @@ from PIL import Image
 
 ICONS = Path(__file__).resolve().parent.parent / "docker" / "dashboard" / "icons"
 SOURCE = ICONS / "icon-source.svg"
-INK = (17, 17, 20, 255)  # the design system's n-900, light value (#111114)
+INK = (15, 15, 17, 255)  # the Homelab theme's ink (#0f0f11)
 
 
-def tile(size: int, pad: int = 0) -> Image.Image:
-    """The mark at `size`, inset by `pad`, composited onto the ink ground."""
-    inner = size - pad * 2
+def tile(size: int) -> Image.Image:
+    """The mark at `size`, composited onto the ink ground."""
     mark = Image.open(
         io.BytesIO(
-            cairosvg.svg2png(url=str(SOURCE), output_width=inner, output_height=inner)
+            cairosvg.svg2png(url=str(SOURCE), output_width=size, output_height=size)
         )
     ).convert("RGBA")
     ground = Image.new("RGBA", (size, size), INK)
-    ground.alpha_composite(mark, (pad, pad))
+    ground.alpha_composite(mark, (0, 0))
     return ground
 
 
@@ -74,16 +73,10 @@ def main() -> None:
         tile(size).convert("RGB").save(ICONS / name)
         print("wrote", name)
 
-    # The one maskable copy, and the only caller `pad` has ever had.
-    #
-    # An Android adaptive icon is cropped to a shape the page does not get to
-    # choose — a circle on one launcher, a squircle on the next — and only the
-    # middle 80% is guaranteed to survive. This mark is near full-bleed by
-    # design (it has to hold at 16px), so declaring the same file `maskable`
-    # would hand the launcher a drawing whose top and bottom bars are exactly
-    # what it crops. Inset by 10% a side, the figure lands inside the safe zone
-    # and the ink ground takes the cropping.
-    tile(512, pad=round(512 * 0.1)).convert("RGB").save(ICONS / "icon-maskable-512.png")
+    # The maskable copy is the same drawing. An Android adaptive icon is cropped
+    # to a shape the page does not choose and only the middle 80% survives;
+    # icon-source.svg has enough room around the figure to sit inside that.
+    tile(512).convert("RGB").save(ICONS / "icon-maskable-512.png")
     print("wrote icon-maskable-512.png")
 
     # Multi-size .ico for the root probe. PNG-in-ICO is understood by every

@@ -6,9 +6,9 @@
 <title>Home · Homelab</title>
 <meta name="description" content="Every service on the box, in one place.">
 <meta name="color-scheme" content="light dark">
-<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
-<link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png">
-<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="icon" href="/icons/favicon.svg?v=2" type="image/svg+xml">
+<link rel="icon" href="/icons/favicon-32.png?v=2" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2">
 <link rel="manifest" href="/site.webmanifest">
 <!-- The platform shell (homelab#461): the design system's tokens, components,
      app shell and platform shell, vendored at /assets by
@@ -37,8 +37,9 @@
   <div class="app-shell-grid">
     <header class="site-header">
       <div class="site-header-inner">
-        <a class="site-brand" href="/"><img src="/icons/favicon.svg" alt="" width="24" height="24"><span class="platform-name">Homelab</span></a>
+        <a class="site-brand" href="/"><svg class="platform-mark" viewBox="0 0 32 32" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M3 4h26v6H3zM3 13h26v6H3z"/><path fill="var(--accent)" d="M3 22h17v6H3z"/></svg><span class="platform-name">Homelab</span></a>
         <span class="platform-crumb">Home</span>
+        <button type="button" class="platform-page-button" popovertarget="app-nav">Home<span class="visually-hidden">, switch page</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
         <button type="button" class="platform-search-button" id="platform-find" aria-haspopup="dialog" aria-keyshortcuts="/"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span>Search<span class="platform-search-more"> work, ideas and apps</span></span><kbd aria-hidden="true">/</kbd></button>
         <div class="site-actions">
           <button type="button" class="btn btn-ghost btn-icon platform-theme-button" popovertarget="platform-theme" aria-haspopup="menu" aria-expanded="false" aria-label="Theme: System" title="Theme: System"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-theme-icon="light" hidden><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-theme-icon="dark" hidden><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-theme-icon="system"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg></button>

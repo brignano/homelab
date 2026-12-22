@@ -57,7 +57,7 @@ function github(body, quiet) {
 
 let failed = 0;
 const browser = await chromium.launch();
-const sizes = [[320, 700, 'light'], [390, 844, 'light'], [390, 844, 'dark'], [820, 1180, 'light'], [1280, 900, 'light'], [1280, 900, 'dark']];
+const sizes = [[320, 700, 'light'], [360, 740, 'light'], [390, 844, 'light'], [390, 844, 'dark'], [820, 1180, 'light'], [1280, 900, 'light'], [1280, 900, 'dark']];
 await Promise.all([0, 1].map(async half => {
   for (const [width, height, scheme] of sizes.filter((_, i) => i % 2 === half)) {
     const phone = width < 700;
@@ -75,7 +75,7 @@ await Promise.all([0, 1].map(async half => {
       if (p.startsWith('/api/prom')) return mode === 'dead' ? route.fulfill({ status: 502, body: '' }) : json({ status: 'success', data: { result: answer(url.searchParams.get('query'), mode) } });
       if (p === '/api/graphql') return mode === 'dead' ? route.fulfill({ status: 502, body: '' }) : json(github(route.request().postData(), mode === 'quiet'));
       if (p === '/api/ledger.json') return mode === 'dead' ? route.fulfill({ status: 502, body: '' }) : json(IDEAS);
-      const file = p === '/work-data.js' ? join(DASH, '../work/site/data.js') : p.startsWith('/assets/') || p.startsWith('/icons/') ? join(DASH, p) : join(DASH, 'site', p.endsWith('/') ? p + 'index.html' : p);
+      const file = /^\/(work|ideas)\//.test(p) ? join(DASH, '..', p.slice(1).replace('/', '/site/') + (p.endsWith('/') ? 'index.html' : '')) : p === '/work-data.js' ? join(DASH, '../work/site/data.js') : p.startsWith('/assets/') || p.startsWith('/icons/') ? join(DASH, p) : join(DASH, 'site', p.endsWith('/') ? p + 'index.html' : p);
       if (!existsSync(file)) return route.fulfill({ status: 404, body: '' });
       return route.fulfill({ contentType: TYPES[extname(file)] || 'text/plain', body: readFileSync(file) });
     });
@@ -101,6 +101,35 @@ await Promise.all([0, 1].map(async half => {
       ['Choose the photo for the demo site', 'The demo site still shows a grey box where the photo goes.', 'Help me decide/Not now'],
       ['Pick the focus colour for dark cards', 'Two colours pass the contrast check.', 'Help me decide/Not now'],
     ]), 'asks: ' + JSON.stringify(asks));
+    // The mark follows the theme, and on a phone the pages are behind the page's
+    // name in the bar, never along the bottom (homelab#533).
+    const mark = await page.$eval('.platform-mark', m => getComputedStyle(m).color);
+    expect(mark === (scheme === 'dark' ? 'rgb(242, 242, 242)' : 'rgb(15, 15, 17)'), 'the mark is ' + mark);
+    if (phone) {
+      const nav = () => page.isVisible('.app-sidebar');
+      expect(await page.evaluate(() => document.querySelector('.app-main').getBoundingClientRect().bottom === innerHeight), 'something sits under the page');
+      expect(!await nav(), 'the page list shows before it is asked for');
+      for (const close of [() => page.tap('.platform-page-button'), () => page.keyboard.press('Escape'), () => page.touchscreen.tap(width / 2, height - 40)]) {
+        await page.tap('.platform-page-button');
+        await page.waitForTimeout(200);
+        expect(await nav(), 'tapping the page name shows no pages');
+        const at = await page.evaluate(() => [document.querySelector('.app-sidebar').getBoundingClientRect().top, document.querySelector('.site-header').getBoundingClientRect().bottom, [...document.querySelectorAll('.app-sidebar a')].map(a => a.getAttribute('href') + (a.ariaCurrent || '')).join(' ')]);
+        expect(at[0] === at[1] && at[2] === '/page /work/ /ideas/ /status/', 'page list: ' + at);
+        if (close.toString().includes('Escape')) await shot('pages');
+        await close();
+        await page.waitForTimeout(200);
+        expect(!await nav(), 'the page list did not close: ' + close);
+      }
+      // Every button in the bar is whole, on screen and big enough to tap, also
+      // where Refresh takes room, and with a few px spare for CI's wider fonts.
+      for (const p of ['work/', 'ideas/', 'status/', '']) {
+        await page.goto('http://home.test/' + p);
+        const bar = await page.$$eval('.site-brand, .site-header button', l => l.filter(e => e.checkVisibility()).map(e => { const r = e.getBoundingClientRect(); return { n: e.className, w: r.width, h: r.height, l: r.left, r: r.right, cut: e.matches('.platform-page-button') && e.scrollWidth > e.clientWidth }; }).sort((a, b) => a.l - b.l));
+        expect(bar.length === (p ? 6 : 5) && bar.every((e, i) => e.w >= 40 && e.h >= 40 && !e.cut && e.r <= width - 4 && (!i || e.l >= bar[i - 1].r)), (p || 'home') + ' bar: ' + JSON.stringify(bar));
+        if (p === 'work/') await shot('work-bar');
+      }
+      expect(/home\.test\/$/.test(page.url()), 'closing the list went to ' + page.url());
+    }
     await page.click('#you .ask button');
     expect(await page.evaluate(() => window.copied) === 'Merge it: https://github.com/demo/guidebook/pull/72', 'copied the wrong text');
     expect(await page.isVisible('#toast'), 'no word that it copied');

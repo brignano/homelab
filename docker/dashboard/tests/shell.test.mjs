@@ -75,9 +75,8 @@ test('each page names itself in the bar; every page ships the rail open', () => 
   const NAME = { '/': 'Home', '/work/': 'Work', '/ideas/': 'Ideas', '/status/': 'Status' };
   for (const [url, s] of Object.entries(html)) {
     assert.ok(s.includes(`<span class="platform-crumb">${NAME[url]}</span>`), `${url}: crumb`);
-    // On a phone the rail is the tabs at the bottom (homelab#523), so there is
-    // no second switch behind the page's name.
-    assert.ok(!/platform-page-button/.test(s), `${url}: the old page switch is back`);
+    // On a phone the page's name opens the list of pages (homelab#533).
+    assert.ok(s.includes(`<button type="button" class="platform-page-button" popovertarget="app-nav">${NAME[url]}<span class="visually-hidden">, switch page</span>`), `${url}: page switch`);
     // One remembered choice for the whole platform (homelab#481): no page
     // has its own default or its own key, so moving pages never moves the rail.
     assert.ok(/class="app-shell platform-shell" data-sidebar="expanded">/.test(s), `${url}: ships the rail open`);
@@ -95,6 +94,20 @@ test('page assets resolve under their prefix', () => {
       assert.ok(!p.startsWith('/') || p.startsWith(url) || p === '/work/app.css', `${url}: ${p} is absolute and not under ${url}`);
     }
   }
+});
+
+// homelab#533: the phone's pages are in the top bar, never a menu along the
+// bottom, and the mark wears the theme's colours, not the old amber.
+test('no bottom menu, and the mark is ink and lime', () => {
+  const css = readFileSync(join(D, 'dashboard/site/platform/shell.css'), 'utf8');
+  assert.ok(!/tabs-height/.test(css), 'the bottom tabs are back');
+  assert.ok(!/"main" "side"/.test(css), 'the rail is a row under the page again');
+  const theme = readFileSync(join(D, 'dashboard/assets/theme-homelab.css'), 'utf8');
+  const [, inkLight, inkDark] = theme.match(/--ink: light-dark\((#\w+), (#\w+)\)/);
+  const [, lime] = theme.match(/--accent: light-dark\((#\w+)/);
+  const icon = readFileSync(join(D, 'dashboard/icons/favicon.svg'), 'utf8');
+  for (const c of [inkLight, inkDark, lime]) assert.ok(icon.includes(c), `favicon.svg lacks the theme's ${c}`);
+  for (const f of ['favicon.svg', 'icon-source.svg']) assert.ok(!/#b4741f|#e0a44f/i.test(readFileSync(join(D, 'dashboard/icons', f), 'utf8')), `${f}: amber`);
 });
 
 // /assets has no no-cache header, so a phone can keep an old design CSS for

@@ -1,10 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="homelab">
-  <!-- App-icon source: the same figure as favicon.svg with no media query,
-       because scripts/gen-dashboard-icons.py always composites it onto an ink
-       ground and the dark-ground amber step is the right one there. -->
-  <g fill="#e0a44f">
-    <rect x="3.5" y="4"  width="25" height="6" rx="1.6"/>
-    <rect x="3.5" y="13" width="25" height="6" rx="1.6"/>
-    <rect x="3.5" y="22" width="16.5" height="6" rx="1.6"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-8 -8 48 48" role="img" aria-label="homelab">
+  <!-- App-icon source: the same figure as favicon.svg with no media query and
+       room around it, because scripts/gen-dashboard-icons.py always composites
+       it onto an ink ground, where the light ink and the lime are right. -->
+  <path fill="#f2f2f2" d="M3 4h26v6H3zM3 13h26v6H3z"/>
+  <path fill="#bff538" d="M3 22h17v6H3z"/>
 </svg>

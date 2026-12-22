@@ -53,25 +53,8 @@
 .top3 em { font-style: normal; text-align: end; font-variant-numeric: tabular-nums; color: var(--ink-soft); }
 .more { justify-self: start; padding-block: 6px; font-size: var(--text-sm); font-weight: 500; color: var(--action-ink); }
 
-/* How it fits together: boxes top to bottom, joined by a line. */
-.fit { margin-block-end: 12px; }
-.fit .node { padding: 14px 16px; background: var(--card); border: 1px solid var(--line-strong); }
-.fit .node > b { display: block; font-weight: var(--weight-semibold); }
-.fit .node > small { display: block; font-size: var(--text-sm); color: var(--ink-soft); overflow-wrap: anywhere; }
-.fit .node.down { border-color: var(--danger-line); }
-.fit .row { display: grid; gap: 10px; }
-.fit .two-up { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.fit ul { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; padding: 0; }
-.chip { display: flex; align-items: center; gap: 7px; min-height: 34px; padding: 4px 10px; border: 1px solid var(--line); background: var(--bg); font-size: var(--text-sm); }
-.chip img { width: 20px; height: 20px; object-fit: contain; }
-.chip em { font-style: normal; }
-.chip.nap { color: var(--ink-soft); border-style: dashed; }
-.chip.down { border-color: var(--danger-ink); color: var(--danger-ink); font-weight: var(--weight-semibold); }
-.down-line { display: block; width: 3px; height: 18px; margin-inline: auto; background: var(--action-edge); }
-
 @container page (min-width: 760px) {
   .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .fit .row:not(.two-up) { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) { .chev { transition: none; } }
-#running > li, #map { scroll-margin-top: var(--space-4); }
+#running > li { scroll-margin-top: var(--space-4); }

@@ -1,25 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="homelab">
-  <!-- Three rack units, stacked. Inked in the design system's identity amber
-       (the `mark` token) in its one permitted use — inking a graphic.
+  <!-- Three rack units, in the Homelab theme's own colours (homelab#533): two
+       in ink and the short one in lime (`accent` in theme-homelab.css), the
+       way the ab logo is ink letters with a coloured cursor. Square corners,
+       because the theme has no round ones. It was the family amber from
+       before the theme, which matched nothing else on the page.
 
-       NO GROUND, deliberately, and this file is the second attempt at that
-       lesson: the first homelab mark was an amber figure on a near-black tile,
-       which is exactly what `life` had already replaced for reading as nothing
-       against a dark tab strip. An open amber figure carries on white and on
-       near-black alike, and the light/dark pair mirrors the token's own.
-
-       Rectilinear, and horizontal on purpose. It shares a family with life's
-       three ascending steps and the trips range while staying tellable apart
-       from both at 16px, which is the whole job: these sites sit in the same
-       tab group. The last unit is short because three equal bars read as a
-       hamburger menu at tab size — checked at 16px, not assumed. -->
+       NO GROUND: a filled tile dies against a tab strip that happens to match
+       it. The ink steps with the browser's scheme; the lime is the same in
+       both. The short unit is what keeps it from reading as a hamburger menu
+       at tab size (checked at 16px). The bar in every page inlines this same
+       figure, so there it follows the page's theme menu too. -->
   <style>
-    .unit { fill: #b4741f; }
-    @media (prefers-color-scheme: dark) { .unit { fill: #e0a44f; } }
+    .ink { fill: #0f0f11; }
+    @media (prefers-color-scheme: dark) { .ink { fill: #f2f2f2; } }
   </style>
-  <g class="unit" fill="#b4741f">
-    <rect x="3.5" y="4"  width="25" height="6" rx="1.6"/>
-    <rect x="3.5" y="13" width="25" height="6" rx="1.6"/>
-    <rect x="3.5" y="22" width="16.5" height="6" rx="1.6"/>
-  </g>
+  <path class="ink" fill="#0f0f11" d="M3 4h26v6H3zM3 13h26v6H3z"/>
+  <path fill="#bff538" d="M3 22h17v6H3z"/>
 </svg>

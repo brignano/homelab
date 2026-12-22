@@ -27,6 +27,26 @@ Chronological record of significant configuration steps, decisions, and issues.
 
 ---
 
+## 2026-12-22 — No bottom menu, a matching icon, a shorter Status (#533)
+
+**Goal:** Take off three things Anthony didn't want: the menu along the bottom of a phone, the orange icon, and the "How it fits together" picture on Status.
+
+**Steps:**
+1. On a phone the page's name in the top bar opens the list of pages, the way the design system's platform shell does it. The bottom tabs and their CSS are gone.
+2. The icon is redrawn in the Homelab theme's ink and lime, square, in every size (`python3 scripts/gen-dashboard-icons.py`). The bar's copy is inline, so it follows the theme menu.
+3. The picture, its code and its styles are gone from Status.
+
+**Issues encountered:**
+- Browsers keep an old tab icon for a long time.
+
+**Resolution:**
+- The pages ask for the icon with `?v=2`. An icon already saved to an iPhone's home screen stays orange until it is removed and added again.
+
+**Notes / next steps:**
+- The design system still lists the family amber for Homelab: brignano/design#267.
+
+---
+
 ## 2026-12-22 — Home opens with what works and what needs me (#531)
 
 **Goal:** Home led with server numbers that Status shows better.

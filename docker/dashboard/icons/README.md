@@ -33,7 +33,7 @@ Served at `/icons/...` — `docker-compose.yml` mounts this directory at
 | `favicon.ico` | 16/32/48, ink ground. Safari's root probe. |
 | `site.webmanifest` | The web app manifest. What Chrome draws an **installed** app from. |
 | `icon-192.png`, `icon-512.png` | Ink ground. The manifest's `any` icons. |
-| `icon-maskable-512.png` | Ink ground, figure inset 10% a side. The manifest's `maskable`. |
+| `icon-maskable-512.png` | Ink ground, the same drawing. The manifest's `maskable`. |
 
 The rasters are generated — `python3 scripts/gen-dashboard-icons.py`, which
 needs `cairosvg` and `Pillow`. Edit `icon-source.svg`, re-run, commit the
@@ -45,13 +45,18 @@ the two halves of it are worth stating:
 **The SVG has no ground.** A filled tile dies against a tab strip that happens
 to match it — homelab's first mark was an amber figure on a near-black square,
 which is the exact thing `life` had already replaced for reading as nothing in
-dark mode. An open amber figure carries on white and on near-black alike, and
-the light/dark pair mirrors the `mark` token's own two steps.
+dark mode. An open figure whose ink steps with the browser's scheme carries on
+both.
+
+**The colours are the Homelab theme's** (homelab#533): two units in ink, the
+short one in lime. It was the family amber until the site got its own theme. In
+the pages' top bar the same figure is inline (`.platform-mark`), so it follows
+the theme menu, which an `<img>` can't.
 
 **The rasters do take one.** They land where a transparent figure cannot be
 trusted: Safari's Favorites tiles and an iOS home screen put the icon on a
-surface the file does not control, and a thin amber bar on an unknown
-background is a coin toss. Ink ground, `n-900`.
+surface the file does not control, and a thin lime bar on an unknown
+background is a coin toss. The theme's ink as the ground, `#0f0f11`.
 
 **The figure is three rack units**, rectilinear and horizontal — a family with
 `life`'s three ascending steps and the trips range, tellable apart from both at
@@ -100,10 +105,10 @@ the tab strip, where being transparent is the point.
 
 192 and 512 are not conventional sizes here, they are required: Chrome will not
 offer to install a site without at least a 192, and uses the 512 for the splash
-and the larger chrome. The maskable copy is inset 10% a side because an Android
-adaptive icon is cropped to a shape the page does not choose and only the middle
-80% survives — this mark is near full-bleed so it holds at 16px, which is
-exactly the drawing a launcher would crop the bars off.
+and the larger chrome. An Android adaptive icon is cropped to a shape the page does
+not choose and only the middle 80% survives. `icon-source.svg` carries its own
+margin, so the figure is already inside that and the maskable copy is the same
+drawing.
 
 ### If a browser gets stuck on the old icon
 

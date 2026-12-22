@@ -6,9 +6,9 @@
 <title>Status · Homelab</title>
 <meta name="description" content="What works, what broke, and whether the backups ran.">
 <meta name="color-scheme" content="light dark">
-<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
-<link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png">
-<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="icon" href="/icons/favicon.svg?v=2" type="image/svg+xml">
+<link rel="icon" href="/icons/favicon-32.png?v=2" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2">
 <link rel="manifest" href="/site.webmanifest">
 <!-- The platform shell (homelab#461): the design system's tokens, components,
      app shell and platform shell, vendored at /assets by
@@ -36,8 +36,9 @@
   <div class="app-shell-grid">
     <header class="site-header">
       <div class="site-header-inner">
-        <a class="site-brand" href="/"><img src="/icons/favicon.svg" alt="" width="24" height="24"><span class="platform-name">Homelab</span></a>
+        <a class="site-brand" href="/"><svg class="platform-mark" viewBox="0 0 32 32" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M3 4h26v6H3zM3 13h26v6H3z"/><path fill="var(--accent)" d="M3 22h17v6H3z"/></svg><span class="platform-name">Homelab</span></a>
         <span class="platform-crumb">Status</span>
+        <button type="button" class="platform-page-button" popovertarget="app-nav">Status<span class="visually-hidden">, switch page</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
         <button type="button" class="platform-search-button" id="platform-find" aria-haspopup="dialog" aria-keyshortcuts="/"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span>Search<span class="platform-search-more"> work, ideas and apps</span></span><kbd aria-hidden="true">/</kbd></button>
         <div class="site-actions">
           <button type="button" class="btn btn-secondary btn-sm" id="refresh"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg><span class="platform-action-label">Refresh</span></button>
@@ -89,7 +90,6 @@
           <section aria-labelledby="s-h"><h2 id="s-h">Space left</h2><ul class="list" id="space"></ul></section>
         </div>
         <section aria-labelledby="x-h"><h2 id="x-h">The server right now</h2><div class="stats" id="stats"></div><div class="detail" id="detail" hidden></div></section>
-        <section aria-labelledby="m-h" id="map" hidden><h2 id="m-h">How it fits together</h2><div class="fit" id="fit"></div><p class="soft">Everything else I build is drawn at <a href="https://architecture.brignano.io/" target="_blank" rel="noopener">architecture.brignano.io<span class="visually-hidden"> (opens in a new tab)</span></a>.</p></section>
         <section aria-labelledby="c-h"><h2 id="c-h">Claude sessions</h2><p class="soft" id="claudesum"></p><ul class="list" id="sess" hidden></ul></section>
         <section aria-labelledby="l-h"><h2 id="l-h">Look closer</h2><div class="acts" id="links"></div></section>
         <div class="toast" id="toast" role="status" hidden></div>

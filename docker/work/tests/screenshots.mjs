@@ -184,15 +184,12 @@ for (const [name, width, scheme] of [['phone', 390, 'light'], ['phone', 390, 'da
   await page.waitForSelector('.count');
   expect((await qs()) === '?repo=design', 'old #repo= link not turned into a query: ' + await qs());
 
-  // The "Copied" note sits clear of the phone tabs.
+  // The "Copied" note stays on the screen.
   await page.goto('http://home.test/work/');
   await page.waitForSelector('.start');
   await page.evaluate(() => { document.getElementById('toast').hidden = false; });
-  const clear = await page.evaluate(() => {
-    const t = document.getElementById('toast').getBoundingClientRect(), n = document.querySelector('.app-sidebar').getBoundingClientRect();
-    return t.bottom <= n.top || t.left >= n.right;
-  });
-  expect(clear, 'the Copied note covers the navigation');
+  const clear = await page.evaluate(() => { const t = document.getElementById('toast').getBoundingClientRect(); return t.top > 57 && t.bottom <= innerHeight - 8 && t.left >= 0 && t.right <= innerWidth; });
+  expect(clear, 'the Copied note runs off the screen');
 
   // Search: results that arrive late push the list down, and the one the
   // arrows picked stays picked.
