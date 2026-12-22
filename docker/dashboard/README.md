@@ -3,8 +3,8 @@
 The landing page at the **bare** `$HOMELAB_DOMAIN`, the parent of every service
 name, so it is the one URL that does not have to be remembered. It answers
 three questions (homelab#395): is everything working (one sentence over three
-rows of blocks, the same as Status), what needs me (each with an answer to copy
-for Claude), and where is the app I came for. Under those: what's being built,
+rows of blocks, the same as Status), what needs me (each with an answer to press,
+which goes to Claude), and where is the app I came for. Under those: what's being built,
 and the ideas ready to move. The box's own numbers live on Status.
 
 **It is also the platform's front door and shell (homelab#461).** All four

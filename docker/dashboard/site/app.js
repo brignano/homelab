@@ -27,7 +27,7 @@ let work = null, workErr = null, workAt = 0, ideas = null;
 let workOk = false;             // the last read of GitHub worked
 // Trusted only while it is recent: a phone reopened hours later starts from old.
 const fresh = () => workOk && Date.now() - workAt < 2 * WORK_S * 1000;
-Asks.fresh = fresh;
+Object.assign(Asks, { fresh, items: () => work, read: () => loadWork() });
 document.addEventListener('asks', () => renderYou());
 const clock = t => new Date(t).toLocaleString([], new Date(t).toDateString() === new Date().toDateString() ? { hour: 'numeric', minute: '2-digit' } : { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
@@ -114,8 +114,11 @@ async function loadHealth() {
   try { health = await Health.read(); healthErr = null; } catch (e) { healthErr = e; }
   render();
 }
-async function loadWork() {
+let reading = null;             // one read at a time: a press can ask for one too
+const loadWork = () => reading = reading || readWork();
+async function readWork() {
   try { const c = await WorkData.fetchWork(); setWork(c); workErr = null; workOk = true; store.set('work.cache.v1', c); } catch (e) { workErr = e.message; workOk = false; }
+  reading = null;
   render();
 }
 async function loadIdeas() {

@@ -27,6 +27,19 @@ Chronological record of significant configuration steps, decisions, and issues.
 
 ---
 
+## 2026-12-22 — An open Work page finds the key (#544)
+
+**Goal:** The first press after adding the key, on a phone, copied text instead of sending it.
+
+**Issues encountered:**
+- The page asked for the key once, when it opened, so one left open from before kept copying.
+- A tap before the list had loaded copied too, without saying why.
+
+**Resolution:**
+- The page asks again each time it is looked at. An early tap checks first, then sends.
+
+---
+
 ## 2026-12-22 — Answer a card, and Claude starts (#538)
 
 **Goal:** Answering a card meant copying text and pasting it in Claude, and one sentence was often too little to go on.

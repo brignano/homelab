@@ -150,8 +150,21 @@ await Promise.all([[320, 'light'], [390, 'light'], [390, 'dark'], [1280, 'light'
   expect(!sent.length && await page.evaluate(() => window.copied) === 'My answer on https://github.com/demo/homelab/issues/386 is: Its own address.', 'without a key: ' + sent + await page.evaluate(() => window.copied));
 
   // With the key on the server an answer goes straight out, after a moment to
-  // take it back. Merging is never one of them.
+  // take it back. Merging is never one of them. A page left open from before
+  // the key was there finds it when he comes back to it (homelab#544).
   key = true;
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await page.waitForFunction(() => /goes straight to Claude/.test(document.getElementById('said').textContent), null, { timeout: 3000 }).catch(() => expect(false, 'an open page never finds the key'));
+  // A tap on the saved copy, before GitHub has answered, waits and then sends.
+  slow = 700; await page.evaluate(() => { window.copied = null; });
+  await page.goto('http://home.test/work/?early');
+  await page.locator('#list .ask[data-id$="#58"] button:text-is("Yes, start it")').click();
+  expect(/Checking “Yes, start it”/.test(await text('#list .ask[data-id$="#58"]')), 'an early tap: ' + await text('#list .ask[data-id$="#58"]'));
+  if (phone) await shot('checking');
+  await page.locator('#list .ask[data-id$="#58"]').locator('text=Sending “Yes, start it”').waitFor();
+  await page.locator('#list .ask[data-id$="#58"] button:text-is("Undo")').click();
+  expect(!sent.length && !await page.evaluate(() => window.copied), 'an early tap copied or sent');
+  slow = 0;
   await open();
   await page.waitForFunction(() => /goes straight to Claude/.test(document.getElementById('said').textContent));
   await page.clock.install();
@@ -210,18 +223,42 @@ await Promise.all([[320, 'light'], [390, 'light'], [390, 'dark'], [1280, 'light'
   await cardOf(58).locator('button:text-is("Answer again")').click();
   await tab.waitForFunction(() => /Yes, start it/.test(document.querySelector('#list .ask[data-id$="#58"] .acts').textContent), null, { timeout: 3000 }).catch(() => expect(false, 'the other tab did not follow'));
   await tab.close();
-  // GitHub can't be read any more: the buttons go back to copying.
+  // A list from earlier is read again before a press goes out, never copied.
   reply = 200; sent.length = 0;
-  await page.evaluate(() => { readAt -= 3600000; render(); });
+  const old = () => page.evaluate(() => { window.copied = null; readAt -= 3600000; render(); });
+  await old(); slow = 300;
   await cardOf(58).locator('button:text-is("Not now")').click();
-  expect(!sent.length && /^Not now: pause/.test(await page.evaluate(() => window.copied)) && !/straight to Claude/.test(await text('#said')), 'an old list still sends');
-  // "Try again" follows the same rules: words from an old list, and nothing at
-  // all once another tab got through.
-  const put58 = step => page.evaluate(s => { localStorage.setItem('asks.sent.v1', JSON.stringify({ 'driftwood/58': { how: 'start', label: 'Yes, start it', words: 'Yes, start it: demo', at: Date.now(), step: s, url: '' } })); render(); }, step);
-  await put58('out');
+  expect(/Checking “Not now”/.test(await cardOf(58).textContent()), 'an old list: ' + await cardOf(58).textContent());
+  await cardOf(58).locator('text=Sending “Not now”').waitFor();
+  await cardOf(58).locator('button:text-is("Undo")').click();
+  // Taken back while it checks.
+  await old();
+  await cardOf(58).locator('button:text-is("Not now")').click();
+  await cardOf(58).locator('button:text-is("Undo")').click();
+  await page.waitForFunction(() => fresh());
+  await page.clock.runFor(9000);
+  expect(!sent.length && await cardOf(58).locator('button:text-is("Not now")').count() === 1, 'taken back while checking, but sent: ' + sent);
+  // It changed in the meantime: nothing goes out.
+  await old();
+  await page.evaluate(() => { items.find(d => d.id.endsWith('#58')).at -= 5000; });
+  await cardOf(58).locator('button:text-is("Not now")').click();
+  await page.waitForFunction(() => /changed since you last looked/.test(document.getElementById('toast').textContent));
+  await page.clock.runFor(9000);
+  expect(!sent.length && await page.evaluate(() => window.copied) === null, 'changed, but sent: ' + sent);
+  // GitHub can't be read at all: it says so, and offers the words.
+  await old(); slow = 0; fail = true;
+  await cardOf(58).locator('button:text-is("Not now")').click();
+  await cardOf(58).locator('text=GitHub can’t be read').waitFor();
+  fail = false;
+  await cardOf(58).locator('button:text-is("Copy it instead")').click();
+  expect(!sent.length && /^Not now: pause/.test(await page.evaluate(() => window.copied)), 'the words: ' + await page.evaluate(() => window.copied));
   await cardOf(58).locator('button:text-is("Try again")').click();
-  expect(!sent.length && await page.evaluate(() => window.copied) === 'Yes, start it: demo', 'Try again sent from an old list');
-  await page.evaluate(() => { localStorage.clear(); readAt += 3600000; render(); });
+  await cardOf(58).locator('text=Claude has it').waitFor();
+  expect(sent.join() === 'POST later/driftwood/58', 'Try again after a failed read: ' + sent);
+  sent.length = 0;
+  // "Try again" sends nothing at all once another tab got through.
+  const put58 = step => page.evaluate(s => { localStorage.setItem('asks.sent.v1', JSON.stringify({ 'driftwood/58': { how: 'start', label: 'Yes, start it', words: 'Yes, start it: demo', at: Date.now(), step: s, url: '' } })); render(); }, step);
+  await page.evaluate(() => { localStorage.clear(); render(); });
   reply = 429;
   await cardOf(58).locator('button:text-is("Not now")').click();
   await page.clock.runFor(5100);

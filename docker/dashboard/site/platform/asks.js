@@ -1,8 +1,9 @@
 // What needs Anthony, as cards with an answer to press (homelab#531, #535,
 // #538), for Home and Work. A press goes straight to Claude: POST
 // /api/ask/<answer>/<repo>/<number>, where Caddy holds the key and writes the
-// message, so a press can only name an answer and an item. Without the key on
-// the server the same buttons copy the answer instead. Merging is never sent:
+// message, so a press can only name an answer and an item. Only when the server
+// says it has no key do the same buttons copy the answer instead; a press made
+// before that is known, or on a list from earlier, checks first and then sends. Merging is never sent:
 // that button copies the words and opens the PR's own thread.
 // Needs /work-data.js (or Work's data.js) first and a #toast on the page.
 // Every [data-copy] on the page copies its text. The page redraws on 'asks'.
@@ -17,8 +18,8 @@
   const mine = items => items.filter(d => d.s === 'you').sort((a, b) => ready(b) - ready(a) || a.p - b.p || b.c - a.c);
 
   // ── What was pressed ──────────────────────────────────────────────────────
-  let on = false;               // the server has the key
-  const now = {};               // key → { how, label, words, step: 'wait' | 'send' | 'no', why, timer }
+  let on = null;                // the server has the key: true, false, or not known yet
+  const now = {};               // key → { how, label, words, step: 'check' | 'wait' | 'send' | 'no', why, timer }
   // What went out, kept a day in this browser and shared by every open tab:
   // key → { how, label, words, at, step: 'out' | 'in', url }. It's written before
   // the send, so a page that closes mid-send never offers the same yes again.
@@ -54,6 +55,7 @@
 
   function buttons(it) {
     const k = key(it), n = now[k], s = read()[k];
+    if (n && n.step === 'check') return said(k, 'Checking “' + n.label + '”', 'Making sure this card is up to date first.', small(k, 'undo', 'Undo'));
     if (n && n.step === 'wait') return said(k, 'Sending “' + n.label + '”', 'You have ' + UNDO_S + ' seconds to take it back.', small(k, 'undo', 'Undo'));
     if (n && n.step === 'send') return said(k, 'Sending “' + n.label + '”', '', '');
     // A record means it went out after all, from another tab.
@@ -111,14 +113,60 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) waiting().forEach(send); });
   window.addEventListener('pagehide', () => waiting().forEach(send));
 
+  // Is the key there? Asked again whenever the page comes back, because a page
+  // left open on a phone outlives a restart of the server (homelab#544).
+  let asking = null;
+  const check = () => asking = asking || fetch('/api/ask/ready', { cache: 'no-store', signal: AbortSignal.timeout(10000) })
+    .then(r => { const was = on; if (r.status === 204) on = true; else if (r.status === 404) on = false; if (on !== was) redraw(); })
+    .catch(() => {}).finally(() => { asking = null; });
+
+  // Send it, with the seconds to take it back unless he pressed Try again.
+  function go(k, n, straight) {
+    note(k, null);
+    now[k] = { how: n.how, label: n.label, words: n.words, step: 'wait' };
+    if (straight) { send(k); return; }
+    now[k].timer = setTimeout(() => send(k), UNDO_S * 1000);
+    redraw();
+    focus(k + 'after');
+  }
+  const find = k => (Asks.items() || []).find(it => key(it) === k);
+  async function press(k, n, straight) {
+    if (on && Asks.fresh()) { go(k, n, straight); return; }
+    const at = find(k)?.at;
+    const mine = now[k] = { how: n.how, label: n.label, words: n.words, step: 'check' };
+    redraw();
+    focus(k + 'after');
+    await Promise.race([Promise.all([on || check(), Asks.fresh() || Asks.read()]), new Promise(r => setTimeout(r, 20000))]);
+    if (now[k] !== mine) return;      // taken back
+    const no = !on ? 'The server can’t send answers right now.' : !Asks.fresh() ? 'GitHub can’t be read, so this card may be out of date.' : '';
+    if (no) {
+      mine.step = 'no'; mine.why = no;
+      if (read()[k]) { delete now[k]; tell(no, 4000); }
+      redraw();
+      return;
+    }
+    // The same button could mean another answer by now.
+    const it = find(k);
+    if (!it || it.at !== at || !answers(it, WorkData.explain(it)).some(a => a[0] === n.how && a[1] === n.label)) {
+      delete now[k];
+      redraw();
+      tell('This changed since you last looked, so nothing was sent. Read it again first.', 8000);
+      return;
+    }
+    go(k, n, straight);
+  }
+
+  function tell(text, ms) {
+    const t = document.getElementById('toast');
+    t.textContent = text;
+    t.hidden = false;
+    clearTimeout(t.timer);
+    t.timer = setTimeout(() => { t.hidden = true; }, ms);
+  }
   async function copy(text) {
     let ok = true;
     try { await navigator.clipboard.writeText(text); } catch (_) { ok = false; }
-    const t = document.getElementById('toast');
-    t.textContent = ok ? 'Copied. Paste it into the Build project.' : 'Couldn’t copy. The text: ' + text;
-    t.hidden = false;
-    clearTimeout(t.timer);
-    t.timer = setTimeout(() => { t.hidden = true; }, ok ? 4000 : 12000);
+    tell(ok ? 'Copied. Paste it into the Build project.' : 'Couldn’t copy. The text: ' + text, ok ? 4000 : 12000);
   }
   document.addEventListener('click', e => {
     const c = e.target.closest('[data-copy], [data-does]');
@@ -126,29 +174,23 @@
     const k = c.dataset.ask, does = c.dataset.does;
     if (does === 'undo') { clearTimeout(now[k].timer); const back = now[k].how; delete now[k]; redraw(); focus(k + back); return; }
     if (does === 'reset') { note(k, null); redraw(); return; }
-    // From an old list the same button could mean another answer by now, so it
-    // is copied, in words.
     if (does === 'again') {
       const mine = now[k], rec = read()[k], r = mine || rec;
       if (!r || (mine && rec) || (rec && rec.step === 'in')) { delete now[k]; redraw(); return; }
-      if (!on || !Asks.fresh()) { copy(r.words); return; }
-      note(k, null);
-      now[k] = { how: r.how, label: r.label, words: r.words, step: 'wait' };
-      send(k);
+      press(k, r, true);
       return;
     }
-    if (!on || !k || !Asks.fresh()) { copy(c.dataset.copy); return; }
-    note(k, null);
-    now[k] = { how: c.dataset.how, label: c.dataset.label, words: c.dataset.copy, step: 'wait', timer: setTimeout(() => send(k), UNDO_S * 1000) };
-    redraw();
-    focus(k + 'after');
+    if (!k || on === false) { copy(c.dataset.copy); if (k) check(); return; }
+    press(k, { how: c.dataset.how, label: c.dataset.label, words: c.dataset.copy });
   });
-  fetch('/api/ask/ready', { signal: AbortSignal.timeout(10000) }).then(r => { if (r.status === 204) { on = true; redraw(); } }).catch(() => {});
+  check();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+  window.addEventListener('pageshow', e => { if (e.persisted) check(); });
 
   // Another tab pressed something.
   window.addEventListener('storage', e => { if (e.key === SENT || e.key === null) redraw(); });
 
-  const hint = () => on && Asks.fresh() ? 'Your answer goes straight to Claude.' : 'Tap an answer to copy it, then paste it to Claude.';
-  // Each page says whether its list was just read.
-  globalThis.Asks = { mine, card, buttons, hint, fresh: () => false };
+  const hint = () => on !== false ? 'Your answer goes straight to Claude.' : 'Tap an answer to copy it, then paste it to Claude.';
+  // Each page says what it lists, whether that was just read, and how to read it again.
+  globalThis.Asks = { mine, card, buttons, hint, items: () => [], fresh: () => false, read: async () => {} };
 })();
