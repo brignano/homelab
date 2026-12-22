@@ -6,7 +6,7 @@
 # (tested offline in CI). This file is the part every scheduled job here has to
 # get right the same way: one run at a time, a dead man's switch that proves it
 # is armed (healthchecks.sh), metrics left behind (metrics.sh), and alerts to
-# #alerts through the webhook, never through the assistant bot (the `alerting`
+# #alerts through the webhook, never through a bot (the `alerting`
 # skill says why).
 #
 # Not set up = not running, and not paging: until docker/gateway/.env exists

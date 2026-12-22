@@ -27,6 +27,22 @@ Chronological record of significant configuration steps, decisions, and issues.
 
 ---
 
+## 2026-12-22 — Discord digest retired, warnings repeat daily, one look-only script (#506)
+
+**Goal:** Fewer reports to read and fewer permission prompts to answer.
+
+**Steps:**
+1. Removed `docker/assistant/` (Otto: the daily digest, `/digest`, `/status`), its CI job, its cron directory and its metrics. Claude Duet's morning brief covers it. `#alerts` and `#deploys` are webhooks and never used the bot.
+2. `hl-digest-missing` and `hl-google-stale` are in `deleteRules`: leaving the file does not delete a rule from Grafana.
+3. `policies.yml`: alerts labelled `severity: warning` repeat every 24h. Critical stays at 4h, and so does a rule with no label.
+4. New `scripts/look.sh`: health, probes, containers, one stack's state and config drift, logs, cron job logs, metrics. It only reads, and `.claude/settings.json` allows it without a prompt.
+
+**Notes / next steps:**
+- After merge, on CT 100: `docker rm -f assistant`, `docker image rm homelab-assistant`, remove `/var/lib/homelab/assistant` and what is left of `docker/assistant/` (its `.env` holds the bot token and the Google sign-in). Restart Grafana for the alert changes. Nothing does the container removal by itself, so the bot keeps posting until then.
+- Anthony, whenever: delete the Discord bot, remove the digest's Google access, and delete its Home Assistant user once nothing else is found to use that token.
+
+---
+
 ## 2026-12-20 — Photos alert only says "sign in" when it means it (#500)
 
 **Goal:** Stop every failed photos night from looking like "sign in to iCloud again".

@@ -11,7 +11,7 @@
 # and cloudflared (lock 2) check the same token first, so in normal operation
 # the gateway never refuses anything: a refusal here means a request got
 # further than it should have, or a route is wrong. Either way you want to know
-# now, not in tomorrow's digest. See docs/design/tsd-secure-gateway.md,
+# now. See docs/design/tsd-secure-gateway.md,
 # "Seeing attacks".
 #
 # What it does
@@ -20,8 +20,8 @@
 # `gateway-verifier` (one line per token check) since its last run, joins them
 # on the request id, and posts one message to #alerts listing what was refused
 # and why. It also publishes homelab_gateway_requests_24h (allowed / refused /
-# error), homelab_gateway_routes_live and homelab_gateway_tunnel_up for the
-# digest and Grafana. Pings HEALTHCHECKS_GATEWAY_WATCH_URL every run.
+# error), homelab_gateway_routes_live and homelab_gateway_tunnel_up for
+# Grafana. Pings HEALTHCHECKS_GATEWAY_WATCH_URL every run.
 #
 # No-op (exit 0, homelab_gateway_configured 0) until docker/gateway/.env exists.
 #

@@ -39,7 +39,7 @@ contactPoints:
     name: homelab
     receivers:
       # Discord webhook -> #alerts. A webhook is write-only and needs no bot,
-      # which is the point: it still delivers when the assistant bot is down.
+      # which is the point: nothing else has to be up for it to deliver.
       # Set DISCORD_ALERT_WEBHOOK in docker/monitoring/.env.
       - uid: discord_webhook
         type: discord

@@ -19,7 +19,7 @@
 #     that set GW_SOURCE_<ROUTE> (`aws` for the Alexa Lambda, or CIDRs);
 #   - ACCESS_DENIED_ALERT (default 10) or more logins are refused in one run.
 #
-# It also counts logins for the digest, and service tokens expiring within 30
+# It also counts logins for Grafana, and service tokens expiring within 30
 # days. Records go to /var/lib/homelab/gateway/access-log/<day>.jsonl.
 #
 # Credentials

@@ -18,7 +18,7 @@ flowchart LR
 | cloudflared | `docker/tunnel/` | Only thing the internet reaches. Joins `gateway_edge` and nothing else. Pinned, path normalization on. |
 | gateway | `docker/gateway/Caddyfile` | One site block per route. Unknown host, path or method: 404. |
 | gateway-verifier | `docker/gateway/verifier/` | Checks `Cf-Access-Jwt-Assertion` (signature, issuer, expiry, the route's AUD, the hostname) and that the caller is on the route's list. Otherwise 403. |
-| gateway-watch | `scripts/gateway-watch.sh`, every 5 min | Posts every refusal to `#alerts`; 24h counts for the digest. |
+| gateway-watch | `scripts/gateway-watch.sh`, every 5 min | Posts every refusal to `#alerts`; 24h counts for Grafana. |
 | access-log-poll | `scripts/access-log-poll.sh`, every 5 min | Keeps 90 days of Access logs in `/var/lib/homelab/gateway/access-log/`; alerts on new country or network, a service token used outside its source, bursts of refused logins. |
 | kill switch | `scripts/gateway-off.sh` / `gateway-on.sh` | Stops or starts cloudflared only. |
 | CI guard | `docker/gateway/tools/check_gateway.py` | Every route verified first, exact paths, no denylisted upstream, no hostname in the repo. |

@@ -133,7 +133,6 @@ household's DNS down for a few seconds — do it deliberately and verify with tw
 | blackbox-exporter | `docker/monitoring/` | internal (+ `core`/`proxy`) |
 | Loki | `docker/monitoring/` | internal (log store) |
 | Alloy | `docker/monitoring/` | internal (log shipper). Also the OTLP receiver for Claude Code telemetry (homelab#466): `alloy:4318`, host port on 127.0.0.1 only (for `scripts/claude-relay-pull.sh`, which pulls cloud sessions from the `claude-relay` Worker), otherwise reached only through Caddy at `otel.$HOMELAB_DOMAIN` (bearer `CLAUDE_OTEL_TOKEN`, POST `/v1/metrics` + `/v1/logs` only, LAN + tailnet, never the tunnel) |
-| assistant (Discord bot) | `docker/assistant/` | **outbound only** — no ports, no Caddy route |
 | mcp-calendar | `docker/mcp-calendar/` | internal: no ports; reached from outside CT 100 only through Caddy at `mcp.$HOMELAB_DOMAIN/calendar/mcp` (same bearer token as Grafana MCP, LAN + tailnet). Read-only iCloud calendars via HA `GET /api/calendars/<entity>`, limited to `HA_CALENDARS`. Containers on `monitoring_monitoring` can reach it without the token. No public listener; cloud Claude reads it through the `life` Remote Control session (`scripts/life`) |
 | actions-runner | `docker/actions-runner/` | **outbound only** — no ports, no Docker socket. Five ephemeral GitHub Actions runners for the PRIVATE repos only (driftwood, guidebook, sites, receipts, standby), so their jobs stop spending the shared Actions minutes (#430). Never add a public repo: its fork PRs would run here. One fine-grained token in its `.env` |
 | Caddy | `docker/proxy/` | LAN + tailnet (`:80`, routes `*.home`) |
@@ -171,7 +170,7 @@ household's DNS down for a few seconds — do it deliberately and verify with tw
 ## No local model (since 2026-11)
 
 Ollama and Open WebUI were removed after the Duet trial: chat happens in Claude,
-and nothing on the box needed the 3B any more. The digest is rendered by code.
+and nothing on the box needed the 3B any more.
 If a local model ever comes back, the hard-won tuning (pin `num_thread 4` in a
 Modelfile, never send it per request, one generation at a time) is in git
 history under `docker/ai/` and the old "Ollama / AI tuning" section here.
@@ -198,15 +197,15 @@ when hardware is lost is [`docs/runbook-rebuild.md`](docs/runbook-rebuild.md).
 
 ## Alerting
 
-**Nothing that runs on CT 100 can tell you CT 100 is down.** Grafana and the
-assistant bot both live on the machine they watch, so a dead host is silent.
+**Nothing that runs on CT 100 can tell you CT 100 is down.** Grafana lives on
+the machine it watches, so a dead host is silent.
 That gap is closed from outside by `scripts/heartbeat.sh` — a dead man's switch
 that pings Healthchecks.io from cron, so *silence* is the signal. See
 [`docs/design/tsd-alerting-off-box.md`](docs/design/tsd-alerting-off-box.md).
 
 - `#alerts` in Discord is fed by **webhooks only** (Grafana + Healthchecks),
-  never by the assistant bot — routing through the bot would reintroduce the
-  dependency the design removes. It is for red and amber only: a script's green
+  never by a bot — a bot would reintroduce the
+  dependency the design removes. Warnings repeat daily, criticals every 4h. It is for red and amber only: a script's green
   report goes through `discord_webhook` in `scripts/deploy-common.sh`, which
   sends it to `#deploys` (`DISCORD_REPORT_WEBHOOK`) when that is set.
 - **Anything scheduled needs a dead man's switch, including the scheduler.** A
@@ -245,19 +244,13 @@ fine. That is how the dashboard's mark shipped, passed CI and was never served
 once. (Homepage was retired in #395: Caddy now serves the home page from
 directory mounts, so its files are live on pull.) Ask what reads the file and when, not just how it is mounted.
 
-## The assistant bot
-
-How Otto works (`guild.yml`, the digest) and the two
-rules for extending it are in
-[`.claude/skills/assistant-bot/SKILL.md`](.claude/skills/assistant-bot/SKILL.md).
-
 ## Planned / proposals (not yet deployed)
-- [`docs/design/tsd-backups-and-monitoring.md`](docs/design/tsd-backups-and-monitoring.md) — backups + restore testing + job monitoring. **🚧 Phases 0–1 running.** Since 2026-10-11 a nightly 02:30 `vzdump` images all of CT 100 (every volume and `.env`) to the 2 TB LUKS drive on the host, verified with `zstd -t` and watched by Healthchecks. ⚠️ **That copy is on the same desk as the original** — fire, theft or a surge takes both — and it has **never been restored** (the drill, Phase 1 step 6, is still to do). Offsite (restic → B2, Phase 2) is built and waits on the B2 account. The media drive is `backup=0` and has no copy by design.
+- [`docs/design/tsd-backups-and-monitoring.md`](docs/design/tsd-backups-and-monitoring.md) — backups + restore testing + job monitoring. **🚧 Phases 0–1 running.** Since 2026-10-11 a nightly 02:30 `vzdump` images all of CT 100 (every volume and `.env`) to the 2 TB LUKS drive on the host, verified with `zstd -t` and watched by Healthchecks. ⚠️ **That copy is on the same desk as the original** — fire, theft or a surge takes both — and it has **never been restored** (the drill, Phase 1 step 6, is still to do). Offsite (restic → B2, Phase 2) has run nightly since 2026-10-26. The media drive is `backup=0` and has no copy by design.
 - [`docs/design/tsd-jellyfin.md`](docs/design/tsd-jellyfin.md) — **✅ deployed 2026-10-11.** Running in `docker/jellyfin/` with VA-API transcoding (verified ~40x real time); library on the 5 TB drive at `/media` (`backup=0`). It still refuses to start without the GPU and the media drive, on purpose.
 - [`docs/design/tsd-media-downloads.md`](docs/design/tsd-media-downloads.md) — **🚧 built 2026-10-11** in `docker/downloads/`: gluetun (Proton VPN, port forwarding) with qBittorrent inside its namespace, plus Sonarr, Radarr and Prowlarr hardlinking into Jellyfin's library. **Never restart or recreate gluetun alone**: qBittorrent keeps the dead namespace and loses its network; recreate the stack. Steps: `docker/downloads/README.md`.
 - [`docs/design/tsd-photo-library.md`](docs/design/tsd-photo-library.md) — **🚧 Phase 1 built 2026-10-25, not deployed** (`docker/photos/README.md`). A nightly, download-only `icloudpd` mirror of iCloud Photos onto the 5 TB drive (the second copy; iCloud stays primary and offsite), plus a Mac-side cleanup that reads Apple's own quality scores and *proposes* deletions into review albums. No script ever deletes a photo. The first sync is held under a monthly download budget (`PHOTOS_MONTHLY_BUDGET_GB`) because the lab is still on Xfinity.
 - [`docs/design/tsd-self-healing-remediation.md`](docs/design/tsd-self-healing-remediation.md) — **🚧 first remediations shipped 2026-10-31**: verified nightly restarts in repo-sync, scheduled prune + fstrim, the backup-drive watchdog on m5. Hung-container restart (#252), threshold disk cleanup (#253) and deploy rollback (#254) are open.
-- [`docs/design/tsd-personal-assistant.md`](docs/design/tsd-personal-assistant.md) — **✅ watch lane running; act lane retired 2026-11-23 (#366).** Calendar, mail metadata, lead/starred counts and Home Assistant states in the daily digest, rendered by code with no model (`docker/assistant/README.md` → "Today", `docker/homeassistant/README.md`). The concierge (`#ask`, Claude via the API, with approval-gated writes, #memory, follow-ups and the brief/review) was removed so the assistant costs nothing; Claude Duet does that job.
+- [`docs/design/tsd-personal-assistant.md`](docs/design/tsd-personal-assistant.md) — **⛔ retired.** The act lane (`#ask`) went on 2026-11-23 (#366), the daily digest and its bot on 2026-12-22 (#506). Claude Duet does both jobs. Home Assistant, which came out of it, stays.
 
 ## Where code changes happen
 
@@ -267,7 +260,8 @@ Make every change in a normal clone (branch, push, PR, merge), then on CT 100
 only `git pull` (fast-forward) and deploy. Work on the box is limited to
 diagnosing, running commands and jobs, and creating data folders. Leave no local
 commits, branches or stashes behind on the box; if one appears, export it to the
-clone and delete it. `git push` and `gh pr create` fail on the box (no
+clone and delete it. To diagnose, start with `./scripts/look.sh`: it only reads,
+and it is allowed without a prompt. `git push` and `gh pr create` fail on the box (no
 credentials, and `gh` is not installed there).
 
 ## Custom commands
@@ -292,7 +286,6 @@ when the task matches.
 |-------|--------------|
 | [`alerting`](.claude/skills/alerting/SKILL.md) | Adding or changing an alert, probe, dashboard, textfile metric or scheduled job |
 | [`dashboard-visuals`](.claude/skills/dashboard-visuals/SKILL.md) | Touching `docker/dashboard/`, an icon, a colour, or any visual choice |
-| [`assistant-bot`](.claude/skills/assistant-bot/SKILL.md) | Touching `docker/assistant/` or the digest |
 | [`home-assistant`](.claude/skills/home-assistant/SKILL.md) | Touching `docker/homeassistant/` or `docker/matterbridge/`, adding a smart-home device, automation or dashboard card, or any HA, Alexa or Echo question |
 | [`media-stack`](.claude/skills/media-stack/SKILL.md) | Touching `docker/downloads/`, `docker/jellyfin/` or `docker/epg/`, or any download, queue, playback, casting or skip-credits question |
 

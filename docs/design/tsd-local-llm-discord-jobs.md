@@ -1,6 +1,6 @@
 # TSD: Local-LLM async jobs, delivered over Discord
 
-**Status:** 🗄️ retired 2026-11-23 (#406) — the model and its commands were removed; the digest stays, rendered by code
+**Status:** 🗄️ retired — the model and its commands 2026-11-23 (#406), the digest and its bot (`docker/assistant/`) 2026-12-22 (#506)
 **Date:** 2026-08-22
 **Owner:** Anthony
 

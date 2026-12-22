@@ -13,7 +13,7 @@ secrets/
 data/
 volumes/
 
-# Python (docker/assistant)
+# Python
 __pycache__/
 *.py[cod]
 .venv/

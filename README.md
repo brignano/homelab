@@ -21,7 +21,7 @@ Personal homelab running on a GMKtec M5 Ultra mini PC.
 | VPN / mesh network | Tailscale |
 | Metrics collection | Prometheus |
 | Dashboards | Grafana |
-| Daily digest | Discord bot (`docker/assistant/`) |
+| Alerts | Grafana to Discord, by webhook |
 | Database | PostgreSQL |
 | Media server | Jellyfin *(planned)* |
 
@@ -80,12 +80,9 @@ homelab/
 │   │       └── prometheus.yml
 │   ├── core/                # Portainer + PostgreSQL
 │   │   └── docker-compose.yml
-│   ├── dashboard/           # Landing page — links + status for everything
-│   │   ├── docker-compose.yml
-│   │   └── config/          # Tiles, checked against the Caddyfile by CI
-│   └── assistant/           # Discord bot: daily digest
+│   └── dashboard/           # Landing page — links + status for everything
 │       ├── docker-compose.yml
-│       └── app/
+│       └── config/          # Tiles, checked against the Caddyfile by CI
 ├── scripts/                 # Run from cron on the Docker LXC
 │   ├── bootstrap-docker.sh  # Install Docker on a fresh Debian/Ubuntu host
 │   ├── install-cron.sh      # Schedule the jobs below (idempotent, --check)
@@ -93,10 +90,11 @@ homelab/
 │   ├── repo-sync.sh         # Daily git pull, restart stale stacks, report
 │   ├── pg-backup.sh         # Nightly pg_dumpall, 14-day retention (02:00)
 │   ├── metrics.sh           # Shared: jobs publish what they found to Prometheus
+│   ├── look.sh              # Read-only: health, logs, jobs, metrics, config drift
 │   ├── check-dashboard.sh   # CI: every proxied site has a dashboard tile
 │   └── check-observability.sh # CI: dashboards render, metrics have a writer
 ├── .github/
-│   └── workflows/ci.yml     # Compose, Caddyfile, shell and assistant checks + diagram
+│   └── workflows/ci.yml     # Compose, Caddyfile, shell and service checks + diagram
 ├── ansible/                 # The host and CT 100 as code (rebuild + drift check)
 ├── docs/
 │   ├── runbook-rebuild.md   # What to do when the box, or more, is gone
@@ -154,39 +152,19 @@ quiet when nothing merged. `HL_AUTOHEAL=no` pauses it too, as does
    ```bash
    cp docker/core/.env.example docker/core/.env
    cp docker/monitoring/.env.example docker/monitoring/.env
-   cp docker/assistant/.env.example docker/assistant/.env
    ```
 3. Bring up a stack:
    ```bash
    docker compose -f docker/core/docker-compose.yml up -d
    docker compose -f docker/monitoring/docker-compose.yml up -d
-   docker compose -f docker/assistant/docker-compose.yml up -d --build
    ```
 
 ## AI
 
 No model runs on the box. Ollama and Open WebUI were removed in 2026-11 after
-the Duet trial: chat happens in Claude, and the local 3B was holding memory on
-a 16 GB box for a digest that reads just as well without its two sentences.
-
-The [`assistant`](docker/assistant/README.md) stack is a Discord bot (Otto) that
-pushes the daily digest and a weekly bank-import reminder. It calls no model and
-costs nothing to run: the paid `#ask` assistant (Claude via the API) was retired
-on 2026-11-23 for Claude Duet.
-
-| | |
-|---|---|
-| daily digest | homelab health posted each morning — services up, CPU/RAM/disk, restarts, log errors |
-| `/digest`, `/status` | run a digest now; check when the next one is due |
-
-It adds **no inbound attack surface** (the bot dials out, so there's no port,
-route or tunnel) and consequently works **off-tailnet**.
-
-The Discord server's own layout is codified too —
-[`docker/assistant/guild.yml`](docker/assistant/guild.yml) declares the
-categories, channels, topics and permissions, applied with an idempotent
-`--provision` that never deletes anything. Setup steps:
-[`docker/assistant/README.md`](docker/assistant/README.md).
+the Duet trial: chat happens in Claude. The Discord bot that posted a daily
+digest was retired on 2026-12-22 (#506). The morning brief is Claude Duet's, and
+the lab's health is on the Status page and in `#alerts`.
 
 ## Tailscale Hostname
 
@@ -201,5 +179,4 @@ All services are exposed on the Tailscale interface only (no public ports). Tail
 | Portainer | 9000 |
 | Grafana | 3000 |
 | Prometheus | 9090 |
-| assistant | *(none — outbound only)* |
 | PostgreSQL | 5432 |

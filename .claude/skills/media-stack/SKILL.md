@@ -71,14 +71,12 @@ so far were already in one.
 
 ## Where the rest of the lab hooks in
 
-- **Otto** no longer adds shows or movies: the paid #ask assistant
-  (`docker/concierge/`) was retired on 2026-11-23 (#366). Add them in Sonarr or
-  Radarr. `scripts/jellyfin-hide-libraries.py` reads an admin-scoped key from
+- **Adding shows and movies** happens in Sonarr or Radarr.
+  `scripts/jellyfin-hide-libraries.py` reads an admin-scoped key from
   `JELLYFIN_API_KEY` in `docker/jellyfin/.env`.
 - **Home Assistant**: `calendar.sonarr` (Remote Calendar from Sonarr's iCal
-  link) feeds the dashboard, the digest and the *Sonarr - episode airing*
-  automation, which adds a **Watch <episode>** item to Apple Reminders. Sonarr
-  episodes are never counted as calendar conflicts (`HA_FREE_CALENDARS`).
+  link) feeds the dashboard and the *Sonarr - episode airing*
+  automation, which adds a **Watch <episode>** item to Apple Reminders.
 - **Updates**: images are pinned by version and digest, so a new version
   arrives as a Renovate PR. Once merged, `repo-sync.sh` redeploys `downloads`
   and `jellyfin` at 04:00 (neither is on `HL_NO_AUTOHEAL`), so merging is

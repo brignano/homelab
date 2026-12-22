@@ -9,7 +9,7 @@
 #
 # A stopped cloudflared stays stopped: its restart policy is unless-stopped,
 # auto-deploy.sh and repo-sync.sh leave stacks that are not running alone, and
-# heartbeat.sh lists cloudflared as optional. The next digest and Grafana show
+# heartbeat.sh lists cloudflared as optional. Grafana shows
 # homelab_gateway_tunnel_up 0. Cloudflare's "tunnel health" notification also
 # fires; that one is expected after this.
 set -eu

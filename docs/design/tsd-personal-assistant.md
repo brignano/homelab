@@ -1,6 +1,6 @@
 # TSD: A personal assistant that watches and acts
 
-**Status:** ✅ watch lane running (phases 1–2: calendar, mail, lead/starred counts and Home Assistant in the digest, `docker/assistant/`, `docker/homeassistant/`). ⛔ act lane retired 2026-11-23 (#366): phases 3–4, follow-ups, the brief and the evening review were removed with `docker/concierge/`. Phase 5 dropped.
+**Status:** ⛔ retired for Claude Duet. The act lane (phases 3–4, follow-ups, the brief and the evening review) was removed 2026-11-23 with `docker/concierge/` (#366), the watch lane (the daily digest, `docker/assistant/`) 2026-12-22 (#506). Phase 5 dropped. `docker/homeassistant/` stays.
 **Date:** 2026-10-10
 **Owner:** Anthony
 

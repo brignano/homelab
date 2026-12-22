@@ -3,18 +3,12 @@
 [Home Assistant](https://www.home-assistant.io/) on CT 100: the one place the
 house's doors, locks, sensors, cameras and alarm come together. Phase 2 of
 [`tsd-personal-assistant.md`](../../docs/design/tsd-personal-assistant.md),
-the read-only half of it. The digest reads the states you choose and puts a
-**Home** line in its Today section:
-
-```
-**Home** Garage Door open 2h · Basement Leak unavailable 3d
-**Home** nothing open, unlocked or offline (6 watched)
-```
+which is otherwise retired.
 
 | | |
 |---|---|
 | UI | `https://ha.$HOMELAB_DOMAIN`, and directly at `http://10.0.0.201:8123` (host networking). LAN + tailnet only, never the Cloudflare Tunnel |
-| Read by | the assistant, at `http://host.docker.internal:8123` (the host, via `extra_hosts`) |
+| Read by | [`mcp-calendar`](../mcp-calendar/README.md), at `http://host.docker.internal:8123` (the host, via `extra_hosts`) |
 | State | the `homeassistant_config` volume (users, tokens, integrations, history) |
 | Owned by git | `config/configuration.yaml` only, mounted read-only. Reverse-proxy trust is a UI setting now: see "Fresh volume" |
 | Networking | `network_mode: host`, for HomeKit, Matter and discovery. See "Host networking" |
@@ -69,78 +63,18 @@ straight to the box carries no `X-Forwarded-For`, so it is never refused.
 3. **Save** (it restarts HA). `https://ha.$HOMELAB_DOMAIN` now answers.
    Continue with "First run" step 2.
 
-## Connect the digest
+## Giving something read access
 
-The digest reads states with a token. **Home Assistant has no read-only
-token**: any token, from any user, can also unlock and open. So the digest
-gets a user of its own, as narrow as HA allows:
+**Home Assistant has no read-only token**: any token, from any user, can also
+unlock and open. So each reader gets a user of its own, as narrow as HA allows:
 
-1. **Settings → People → Users → Add user.** Name it `digest`, leave
-   **Administrator** off, and turn on **Can only log in from the local
-   network** if you like. Non-admin means it cannot change HA's configuration,
-   add integrations or create users. It can still read and operate entities,
-   which is the part HA cannot restrict.
-2. Log in as `digest` once (a private window is easiest). Then open **Profile →
-   Security → Long-lived access tokens → Create token**, name it
-   `homelab-digest`, and copy it. HA shows it only once.
-3. Pick the entities to watch: **Settings → Devices & services → Entities**.
-   Copy each **Entity ID** (`cover.garage_door`, `lock.front_door`,
-   `binary_sensor.back_door`, …).
-4. In `docker/assistant/.env`:
-
-   ```
-   HA_TOKEN=eyJ...
-   HA_ENTITIES=cover.garage_door,lock.front_door,binary_sensor.back_door
-   ```
-
-5. Check it, then apply it:
-
-   ```bash
-   docker compose -f docker/assistant/docker-compose.yml run --rm --build assistant --selftest
-   docker compose -f docker/assistant/docker-compose.yml up -d --build --force-recreate
-   ```
-
-### What counts as worth a mention
-
-Decided in [`app/home.py`](../assistant/app/home.py) by HA's own domain and
-device class. Never by the model, which never sees any of it.
-
-| Entity | Mentioned when |
-|---|---|
-| `binary_sensor` door, garage door, window, opening | open |
-| `binary_sensor` lock | unlocked |
-| `binary_sensor` moisture, smoke, gas, CO, safety, problem, tamper | on |
-| `binary_sensor` battery | low |
-| `cover` | open or opening |
-| `lock` | unlocked, open, jammed |
-| `alarm_control_panel` | triggered |
-| `sensor` with device class battery | below 20% |
-| `climate` (thermostat) | current temperature below 55 °F or above 85 °F, in whichever unit HA is set to (°C is converted); no temperature reading at all, as **temperature not read**; or HVAC mode `off` |
-| anything | `unavailable` or `unknown`, as **unavailable** |
-| an entity ID HA does not know | always, as **not found**. Usually a typo or a renamed device |
-
-Motion, occupancy and presence are never mentioned: someone being home is not
-an event. With nothing to mention, the line says how many entities it checked.
-
-A thermostat's "for 2h" appears only when it is **off**. HA's `last_changed`
-tracks the mode, not the temperature, so "at 52°F 3d" would be a false claim.
-
-### Calendars
-
-`HA_CALENDARS` names `calendar.*` entities, such as the iCloud calendars added
-through the CalDAV integration (**Settings → Devices & services → CalDAV →
-entities**). Their events merge into the digest's **Calendar** line with
-Google's. They need the same `digest` token and nothing else in HA: reading a
-calendar needs no admin rights.
-
-```
-HA_CALENDARS=calendar.home,calendar.work
-```
-
-**If HA does not answer, the line says `_not read_`, never "nothing open".**
-A rejected token or a dead container fails the whole read rather than
-rendering part of the house as quiet. `hl-google-stale` (named before HA was a
-source) alerts once the Home source has gone 25h without a good read.
+1. **Settings → People → Users → Add user.** Leave **Administrator** off, and
+   turn on **Can only log in from the local network** if you like. Non-admin
+   means it cannot change HA's configuration, add integrations or create users.
+   It can still read and operate entities, which is the part HA cannot restrict.
+2. Log in as that user once (a private window is easiest). Then open **Profile →
+   Security → Long-lived access tokens → Create token**, and copy it. HA shows
+   it only once. It goes in the reading stack's own `.env`.
 
 ### Sonarr reminders
 
@@ -148,7 +82,7 @@ When a monitored episode airs, a **Watch <episode>** item lands in Apple
 Reminders, due at the air time, and phones with the Companion app get an
 "Airing now" notification between 08:00 and 23:00. In iCloud they are
 reminders, never events that block out time; the calendar shows only in HA's
-dashboard and, through `HA_CALENDARS`, the digest.
+dashboard and, through `HA_CALENDARS`, Claude's calendar reads.
 
 1. **Settings → Devices & services → + Add integration → Remote Calendar.**
    Name it **Sonarr** (that is what makes the ID `calendar.sonarr`) and paste
@@ -161,12 +95,8 @@ dashboard and, through `HA_CALENDARS`, the digest.
 3. Recreate HA (`up -d --force-recreate homeassistant`) to load the
    *Sonarr - episode airing* automation, and re-paste
    `dashboards/home.yaml` for the calendar card.
-4. For the digest and Claude's calendar reads, add
-   `calendar.sonarr` to `HA_CALENDARS` in `docker/assistant/.env` and
-   `docker/mcp-calendar/.env`, and
-   `HA_FREE_CALENDARS=calendar.sonarr` in `docker/assistant/.env` so two
-   shows at 9pm (or a show over dinner) never read as a double-booking.
-   Then recreate those containers.
+4. For Claude's calendar reads, add `calendar.sonarr` to `HA_CALENDARS` in
+   `docker/mcp-calendar/.env` and recreate that container.
 
 The feed URL carries Sonarr's API key, which can do anything in Sonarr. It
 stays in HA's integration settings, never in git.
@@ -184,7 +114,7 @@ integration, and Resideo's cloud API would not issue developer access.
 **What it changes:**
 
 - **Nothing reaches HA by container name.** A host-network container joins no
-  Docker network. Caddy, blackbox-exporter and the assistant reach it as
+  Docker network. Caddy, blackbox-exporter and mcp-calendar reach it as
   `host.docker.internal:8123`. Each of their compose files maps that name to
   the host with `extra_hosts: "host.docker.internal:host-gateway"`. Their
   requests arrive from their own 172.x bridge addresses, which the trusted
@@ -236,7 +166,7 @@ The maker's app (Resideo, for the thermostat) keeps working alongside.
 ### Rolling back to a bridge
 
 Revert this change. That puts back `networks: [homeassistant, proxy]` and
-container-name addressing in the Caddyfile, prometheus.yml and the assistant.
+container-name addressing in the Caddyfile, prometheus.yml and mcp-calendar.
 Then recreate `homeassistant`, `caddy`, `blackbox-exporter`, `prometheus` and
 `assistant`. HomeKit and Matter devices stop updating on a bridge, but HA keeps
 their pairings, so switching back to host mode later restores them.
@@ -286,7 +216,7 @@ on an Echo saying it: Discord and Grafana alerts stay the real channels.
 2-step-verification key in `.storage/core.config_entries` in the volume, and
 both are enough to sign in as you, purchases included. Treat the volume, and
 any backup copied off the box, as an Amazon credential. Only an HA
-**administrator** can see config entries, so the `digest` user cannot read it.
+**administrator** can see config entries, so a reader's own user cannot read it.
 
 #### 1. Install HACS (once)
 
@@ -596,8 +526,6 @@ until `tsd-backups-and-monitoring.md` lands.
 |---|---|
 | `ha.` answers **400 Bad Request** | HA does not trust Caddy's `X-Forwarded-For`: the reverse-proxy settings are missing (a fresh volume) or were changed in **Settings → System → Network**. Set them as in "Fresh volume" above. |
 | HA starts in recovery mode | A YAML error in `configuration.yaml`, or an `!include` target missing from the volume. `docker compose ... up -d` reruns `homeassistant-init`, which recreates the missing ones. |
-| Digest says **Home** `_not read_ (token rejected (401))` | The `digest` user's token was deleted or the user was removed. Make a new token, update `HA_TOKEN`, recreate the assistant, then `/digest`. |
-| An entity shows **not found** | The entity ID in `HA_ENTITIES` is wrong, or the device was renamed in HA. |
 | `ha.` answers **502** | Caddy cannot reach HA through the host. Check that `homeassistant` is running and that `caddy` was recreated with the `extra_hosts` line: `docker exec caddy getent hosts host.docker.internal` must print an address. |
 | Alexa: "device is unresponsive", or does not know a device | Alexa goes through Matterbridge: see its [troubleshooting](../matterbridge/README.md#troubleshooting). |
 | Echos are `unavailable` | Alexa Media Player lost its Amazon session. Look for a notification asking for a CAPTCHA or a new login, then **Settings → Devices & services → Alexa Media Player → Reconfigure**. Right after an HA update, check HACS for an update first. |
