@@ -27,6 +27,29 @@ Chronological record of significant configuration steps, decisions, and issues.
 
 ---
 
+## 2026-12-27 — Urgent alerts reach the phone channel
+
+**Goal:** Finish #512: critical alerts in `#urgent`, not `#alerts`.
+
+**Steps:**
+1. Anthony made the `#urgent` webhook and set `DISCORD_URGENT_WEBHOOK` in
+   `docker/monitoring/.env`; Grafana was recreated.
+2. Sent one contact point test for `homelab-urgent`. It arrived in `#urgent`
+   with the `@everyone` mention.
+
+**Issues encountered:**
+- The message was signed "Grafana", with the webhook's own picture.
+
+**Resolution:**
+- `use_discord_username: true` on both contact points, so each message carries
+  the name its webhook has in Discord.
+
+**Notes / next steps:**
+- `#urgent` sits in the LAB section, which hides channels with nothing unread
+  while collapsed. An "I can't see it" is probably that.
+
+---
+
 ## 2026-12-22 — A runner for the traffic repo
 
 **Goal:** Refresh the private Connecticut traffic map every night without spending Actions minutes.

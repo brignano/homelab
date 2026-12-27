@@ -333,6 +333,10 @@ needs more than auto-deploy will do (see above), or auto-deploy reported a
 failure, the cloud session starts a Remote Control session there and runs
 `/deploy` itself, then reports the result. Do not hand me
 `ssh` + commands for CT 100; that is the job this connection exists for.
+When only I can do it (a `.env` secret, a sign-in), give me one line:
+`hl-ssh` lands in `/root/homelab` from the Mac and Windows, and
+`hl-ssh -t "<command>"` runs one thing there. Never `ssh root@m5` then
+`pct enter 100`. For the Proxmox host itself it is `hl-host`.
 
 - [`.claude/settings.json`](.claude/settings.json) pre-approves the read-only
   checks and the `up -d` / `restart` / `deploy-plan.sh` steps `/deploy` uses, so
