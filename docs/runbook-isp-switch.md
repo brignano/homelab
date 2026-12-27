@@ -72,7 +72,7 @@ network):
       relay, check the UDP 41641 forward. `systemctl restart tailscaled` is the
       known fix for a stuck session.
 
-In CT 100 (`pct enter 100`, or `ssh root@10.0.0.201`):
+In CT 100 (`hl-ssh`, or `ssh root@10.0.0.201` without the aliases):
 
 - [ ] `cd /root/homelab && ./scripts/health.sh` — all green, or the same as
       before the switch.

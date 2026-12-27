@@ -46,7 +46,9 @@ contactPoints:
         type: discord
         settings:
           url: ${DISCORD_ALERT_WEBHOOK}
-          use_discord_username: false
+          # Post under the webhook's own name (Alerts, Urgent below) rather than
+          # "Grafana". Rename it or change its picture in Discord, not here.
+          use_discord_username: true
           # Without these two, Grafana uses `default.title` / `default.message`
           # — the fifteen-line dump of every label, value and URL.
           #
@@ -79,7 +81,7 @@ contactPoints:
         type: discord
         settings:
           url: ${DISCORD_URGENT_WEBHOOK}
-          use_discord_username: false
+          use_discord_username: true
           title: 'All alerts in Grafana →'
           message: '{{ if eq .Status "firing" }}@everyone {{ end }}{{ template "homelab.message" . }}'
         disableResolveMessage: false
