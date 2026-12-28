@@ -12,7 +12,7 @@ which is otherwise retired.
 | State | the `homeassistant_config` volume (users, tokens, integrations, history) |
 | Owned by git | `config/configuration.yaml` only, mounted read-only. Reverse-proxy trust is a UI setting now: see "Fresh volume" |
 | Networking | `network_mode: host`, for HomeKit, Matter and discovery. See "Host networking" |
-| Voice | Alexa, through Matterbridge over the LAN ([`../matterbridge/`](../matterbridge/README.md)). Echos as speakers through Alexa Media Player (HACS): see "Echos as speakers" |
+| Voice | Alexa, through Matterbridge over the LAN ([`../matterbridge/`](../matterbridge/README.md)). Echos as speakers through Alexa Media Player (Marketplace): see "Echos as speakers" |
 | Updates | by hand. On `HL_NO_AUTOPULL`, because HA's database migrations are one-way |
 
 ## Bring it up
@@ -242,7 +242,7 @@ The section above is Alexa controlling HA. This is the other direction: HA
 making an Echo speak ("garage has been open 2h"). Matter cannot do that.
 [Alexa Media Player](https://github.com/alandtse/alexa_media_player) can. It is
 a **community integration on Amazon's unofficial API**, installed through
-HACS. Amazon can break it without notice, so nothing that matters may depend
+Marketplace. Amazon can break it without notice, so nothing that matters may depend
 on an Echo saying it: Discord and Grafana alerts stay the real channels.
 
 **It holds your Amazon password.** The config entry stores the password and the
@@ -251,23 +251,16 @@ both are enough to sign in as you, purchases included. Treat the volume, and
 any backup copied off the box, as an Amazon credential. Only an HA
 **administrator** can see config entries, so a reader's own user cannot read it.
 
-#### 1. Install HACS (once)
+#### 1. Open Marketplace
 
-HACS is a downloader for community integrations. It writes to
-`/config/custom_components` in the volume, not to git:
-
-```bash
-docker exec -it homeassistant bash -c 'wget -O - https://get.hacs.xyz | bash -'
-docker restart homeassistant
-```
-
-`restart` is right here: nothing git owns changed. Then **Settings → Devices &
-services → + Add integration → HACS**, accept the prompts, and authorize it
-with the GitHub device code it shows.
+Community integrations come from **Settings → Marketplace**, built into Home
+Assistant since 2026.11 (it replaced HACS, whose installer no longer works).
+Custom repositories need a GitHub sign-in, which it asks for. What it downloads
+goes to `/config/custom_components` in the volume, not to git.
 
 #### 2. Install Alexa Media Player
 
-1. **HACS → search "Alexa Media Player" → Download.**
+1. **Settings → Marketplace → search "Alexa Media Player" → Download.**
 2. Restart HA **twice**: the first restart installs its `alexapy` dependency,
    the second loads it.
 
@@ -322,7 +315,7 @@ screen.
   Echos are `unavailable`. No alert covers it, which is one more reason to
   keep it to nice-to-haves.
 - **HA upgrades can break it.** It is not in HA's own test suite. After an HA
-  update, check **HACS** for an Alexa Media Player update, and check that the
+  update, check **Marketplace** for an Alexa Media Player update, and check that the
   Echos are not `unavailable` (see "Updating").
 - **Outbound only**, to Amazon's API. It opens no port.
 
@@ -534,16 +527,29 @@ into the file so git has it.
 ## Updating
 
 Not automatic. Read the [release notes](https://www.home-assistant.io/blog/categories/release-notes/)
-for breaking changes first, then:
+for breaking changes first. Then take a cold copy of the volume, because a
+database migration is one-way, and tag the old image so the nightly prune
+keeps it:
 
 ```bash
-docker compose -f docker/homeassistant/docker-compose.yml pull
-docker compose -f docker/homeassistant/docker-compose.yml up -d
+old=$(docker exec homeassistant cat /config/.HA_VERSION)
+docker tag "$(docker inspect -f '{{.Image}}' homeassistant)" "homeassistant-rollback:$old"
+docker compose -f docker/homeassistant/docker-compose.yml pull homeassistant
+docker compose -f docker/homeassistant/docker-compose.yml stop homeassistant
+install -d -m 700 /root/ha-backups
+f="/root/ha-backups/homeassistant_config-$old-$(date +%F).tar.gz"
+(umask 077; tar -czf "$f" -C "$(docker volume inspect -f '{{.Mountpoint}}' homeassistant_homeassistant_config)" .)
+tar -tzf "$f" >/dev/null && docker compose -f docker/homeassistant/docker-compose.yml up -d
 ```
 
-Then open **HACS** and apply any updates for community integrations (Alexa
-Media Player). An HA release often needs one. HACS integrations are not pinned
-by anything in git, and nothing updates them on its own.
+The copy holds credentials: keep it on the box, root-only. Going back means
+restoring the copy and the old image together.
+
+Then open **Settings → Marketplace** and apply any updates for community
+integrations (Alexa Media Player). An HA release often needs one. They are not
+pinned by anything in git, and nothing updates them on its own. Marketplace is
+what HACS became in 2026.11: an existing HACS install moved over by itself, and
+the HACS installer no longer works on newer versions.
 
 ## Backups
 
@@ -561,7 +567,7 @@ every integration sign-in and every automation. Steps:
 | HA starts in recovery mode | A YAML error in `configuration.yaml`, or an `!include` target missing from the volume. `docker compose ... up -d` reruns `homeassistant-init`, which recreates the missing ones. |
 | `ha.` answers **502** | Caddy cannot reach HA through the host. Check that `homeassistant` is running and that `caddy` was recreated with the `extra_hosts` line: `docker exec caddy getent hosts host.docker.internal` must print an address. |
 | Alexa: "device is unresponsive", or does not know a device | Alexa goes through Matterbridge: see its [troubleshooting](../matterbridge/README.md#troubleshooting). |
-| Echos are `unavailable` | Alexa Media Player lost its Amazon session. Look for a notification asking for a CAPTCHA or a new login, then **Settings → Devices & services → Alexa Media Player → Reconfigure**. Right after an HA update, check HACS for an update first. |
+| Echos are `unavailable` | Alexa Media Player lost its Amazon session. Look for a notification asking for a CAPTCHA or a new login, then **Settings → Devices & services → Alexa Media Player → Reconfigure**. Right after an HA update, check Marketplace for an update first. |
 | Alexa says "I don't know that" or answers from the web instead of reading a report | No routine has that phrase, or the phrase sounds like a question Alexa answers itself (Tesla's stock price). Use a command phrase like "car report" (see "Asking Alexa questions"). Tap ▶ on the routine in the Alexa app to test the HA side alone. |
 | An announcement runs with no error and nothing plays | **Communications** is off for that Echo in the Alexa app, or it is on Do Not Disturb. |
 | An edit to `configuration.yaml` did nothing | It is a single-file mount: `up -d --force-recreate homeassistant`, not `restart`. |
