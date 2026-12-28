@@ -1,4 +1,4 @@
-"""Calendars Home Assistant can see (Apple/iCloud via CalDAV, and the like). Read-only.
+"""Calendars Home Assistant can see (Google Calendar, and the like). Read-only.
 
 Read-only by construction:
 

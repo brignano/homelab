@@ -1,15 +1,15 @@
 # mcp-calendar — read-only calendars for Claude Code
 
-A small MCP server that lets Claude Code on your own machines read the Apple/iCloud
-calendars Home Assistant already sees through its CalDAV integration. Nothing about
-the calendars is made public: there is no iCloud share link, and the server is only
-reachable over the LAN or tailnet.
+A small MCP server that lets Claude Code on your own machines read the
+calendars Home Assistant already sees: Google Calendar, plus Sonarr's airing schedule.
+Nothing about the calendars is made public: there is no share link, and the server is
+only reachable over the LAN or tailnet.
 
 ```
 dev machine (Claude Code, on Tailscale)
    │  https://mcp.$HOMELAB_DOMAIN/calendar/mcp   Authorization: Bearer <MCP_BEARER_TOKEN>
    ▼
-Caddy (mcp.)  ──bearer check──▶  mcp-calendar:8000  ──GET /api/calendars/<entity>──▶  Home Assistant ──CalDAV──▶ iCloud
+Caddy (mcp.)  ──bearer check──▶  mcp-calendar:8000  ──GET /api/calendars/<entity>──▶  Home Assistant ──▶ Google Calendar
 ```
 
 ## Tools
@@ -40,7 +40,7 @@ The HA token is still a full HA login, so give it its own non-admin HA user, not
 2. **Secrets.** On CT 100:
    ```sh
    cp docker/mcp-calendar/.env.example docker/mcp-calendar/.env
-   # paste the token into HA_TOKEN; HA_CALENDARS defaults to the three iCloud calendars
+   # paste the token into HA_TOKEN; HA_CALENDARS lists the Google calendars and Sonarr
    ```
    `MCP_BEARER_TOKEN` in `docker/proxy/.env` is shared with the Grafana MCP server;
    nothing new is needed there.

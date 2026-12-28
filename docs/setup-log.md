@@ -27,6 +27,24 @@ Chronological record of significant configuration steps, decisions, and issues.
 
 ---
 
+## 2026-12-28 — Home Assistant calendars move to Google Calendar
+
+**Goal:** The dashboard agenda and Claude's calendar reads use Google Calendar
+instead of the old iCloud calendars.
+
+**Steps:**
+1. Anthony connected HA's Google Calendar integration in the UI.
+2. The agenda sensor now reads `calendar.personal`, `calendar.work`,
+   `calendar.gym`, `calendar.birthdays` and `calendar.sonarr`.
+3. `HA_CALENDARS` in `docker/mcp-calendar/.env` needs the same five IDs, set
+   by hand on the box.
+
+**Notes / next steps:**
+- Keep the CalDAV integration: `todo.reminders`, which the Sonarr automation
+  writes to, comes from it.
+
+---
+
 ## 2026-12-27 — Urgent alerts reach the phone channel
 
 **Goal:** Finish #512: critical alerts in `#urgent`, not `#alerts`.

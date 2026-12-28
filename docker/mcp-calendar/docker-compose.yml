@@ -1,6 +1,6 @@
 services:
-  # Read-only MCP server over the calendars Home Assistant can see (iCloud via
-  # CalDAV). Claude Code reaches it at https://mcp.$HOMELAB_DOMAIN/calendar/mcp,
+  # Read-only MCP server over the calendars Home Assistant can see (Google
+  # Calendar and Sonarr). Claude Code reaches it at https://mcp.$HOMELAB_DOMAIN/calendar/mcp,
   # behind the same Caddy bearer check as mcp-grafana. Two tools, both reads.
   # Cloud Claude reads the calendar through the locked-down `life` Remote Control
   # session on this box (scripts/life), never through a public endpoint.

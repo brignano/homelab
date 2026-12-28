@@ -76,6 +76,26 @@ unlock and open. So each reader gets a user of its own, as narrow as HA allows:
    Security → Long-lived access tokens → Create token**, and copy it. HA shows
    it only once. It goes in the reading stack's own `.env`.
 
+### Calendars
+
+Events come from Google Calendar, through HA's **Google Calendar** integration
+(**Settings → Devices & services**). It was connected in the UI, so its sign-in
+lives in the `homeassistant_config` volume, not in git.
+
+| Entity | On the dashboard agenda |
+|--------|-------------------------|
+| `calendar.personal`, `calendar.work`, `calendar.gym`, `calendar.birthdays` | yes |
+| `calendar.sonarr` (Remote Calendar, not Google; see below) | yes |
+| US holidays (Google) | no |
+| Working location (Google) | no, disabled in HA |
+
+- **Change what the agenda shows:** edit the `calendar.get_events` list in
+  `config/configuration.yaml`, then recreate HA.
+- **Change what Claude can read:** edit `HA_CALENDARS` in
+  `docker/mcp-calendar/.env`, then recreate that container.
+- **Keep the CalDAV (iCloud) integration.** Its calendars are no longer used,
+  but it also provides `todo.reminders`, which the Sonarr reminders below need.
+
 ### Sonarr reminders
 
 When a monitored episode airs, a **Watch <episode>** item lands in Apple
