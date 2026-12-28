@@ -40,8 +40,13 @@ instead of the old iCloud calendars.
    by hand on the box.
 
 **Notes / next steps:**
-- Keep the CalDAV integration: `todo.reminders`, which the Sonarr automation
-  writes to, comes from it.
+- The CalDAV (iCloud) integration is gone. The Sonarr automation wrote its
+  "Watch" items to a list from it, so those now go to Google Tasks (README >
+  "Sonarr reminders").
+- The Sonarr alert last ran on 2026-11-11 and missed six episodes. The likely
+  cause is the 2026-11-12 power cut: HA came back while Sonarr was still down,
+  so the calendar trigger never armed. A second automation now re-arms it.
+- Auto-deploy skipped Home Assistant because it had no `.env` on the box (#552).
 
 ---
 

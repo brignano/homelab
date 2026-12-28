@@ -76,7 +76,7 @@ so far were already in one.
   `JELLYFIN_API_KEY` in `docker/jellyfin/.env`.
 - **Home Assistant**: `calendar.sonarr` (Remote Calendar from Sonarr's iCal
   link) feeds the dashboard and the *Sonarr - episode airing*
-  automation, which adds a **Watch <episode>** item to Apple Reminders.
+  automation, which adds a **Watch <episode>** task to Google Tasks.
 - **Updates**: images are pinned by version and digest, so a new version
   arrives as a Renovate PR. Once merged, `repo-sync.sh` redeploys `downloads`
   and `jellyfin` at 04:00 (neither is on `HL_NO_AUTOHEAL`), so merging is

@@ -1,6 +1,6 @@
 ---
 name: home-assistant
-description: How Home Assistant is run in this homelab — what git owns versus the UI, host networking, tokens and users, adding a device or integration (HomeKit, Govee, Blink, Tesla, Google Calendar, CalDAV), Alexa through Matterbridge and Echos through Alexa Media Player, the Home dashboard, and updating. Use when touching docker/homeassistant/ or docker/matterbridge/, when adding a smart-home device, automation, script or dashboard card, or when an HA, Alexa or Echo question comes up.
+description: How Home Assistant is run in this homelab — what git owns versus the UI, host networking, tokens and users, adding a device or integration (HomeKit, Govee, Blink, Tesla, Google Calendar, Google Tasks), Alexa through Matterbridge and Echos through Alexa Media Player, the Home dashboard, and updating. Use when touching docker/homeassistant/ or docker/matterbridge/, when adding a smart-home device, automation, script or dashboard card, or when an HA, Alexa or Echo question comes up.
 ---
 
 # Home Assistant
@@ -60,9 +60,9 @@ Known devices:
   ESP32 flashed as an ESPHome Bluetooth proxy plus the HACS "Govee BLE lights"
   integration, or a Wi-Fi/Matter strip. Check the model in the Govee app before
   answering for any other Govee device.
-- **Calendars:** events come from the Google Calendar integration. Keep CalDAV
-  (iCloud) connected anyway: `todo.reminders`, which the Sonarr automation
-  writes to, comes from it.
+- **Calendars:** events come from the Google Calendar integration, and
+  the Sonarr automation's "Watch" tasks go to Google Tasks (`todo.watch`).
+  CalDAV (iCloud) was removed.
 - **Tesla:** Fleet integration; the car is named **Spaceship**
   (`sensor.spaceship_*`). Readings are the car's last report, since Fleet does
   not wake it.

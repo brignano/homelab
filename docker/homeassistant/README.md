@@ -93,29 +93,39 @@ lives in the `homeassistant_config` volume, not in git.
   `config/configuration.yaml`, then recreate HA.
 - **Change what Claude can read:** edit `HA_CALENDARS` in
   `docker/mcp-calendar/.env`, then recreate that container.
-- **Keep the CalDAV (iCloud) integration.** Its calendars are no longer used,
-  but it also provides `todo.reminders`, which the Sonarr reminders below need.
+- The CalDAV (iCloud) integration was removed on 2026-12-28. Nothing uses it.
 
 ### Sonarr reminders
 
-When a monitored episode airs, a **Watch <episode>** item lands in Apple
-Reminders, due at the air time, and phones with the Companion app get an
-"Airing now" notification between 08:00 and 23:00. In iCloud they are
-reminders, never events that block out time; the calendar shows only in HA's
-dashboard and, through `HA_CALENDARS`, Claude's calendar reads.
+When a monitored episode airs, a **Watch <episode>** task lands in the **Watch**
+list in Google Tasks, due that day, and phones with the Companion app get an
+"Airing now" notification. Between 23:00 and 08:00 it arrives silently and waits on the
+phone. Tasks show in Google Calendar without blocking out time.
+
+Sonarr's feed covers about a month ahead, so `calendar.sonarr` is empty when
+none of your shows has an episode dated that soon. HA refreshes it once a day.
+
+A second automation, *Sonarr - re-arm episode airing*, covers a restart while
+Sonarr is down. HA arms a calendar trigger once, at start; if the calendar is
+not there yet, the alert would otherwise stay silent until the next restart.
 
 1. **Settings → Devices & services → + Add integration → Remote Calendar.**
    Name it **Sonarr** (that is what makes the ID `calendar.sonarr`) and paste
    the feed URL from Sonarr's **Calendar → iCal Link**. Sonarr is LAN and
    tailnet only and HA is on the LAN, so nothing is exposed.
-2. Check that the CalDAV integration shows your Reminders list as
-   `todo.reminders` (**Settings → Entities**, search `todo.`). If it has
-   another ID, change the two `todo.reminders` lines in
-   `config/configuration.yaml`. Without it, only the notification is sent.
+2. Turn on the [Google Tasks API](https://console.cloud.google.com/apis/library/tasks.googleapis.com)
+   in the Google Cloud project HA already uses, then **+ Add integration →
+   Google Tasks** and sign in. It needs a **Web application** OAuth client.
+   Make a list named **Watch** in Google Tasks, reload the integration, and
+   check that it shows up as `todo.watch` (**Settings → Entities**, search `todo.`). If it has another ID, change the two
+   `todo.watch` lines in `config/configuration.yaml`. Without it, only the
+   notification is sent.
 3. Recreate HA (`up -d --force-recreate homeassistant`) to load the
    *Sonarr - episode airing* automation, and re-paste
    `dashboards/home.yaml` for the calendar card.
-4. For Claude's calendar reads, add `calendar.sonarr` to `HA_CALENDARS` in
+4. Test it: **Settings → Automations & scenes → Sonarr - episode airing → ⋮ →
+   Run actions** sends a "Test episode" to the phone and to Google Tasks.
+5. For Claude's calendar reads, add `calendar.sonarr` to `HA_CALENDARS` in
    `docker/mcp-calendar/.env` and recreate that container.
 
 The feed URL carries Sonarr's API key, which can do anything in Sonarr. It
