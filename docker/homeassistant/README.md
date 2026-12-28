@@ -97,9 +97,9 @@ lives in the `homeassistant_config` volume, not in git.
 
 ### Sonarr reminders
 
-When a monitored episode airs, a **Watch <episode>** task lands in Google Tasks,
-due that day, and phones with the Companion app get an "Airing now"
-notification. Between 23:00 and 08:00 it arrives silently and waits on the
+When a monitored episode airs, a **Watch <episode>** task lands in the **Watch**
+list in Google Tasks, due that day, and phones with the Companion app get an
+"Airing now" notification. Between 23:00 and 08:00 it arrives silently and waits on the
 phone. Tasks show in Google Calendar without blocking out time.
 
 Sonarr's feed covers about a month ahead, so `calendar.sonarr` is empty when
@@ -116,9 +116,9 @@ not there yet, the alert would otherwise stay silent until the next restart.
 2. Turn on the [Google Tasks API](https://console.cloud.google.com/apis/library/tasks.googleapis.com)
    in the Google Cloud project HA already uses, then **+ Add integration →
    Google Tasks** and sign in. It needs a **Web application** OAuth client.
-   Check that the My Tasks list shows up as `todo.my_tasks` (**Settings →
-   Entities**, search `todo.`). If it has another ID, change the two
-   `todo.my_tasks` lines in `config/configuration.yaml`. Without it, only the
+   Make a list named **Watch** in Google Tasks, reload the integration, and
+   check that it shows up as `todo.watch` (**Settings → Entities**, search `todo.`). If it has another ID, change the two
+   `todo.watch` lines in `config/configuration.yaml`. Without it, only the
    notification is sent.
 3. Recreate HA (`up -d --force-recreate homeassistant`) to load the
    *Sonarr - episode airing* automation, and re-paste

@@ -61,7 +61,7 @@ Known devices:
   integration, or a Wi-Fi/Matter strip. Check the model in the Govee app before
   answering for any other Govee device.
 - **Calendars:** events come from the Google Calendar integration, and
-  the Sonarr automation's "Watch" tasks go to Google Tasks (`todo.my_tasks`).
+  the Sonarr automation's "Watch" tasks go to Google Tasks (`todo.watch`).
   CalDAV (iCloud) was removed.
 - **Tesla:** Fleet integration; the car is named **Spaceship**
   (`sensor.spaceship_*`). Readings are the car's last report, since Fleet does

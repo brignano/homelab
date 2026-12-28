@@ -146,7 +146,7 @@ automation blink:
 # the LAN, so nothing is exposed. The calendar itself shows only in HA (the
 # dashboard card) and in Claude's calendar reads (HA_CALENDARS).
 #
-# The task goes to todo.my_tasks, the "My Tasks" list from the Google Tasks
+# The task goes to todo.watch, the "Watch" list from the Google Tasks
 # integration, due that day: Google Tasks takes a date, not a time. While that
 # integration is missing the step is skipped and only the notification is sent.
 #
@@ -173,11 +173,11 @@ automation sonarr:
         {{ integration_entities('mobile_app') | select('match', 'device_tracker[.]')
            | map('replace', 'device_tracker.', '') | list }}
     actions:
-      - if: "{{ states('todo.my_tasks') not in ['unknown', 'unavailable'] }}"
+      - if: "{{ states('todo.watch') not in ['unknown', 'unavailable'] }}"
         then:
           - action: todo.add_item
             target:
-              entity_id: todo.my_tasks
+              entity_id: todo.watch
             data:
               item: "Watch {{ episode }}"
               due_date: "{{ due }}"
