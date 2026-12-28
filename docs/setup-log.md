@@ -27,6 +27,29 @@ Chronological record of significant configuration steps, decisions, and issues.
 
 ---
 
+## 2026-12-28 — Home Assistant updated for the orjson security flaw
+
+**Goal:** Move off 2026.10.1, which used orjson, a library with critical
+vulnerabilities ([advisory](https://www.home-assistant.io/blog/2026/12/11/critical-security-update-in-home-assistant-2026-12-2/)).
+
+**Steps:**
+1. Copied the stopped config volume to `/root/ha-backups/` and tagged the old
+   image `homeassistant-rollback:2026.10.1`.
+2. Updated to 2026.12.3. The running process loads meteorjson, the patched
+   replacement. `pip list` still shows an `orjson` package; it is not loaded.
+
+**Notes / next steps:**
+- No entity that worked before became unavailable, and entity IDs are the same.
+- HACS became Marketplace (Settings > Marketplace) and moved over by itself.
+- Long-term statistics for the litter box sensors paused on a unit change. Fixed
+  the same day in the UI: Settings > Tools > Statistics > Fix issue.
+- Alexa Media Player was already signed out before the update and still needs
+  adding again.
+- To undo it: `docker/homeassistant/README.md` > "Going back". Delete the copy
+  and the rollback image once the new version has settled.
+
+---
+
 ## 2026-12-28 — Home Assistant calendars move to Google Calendar
 
 **Goal:** The dashboard agenda and Claude's calendar reads use Google Calendar
