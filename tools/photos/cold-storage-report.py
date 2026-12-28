@@ -7,7 +7,7 @@
 Read-only. Run on the Mac whose Photos app holds the library. It changes
 nothing in Photos and writes only the CSV you name.
 
-    uv run tools/photos/cold-storage-report.py --cold Lauren --cold Cora \
+    uv run tools/photos/cold-storage-report.py --cold Robin --cold Casey \
         [--csv cold-report.csv]
 
 Prints:
@@ -21,8 +21,8 @@ Prints:
                 (stays in iCloud; only reviewed if you ask)
      Unnamed faces (strangers, background) do not make a photo mixed unless
      --unnamed-blocks is given. --ignore NAME (default: Anthony Brignano)
-     never counts as "another person". Typed names match "Lauren" to
-     "Lauren <emoji>".
+     never counts as "another person". Typed names match "Robin" to
+     "Robin <emoji>".
   4. the same for hidden photos and photos already in Recently Deleted
      (counted separately, never in cold).
 
@@ -47,7 +47,7 @@ import osxphotos
 
 def resolve(wanted, known):
     """Match typed names to Photos names: exact, or the typed name followed by
-    a space (so "Lauren" finds "Lauren \U0001f970")."""
+    a space (so "Robin" finds "Robin \U0001f970")."""
     out = set()
     for w in wanted:
         hits = {k for k in known if k == w or k.startswith(w + " ")}

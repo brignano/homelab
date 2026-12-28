@@ -177,7 +177,7 @@ def _norm(s):
 
 
 def _match_name(want: str, have) -> bool:
-    """"Lauren" finds "Lauren <emoji>"; case-blind."""
+    """"Robin" finds "Robin <emoji>"; case-blind."""
     w = _norm(want)
     return any(_norm(h) == w or _norm(h).startswith(w + " ") for h in have)
 
