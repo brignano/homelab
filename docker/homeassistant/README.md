@@ -93,6 +93,9 @@ lives in the `homeassistant_config` volume, not in git.
   `config/configuration.yaml`, then recreate HA.
 - **Change what Claude can read:** edit `HA_CALENDARS` in
   `docker/mcp-calendar/.env`, then recreate that container.
+- **Tasks on the agenda:** open Google Tasks that are overdue, or due today or
+  tomorrow, show in the same list. Every list from the Google Tasks integration
+  is included. A task with no due date never shows.
 - The CalDAV (iCloud) integration was removed on 2026-12-28. Nothing uses it.
 
 ### Sonarr reminders
@@ -501,7 +504,7 @@ recreate HA as usual (`up -d --force-recreate homeassistant`).
 
 [`dashboards/home.yaml`](dashboards/home.yaml) is a "Home" dashboard: one
 sections view with a strip of badges (presence, weather, inside temperature,
-the car's battery) over two columns: **Climate**, today's and tomorrow's **Calendar** and
+the car's battery) over two columns: **Climate**, today's and tomorrow's events and due tasks (**Coming up**) and
 the forecast on the left, **Tesla**, **Jax** and **Where** (you and the car)
 on the right. On a phone the sections stack in that order, so the thermostat
 comes first. It replaces the auto-generated Overview's tiles with controls you
