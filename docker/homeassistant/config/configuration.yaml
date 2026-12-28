@@ -329,13 +329,15 @@ template:
           {% set v = states('sensor.cat_litter_box_m2_cat_weight') %}
           {{ v | float(0) | round(1) if v not in ['unavailable', 'unknown'] else this.state }}
 
-  # The next 7 days of events from the calendars on the Home dashboard, for
-  # its agenda card. A markdown list grows to fit; the built-in calendar card
+  # The next 7 days of events from the calendars on the Home dashboard, plus
+  # open Google Tasks that are overdue or due in those days, for its agenda
+  # card. A markdown list grows to fit; the built-in calendar card
   # has a fixed height and scrolls inside itself, which on a phone caught the
   # swipe meant for the page. A calendar that does not exist is skipped with a
   # warning in the log, not an error. All but calendar.sonarr come from the
   # Google Calendar integration (README > "Calendars"). Its US holidays
-  # calendar is left out on purpose; add its ID here to show it.
+  # calendar is left out on purpose; add its ID here to show it. Task lists
+  # are found, not named: every list the Google Tasks integration has.
   - trigger:
       - trigger: time_pattern
         minutes: /15
@@ -356,6 +358,18 @@ template:
           duration:
             days: 7
         response_variable: agenda
+      - variables:
+          lists: "{{ integration_entities('google_tasks') | select('match', 'todo[.]') | list }}"
+          todos: {}
+      - if: "{{ lists | count > 0 }}"
+        then:
+          - action: todo.get_items
+            target:
+              entity_id: "{{ lists }}"
+            data:
+              status: needs_action
+            response_variable: todos
+            continue_on_error: true
     sensor:
       - name: Upcoming events
         unique_id: upcoming_events
@@ -370,3 +384,14 @@ template:
             {% set ns = namespace(e=[]) %}
             {% for v in agenda.values() %}{% set ns.e = ns.e + v.events %}{% endfor %}
             {{ (ns.e | sort(attribute='start'))[:20] }}
+          # Tasks with a due date, oldest first. One without a date never
+          # shows. The due date can carry a time on other to-do integrations,
+          # so it is cut to the date. The cap is high because old overdue tasks
+          # come first and must not push out today's.
+          tasks: >
+            {% set last = (now() + timedelta(days=7)).strftime('%Y-%m-%d') %}
+            {% set ns = namespace(t=[]) %}
+            {% for v in todos.values() %}{% for i in v['items'] if i.get('due') and i.due[:10] <= last %}
+            {% set ns.t = ns.t + [{'summary': i.summary, 'due': i.due[:10]}] %}
+            {% endfor %}{% endfor %}
+            {{ (ns.t | sort(attribute='due'))[:50] }}

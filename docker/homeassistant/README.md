@@ -93,6 +93,9 @@ lives in the `homeassistant_config` volume, not in git.
   `config/configuration.yaml`, then recreate HA.
 - **Change what Claude can read:** edit `HA_CALENDARS` in
   `docker/mcp-calendar/.env`, then recreate that container.
+- **Tasks on the agenda:** open Google Tasks that are overdue, or due today or
+  tomorrow, show in the same list. Every list from the Google Tasks integration
+  is included. A task with no due date never shows.
 - The CalDAV (iCloud) integration was removed on 2026-12-28. Nothing uses it.
 
 ### Sonarr reminders

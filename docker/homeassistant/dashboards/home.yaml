@@ -11,8 +11,7 @@
 # HA strips these comments when you save in the raw editor. That is fine: git
 # keeps them, and a later edit made in the UI can be copied back here.
 #
-# Every entity ID here is confirmed against the running HA (2026-10-13),
-# except two calendars noted below.
+# Every entity ID here is confirmed against the running HA (2026-10-13).
 
 title: Home
 views:
@@ -77,30 +76,64 @@ views:
               navigation_path: /calendar
           # An agenda of today and tomorrow, not the calendar card: the card
           # scrolls inside a fixed height, which caught swipes on a phone, and
-          # a whole week was too much for the home page. The list comes from
-          # sensor.upcoming_events (config/configuration.yaml) and grows to
-          # fit. Tap the heading for the full calendar.
+          # a whole week was too much for the home page. Events and open
+          # Google Tasks share one list: overdue tasks first (the 5 latest),
+          # then each day's events and tasks. Both come from
+          # sensor.upcoming_events (config/configuration.yaml), and the card
+          # grows to fit. A "Watch" task is left out on the day its episode is
+          # already listed as an event. Tap the heading for the full calendar,
+          # or the link at the end to tick tasks off.
           - type: markdown
             content: |-
               {%- set evs = state_attr('sensor.upcoming_events', 'events') or [] %}
+              {%- set tasks = state_attr('sensor.upcoming_events', 'tasks') or [] %}
+              {%- set task = '<ha-icon icon="mdi:checkbox-blank-circle-outline"></ha-icon> ' %}
+              {%- set event = '<ha-icon icon="mdi:calendar-blank-outline"></ha-icon> ' %}
               {%- set today = now().date() %}
-              {%- set ns = namespace(day='', shown=0) %}
+              {%- set late = tasks | selectattr('due', 'lt', today | string) | list %}
+              {%- set ns = namespace(shown=0) %}
+              {%- if late %}
+              {%- set ns.shown = 1 %}
+
+              **Overdue**
+              {%- for t in late[-5:] %}
+              {{ task }}{{ t.summary }} · {{ strptime(t.due, '%Y-%m-%d').strftime('%b %-d') }}
+              {%- endfor %}
+              {%- if late | count > 5 %}
+              and {{ late | count - 5 }} more
+              {%- endif %}
+              {%- endif %}
+              {%- for day, offset in [('Today', 0), ('Tomorrow', 1)] %}
+              {%- set date = (today + timedelta(days=offset)) | string %}
+              {%- set d = namespace(e=[], names=[]) %}
               {%- for e in evs %}
               {%- set allday = 'T' not in e.start %}
-              {%- set d = strptime(e.start, '%Y-%m-%d') if allday else as_datetime(e.start) %}
-              {%- set offset = (d.date() - today).days %}
-              {%- if offset <= 1 %}
-              {%- set day = 'Tomorrow' if offset == 1 else 'Today' %}
-              {%- set ns.shown = ns.shown + 1 %}
-              {%- if day != ns.day %}{% set ns.day = day %}
+              {%- set start = strptime(e.start, '%Y-%m-%d') if allday else as_datetime(e.start) %}
+              {%- set on = [start.date(), today] | max if offset == 0 else start.date() %}
+              {%- if on | string == date %}
+              {%- set d.names = d.names + ['Watch ' ~ e.summary] %}
+              {%- set d.e = d.e + [('All day' if allday else start.strftime('%-I:%M %p')) ~ ' · ' ~ e.summary] %}
+              {%- endif %}
+              {%- endfor %}
+              {%- set due = tasks | selectattr('due', 'eq', date) | rejectattr('summary', 'in', d.names) | list %}
+              {%- if d.e or due %}
+              {%- set ns.shown = 1 %}
 
               **{{ day }}**
-              {%- endif %}
-              - {{ 'All day' if allday else d.strftime('%-I:%M %p') }} · {{ e.summary }}
+              {%- for e in d.e %}
+              {{ event }}{{ e }}
+              {%- endfor %}
+              {%- for t in due %}
+              {{ task }}{{ t.summary }}
+              {%- endfor %}
               {%- endif %}
               {%- endfor %}
               {%- if ns.shown == 0 %}
               Nothing today or tomorrow.
+              {%- endif %}
+              {%- if tasks %}
+
+              [Open to-do lists](/todo)
               {%- endif %}
             grid_options:
               columns: full
