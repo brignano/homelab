@@ -1,5 +1,5 @@
-# Read-only MCP server over the calendars Home Assistant can see (iCloud via
-# CalDAV). Reached through Caddy's bearer-gated mcp.$HOMELAB_DOMAIN site (8000).
+# Read-only MCP server over the calendars Home Assistant can see (Google
+# Calendar and Sonarr). Reached through Caddy's bearer-gated mcp.$HOMELAB_DOMAIN site (8000).
 FROM python:3.12-slim
 
 ENV PYTHONUNBUFFERED=1 \

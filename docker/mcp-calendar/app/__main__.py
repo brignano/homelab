@@ -37,7 +37,7 @@ CALENDARS = HaCalendars(
 mcp = FastMCP(
     "homelab-calendar",
     instructions=(
-        "Anthony's Apple/iCloud calendars, read through Home Assistant. Read-only. "
+        "Anthony's calendars (Google, plus Sonarr's airing schedule), read through Home Assistant. Read-only. "
         f"Times are {TZ.key} unless an event says otherwise."
     ),
     host="0.0.0.0",
@@ -61,7 +61,7 @@ async def list_calendars() -> dict:
 
 @mcp.tool()
 async def calendar_events(start: str | None = None, days: int = 7, calendar: str | None = None) -> dict:
-    """Events from Anthony's Apple/iCloud calendars.
+    """Events from Anthony's calendars.
 
     start: first day as YYYY-MM-DD (default today), within a year of today.
     days: how many days from start, 1 to 31 (default 7).

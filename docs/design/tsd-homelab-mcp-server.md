@@ -2,7 +2,7 @@
 
 **Status:** ✅ deployed & verified (2026-06-08) — live at `http://mcp.home/mcp`
 
-**2026-10-13:** the same site also serves a second, separate server at `/calendar/mcp` (read-only iCloud calendars via Home Assistant). See [`docker/mcp-calendar/`](../../docker/mcp-calendar/README.md).
+**2026-10-13:** the same site also serves a second, separate server at `/calendar/mcp` (read-only calendars via Home Assistant). See [`docker/mcp-calendar/`](../../docker/mcp-calendar/README.md).
 
 **Goal:** One centrally-hosted MCP server on CT 100 that gives both dev machines (Mac + Windows desktop) a consistent, read-only tool surface over the homelab's existing telemetry — Prometheus metrics and Loki logs — so Claude Code can answer "what's going on with the lab" without bespoke per-machine setup.
 
