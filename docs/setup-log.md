@@ -41,9 +41,12 @@ vulnerabilities ([advisory](https://www.home-assistant.io/blog/2026/12/11/critic
 **Notes / next steps:**
 - No entity that worked before became unavailable, and entity IDs are the same.
 - HACS became Marketplace (Settings > Marketplace) and moved over by itself.
-- Long-term statistics for the litter box sensors paused on a unit change. The
-  fix is in the UI: Settings > Tools > Statistics > Fix issue.
-- Delete the copy and the rollback image once the new version has settled.
+- Long-term statistics for the litter box sensors paused on a unit change. Fixed
+  the same day in the UI: Settings > Tools > Statistics > Fix issue.
+- Alexa Media Player was already signed out before the update and still needs
+  adding again.
+- To undo it: `docker/homeassistant/README.md` > "Going back". Delete the copy
+  and the rollback image once the new version has settled.
 
 ---
 

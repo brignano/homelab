@@ -542,10 +542,39 @@ f="/root/ha-backups/homeassistant_config-$old-$(date +%F).tar.gz"
 tar -tzf "$f" >/dev/null && docker compose -f docker/homeassistant/docker-compose.yml up -d
 ```
 
-The copy holds credentials: keep it on the box, root-only. Going back means
-restoring the copy and the old image together.
+The copy holds credentials: keep it on the box, root-only.
 
-Then open **Settings → Marketplace** and apply any updates for community
+### Going back
+
+Restore the copy and the old image together: the old version can't be trusted
+with a database the new one migrated. Anything recorded since the update is
+lost. These steps have not been run for real yet.
+
+```bash
+old=2026.10.1                                     # the version to go back to
+f=/root/ha-backups/homeassistant_config-$old-<date>.tar.gz
+vol=$(docker volume inspect -f '{{.Mountpoint}}' homeassistant_homeassistant_config)
+aside=/root/ha-backups/replaced-$(date +%F-%H%M)
+
+tar -tzf "$f" >/dev/null && docker image inspect "homeassistant-rollback:$old" >/dev/null && echo READY
+```
+
+Only after `READY`:
+
+```bash
+docker compose -f docker/homeassistant/docker-compose.yml stop homeassistant
+install -d -m 700 "$aside"
+find "$vol" -mindepth 1 -maxdepth 1 -exec mv -t "$aside" {} +   # moved, not deleted
+tar -xzpf "$f" -C "$vol"
+# compose follows :stable, so point that name at the old image, and don't pull
+docker tag "homeassistant-rollback:$old" ghcr.io/home-assistant/home-assistant:stable
+docker compose -f docker/homeassistant/docker-compose.yml up -d
+docker exec homeassistant cat /config/.HA_VERSION
+```
+
+### After an update
+
+Open **Settings → Marketplace** and apply any updates for community
 integrations (Alexa Media Player). An HA release often needs one. They are not
 pinned by anything in git, and nothing updates them on its own. Marketplace is
 what HACS became in 2026.11: an existing HACS install moved over by itself, and
