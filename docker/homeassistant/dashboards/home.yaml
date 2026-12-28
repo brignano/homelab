@@ -69,11 +69,8 @@ views:
           # (README → "Calendars" and "Sonarr reminders"). Which calendars
           # show is set in config/configuration.yaml, not here.
           - type: heading
-            heading: Calendar
+            heading: Coming up
             icon: mdi:calendar
-            tap_action:
-              action: navigate
-              navigation_path: /calendar
           # An agenda of today and tomorrow, not the calendar card: the card
           # scrolls inside a fixed height, which caught swipes on a phone, and
           # a whole week was too much for the home page. Events and open
@@ -81,14 +78,13 @@ views:
           # then each day's events and tasks. Both come from
           # sensor.upcoming_events (config/configuration.yaml), and the card
           # grows to fit. A "Watch" task is left out on the day its episode is
-          # already listed as an event. Tap the heading for the full calendar,
-          # or the link at the end to tick tasks off.
+          # already listed as an event. No icons: a circle looked like something
+          # to tick, which a markdown card can't do. The links at the end open
+          # the full calendar and the to-do lists.
           - type: markdown
             content: |-
               {%- set evs = state_attr('sensor.upcoming_events', 'events') or [] %}
               {%- set tasks = state_attr('sensor.upcoming_events', 'tasks') or [] %}
-              {%- set task = '<ha-icon icon="mdi:checkbox-blank-circle-outline"></ha-icon> ' %}
-              {%- set event = '<ha-icon icon="mdi:calendar-blank-outline"></ha-icon> ' %}
               {%- set today = now().date() %}
               {%- set late = tasks | selectattr('due', 'lt', today | string) | list %}
               {%- set ns = namespace(shown=0) %}
@@ -97,7 +93,7 @@ views:
 
               **Overdue**
               {%- for t in late[-5:] %}
-              {{ task }}{{ t.summary }} · {{ strptime(t.due, '%Y-%m-%d').strftime('%b %-d') }}
+              {{ strptime(t.due, '%Y-%m-%d').strftime('%b %-d') }} · {{ t.summary }}
               {%- endfor %}
               {%- if late | count > 5 %}
               and {{ late | count - 5 }} more
@@ -121,20 +117,19 @@ views:
 
               **{{ day }}**
               {%- for e in d.e %}
-              {{ event }}{{ e }}
+              {{ e }}
               {%- endfor %}
               {%- for t in due %}
-              {{ task }}{{ t.summary }}
+              To do · {{ t.summary }}
               {%- endfor %}
               {%- endif %}
               {%- endfor %}
               {%- if ns.shown == 0 %}
               Nothing today or tomorrow.
               {%- endif %}
-              {%- if tasks %}
 
-              [Open to-do lists](/todo)
-              {%- endif %}
+
+              [Calendar](/calendar) · [To-do lists](/todo)
             grid_options:
               columns: full
           - type: weather-forecast
