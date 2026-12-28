@@ -109,7 +109,7 @@ uv run tools/photos/metadata-export.py --url https://review.home.brignano.io
 It includes Recently Deleted (Photos keeps the context there for ~30 days; never
 empty it by hand). Re-run any time: the server merges by photo id and never
 drops a record. Search at https://review.home.brignano.io/meta (person, thing,
-place, album, year, favourites, deleted/hidden; "Dakota, Julia" means both in
+place, album, year, favourites, deleted/hidden; "Alex, Blair" means both in
 the same photo; the CSV link downloads everything). Each result is matched to its
 original in the mirror by file name and size, and shows it inline when the
 browser can (JPEG, PNG, MP4, MOV); HEIC is browsed in Jellyfin. `--out FILE`
@@ -197,7 +197,7 @@ cold / keep / mixed split. Mixed photos (a cold name next to anyone else) and
 favourites stay in iCloud.
 
 ```bash
-uv run tools/photos/cold-storage-report.py --cold Lauren --cold Cora --csv cold-report.csv
+uv run tools/photos/cold-storage-report.py --cold Robin --cold Casey --csv cold-report.csv
 ```
 
 Add `--check https://review.home.brignano.io` to confirm each cold photo's

@@ -339,10 +339,10 @@ if shutil.which("ffmpeg"):  # a real picture for the thumbnail test (made before
                     str(tmp / "photos/2019/07/IMG_903.PNG")], check=True)
 recs = [
     {"uuid": "AAAAAAAA-0001", "filename": "IMG_900.JPG", "bytes": 50, "date": "2019-07-04T12:00:00-04:00",
-     "persons": ["Dakota", "Julia", "_UNKNOWN_"], "labels": ["Beach", "Dog"], "albums": ["Summer"], "place": "Cape Cod, MA",
+     "persons": ["Alex", "Blair", "_UNKNOWN_"], "labels": ["Beach", "Dog"], "albums": ["Summer"], "place": "Cape Cod, MA",
      "fav": True, "kind": "photo"},
     {"uuid": "AAAAAAAA-0002", "filename": "IMG_901.MOV", "bytes": 9, "date": "2018-01-02T08:00:00-05:00",
-     "persons": ["Lauren \U0001f970"], "labels": ["Climbing"], "trashed": True, "kind": "video"},
+     "persons": ["Robin \U0001f970"], "labels": ["Climbing"], "trashed": True, "kind": "video"},
 ]
 def mpost(body):
     return urllib.request.urlopen(urllib.request.Request(
@@ -352,17 +352,17 @@ assert r["total"] == 2 and r["added"] == 2, r
 assert json.load(mpost({"photos": recs[:1]}))["added"] == 0  # merge, no duplicates
 def q(**kw):
     return json.load(get("/api/meta/search?" + urllib.parse.urlencode(kw)))
-assert q(person="Dakota,Julia")["total"] == 1 and q(person="Dakota,Lauren")["total"] == 0
-assert q(person="lauren")["total"] == 1                      # name + emoji, case-blind
-assert q(exclude="Lauren \U0001f970")["total"] == 1 and q(exclude="Lauren", person="Lauren")["total"] == 1  # hidden people, unless searched
-assert q(exclude="Dakota")["total"] == 1
+assert q(person="Alex,Blair")["total"] == 1 and q(person="Alex,Robin")["total"] == 0
+assert q(person="robin")["total"] == 1                      # name + emoji, case-blind
+assert q(exclude="Robin \U0001f970")["total"] == 1 and q(exclude="Robin", person="Robin")["total"] == 1  # hidden people, unless searched
+assert q(exclude="Alex")["total"] == 1
 assert json.load(get("/api/meta/hidden"))["people"] == []
-hp = urllib.request.Request(base + "/api/meta/hidden", json.dumps({"people": ["Lauren", " ", "Cora"]}).encode(), {"Content-Type": "application/json"})
-assert json.load(urllib.request.urlopen(hp))["people"] == ["Cora", "Lauren"]
-assert json.load(get("/api/meta/hidden"))["people"] == ["Cora", "Lauren"]
+hp = urllib.request.Request(base + "/api/meta/hidden", json.dumps({"people": ["Robin", " ", "Casey"]}).encode(), {"Content-Type": "application/json"})
+assert json.load(urllib.request.urlopen(hp))["people"] == ["Casey", "Robin"]
+assert json.load(get("/api/meta/hidden"))["people"] == ["Casey", "Robin"]
 assert q(label="climb", where="trashed")["total"] == 1 and q(where="library")["total"] == 1
 assert q(place="cape cod", year="2019", fav="1")["results"][0]["mirror"] == "ok"
-assert q(person="Dakota")["results"][0]["viewable"] is True and q(kind="video")["results"][0]["mirror"] == "missing"
+assert q(person="Alex")["results"][0]["viewable"] is True and q(kind="video")["results"][0]["mirror"] == "missing"
 assert "_UNKNOWN_" not in json.dumps(q())                    # unnamed faces are not a person
 assert json.load(get("/api/meta/facets"))["trashed"] == 1
 assert get("/meta/file/AAAAAAAA-0001").read() == b"J" * 50
@@ -380,16 +380,16 @@ assert q(text="IMG_902")["results"][0]["viewable"] is False        # no preview 
 (tmp / "previews/2019/07/IMG_902.jpg").write_bytes(b"P" * 7)
 assert q(text="IMG_902")["results"][0]["viewable"] is True and get("/meta/file/AAAAAAAA-0003").read() == b"P" * 7
 # staging for deletion: a mark only, hidden from normal results, files untouched
-assert q(person="Dakota")["total"] == 1 and json.load(get("/api/meta/facets"))["staged"] == 0
+assert q(person="Alex")["total"] == 1 and json.load(get("/api/meta/facets"))["staged"] == 0
 def spost(body):
     return json.load(urllib.request.urlopen(urllib.request.Request(
         base + "/api/meta/staged", json.dumps(body).encode(), {"Content-Type": "application/json"})))
 assert spost({"add": ["AAAAAAAA-0001", "AAAAAAAA-9999"]})["staged"] == 1        # unknown ids are ignored
-assert q(person="Dakota")["total"] == 0 and q(staged="only")["total"] == 1 and q(staged="only")["results"][0]["staged"] is True
+assert q(person="Alex")["total"] == 0 and q(staged="only")["total"] == 1 and q(staged="only")["results"][0]["staged"] is True
 fc = json.load(get("/api/meta/facets"))
 assert fc["staged"] == 1 and fc["staged_bytes"] == 50
 assert (tmp / "photos/2019/07/IMG_900.JPG").read_bytes() == b"J" * 50           # still on the drive
-assert spost({"remove": ["AAAAAAAA-0001"]})["staged"] == 0 and q(person="Dakota")["total"] == 1
+assert spost({"remove": ["AAAAAAAA-0001"]})["staged"] == 0 and q(person="Alex")["total"] == 1
 try:
     spost({"add": ["not a uuid!"]})
     raise SystemExit("expected 400")

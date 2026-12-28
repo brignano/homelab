@@ -2779,7 +2779,7 @@ page.
      | ssh root@10.0.0.200 "pct exec 100 -- bash -c 'cat > /root/.ssh/authorized_keys && chmod 600 /root/.ssh/authorized_keys'"
    ```
    It now holds `abrig@Desktop` (Windows ed25519) and the Mac's ed25519 and
-   RSA keys (`abrignano@comcast.net`).
+   RSA keys.
 
 **Issues encountered:**
 - A `>` overwrite with a placeholder string wiped the file, and with it the
