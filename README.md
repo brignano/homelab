@@ -2,6 +2,8 @@
 
 Personal homelab running on a GMKtec M5 Ultra mini PC.
 
+**[See how it works, with pictures, on brignano.io](https://brignano.io/projects/homelab)**
+
 ## Hardware
 
 | Component | Spec |
